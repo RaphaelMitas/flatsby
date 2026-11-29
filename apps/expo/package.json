@@ -89,7 +89,7 @@
     "react-qr-code": "catalog:",
     "superjson": "catalog:",
     "tailwind-merge": "^3.7.1",
-    "tailwind-variants": "^4.0.2",
+    "tailwind-variants": "^4.1.0",
     "use-intl": "catalog:",
     "web-streams-polyfill": "^4.5.1"
   },

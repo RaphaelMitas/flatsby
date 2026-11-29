@@ -44,11 +44,11 @@
     "prop-types": "^15.8.1",
     "react": "catalog:react19",
     "react-dom": "catalog:react19",
-    "react-email": "6.11.16",
+    "react-email": "6.11.17",
     "react-intersection-observer": "^11.0.1",
     "react-qr-code": "catalog:",
     "react-swipeable-list": "^1.10.0",
-    "resend": "^6.40.0",
+    "resend": "^6.40.1",
     "superjson": "catalog:",
     "zod": "catalog:"
   },
