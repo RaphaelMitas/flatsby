@@ -23,20 +23,14 @@ auditConfig:
     # zod <4.6.6 - only 4.x is patched and 3.25.76 is the last 3.x. @expo/cli
     # <=58.1.17 depends on zod ^3.25.76, dev tooling only. Clears with expo >=58.0.22.
     - GHSA-mrhx-c7xc-m3w5
-    # deepmerge <=4.3.1 - no patched release exists. Reached via @expo/config <=58.0.9
-    # merging app config at build time, never untrusted input. Clears with expo >=58.0.22.
-    - GHSA-gcqx-w48m-w2h4
-    # glob <=14.0.1 and minimatch <11.0.1 - patched only in the new majors. Every
-    # Expo 58 package (canary included) depends on glob ^13, @expo/fingerprint also
-    # on minimatch ^10. Build tooling globbing our own project, no abort signals or
-    # untrusted input. Clears when Expo moves to glob 14 and minimatch 11.
-    - GHSA-3g3m-2fjr-6pw4
+    # glob <=14.0.5 and minimatch <=11.0.7 - patched only in the new majors. Only
+    # Expo 58 packages pull them in, on glob ^13 and minimatch ^10. Newer Expo drops
+    # glob from @expo/config, but @expo/fingerprint (canary included) keeps minimatch
+    # ^10. Build tooling globbing our own project, never untrusted input. Clears when
+    # Expo moves to glob 14 and minimatch 11.
+    - GHSA-qxr8-q827-836c
+    - GHSA-c859-jr93-m5j4
     - GHSA-g3hv-75wg-m249
-    # picomatch <=4.0.7 - no patched release exists, 4.0.7 is the latest. Reached only
-    # via build and test tooling (metro, @expo/cli, vite, vitest, tinyglobby,
-    # micromatch) matching globs from our own config, never untrusted patterns.
-    # Clears when picomatch ships a fix; then refresh the lockfile.
-    - GHSA-fc5q-39xc-vjpf
 
 catalog:
   "@ai-sdk/provider": ^4.0.39
