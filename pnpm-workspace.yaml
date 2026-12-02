@@ -20,17 +20,17 @@ auditConfig:
     # @esbuild-kit/core-utils@3.3.2, which pins ~0.18.20. The @esbuild-kit packages
     # are deprecated (folded into tsx); clears when drizzle-kit drops esm-loader.
     - GHSA-67mh-4wv8-2f99
-    # zod <4.6.6 and glob <=14.0.5 - only the new majors are patched. Reached via
-    # Expo 58 build tooling (@expo/cli <=58.1.17 for zod; @expo/cli, @expo/config,
-    # config-plugins, metro-config and expo-updates for glob), never untrusted
-    # input. Newer SDK 58 patches drop both, but refreshing them inside expo's
-    # ranges leaves a mixed tree (duplicate autolinking and log-box, a new Metro
-    # transformer), so they clear with the next `expo install --fix` to >=58.0.22.
+    # zod <4.6.6 and glob <=14.0.5 - only the new majors are patched. Reached only
+    # via Expo 58 build tooling, never untrusted input. Newer SDK 58 patches drop
+    # both, but refreshing them inside expo's ranges leaves a mixed tree (duplicate
+    # autolinking and log-box, a new Metro transformer), so they clear with the
+    # next `expo install --fix`.
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-qxr8-q827-836c
-    # minimatch <=11.0.7 - only 11.x is patched. @expo/fingerprint (latest and
-    # canary) depends on minimatch ^10, build tooling matching our own globs.
-    # Clears when @expo/fingerprint moves to minimatch 11.
+    # minimatch <=11.0.7 - only 11.x is patched. Pulled in by glob 13 and by
+    # @expo/fingerprint, which keeps minimatch ^10 on latest and canary. Build
+    # tooling matching our own globs. Clears once glob 13 is gone and
+    # @expo/fingerprint moves to minimatch 11.
     - GHSA-c859-jr93-m5j4
     - GHSA-g3hv-75wg-m249
 
