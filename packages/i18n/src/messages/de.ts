@@ -10,6 +10,7 @@ import { expenses } from "./de/expenses";
 import { group } from "./de/group";
 import { home } from "./de/home";
 import { invite } from "./de/invite";
+import { itemised } from "./de/itemised";
 import { legal } from "./de/legal";
 import { marketing } from "./de/marketing";
 import { navigation } from "./de/navigation";
@@ -39,6 +40,7 @@ export const de = {
   statistics,
   calendar,
   pinboard,
+  itemised,
   errors,
   marketing,
   legal,
