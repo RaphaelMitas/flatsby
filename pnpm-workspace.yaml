@@ -20,23 +20,19 @@ auditConfig:
     # @esbuild-kit/core-utils@3.3.2, which pins ~0.18.20. The @esbuild-kit packages
     # are deprecated (folded into tsx); clears when drizzle-kit drops esm-loader.
     - GHSA-67mh-4wv8-2f99
-    # zod <4.6.6 - only 4.x is patched and 3.25.76 is the last 3.x. @expo/cli
-    # <=58.1.17 depends on zod ^3.25.76, dev tooling only. Clears with expo >=58.0.22.
+    # zod <4.6.6 and glob <=14.0.5 - only the new majors are patched. Reached only
+    # via Expo 58 build tooling, never untrusted input. Newer SDK 58 patches drop
+    # both, but refreshing them inside expo's ranges leaves a mixed tree (duplicate
+    # autolinking and log-box, a new Metro transformer), so they clear with the
+    # next `expo install --fix`.
     - GHSA-mrhx-c7xc-m3w5
-    # deepmerge <=4.3.1 - no patched release exists. Reached via @expo/config <=58.0.9
-    # merging app config at build time, never untrusted input. Clears with expo >=58.0.22.
-    - GHSA-gcqx-w48m-w2h4
-    # glob <=14.0.1 and minimatch <11.0.1 - patched only in the new majors. Every
-    # Expo 58 package (canary included) depends on glob ^13, @expo/fingerprint also
-    # on minimatch ^10. Build tooling globbing our own project, no abort signals or
-    # untrusted input. Clears when Expo moves to glob 14 and minimatch 11.
-    - GHSA-3g3m-2fjr-6pw4
+    - GHSA-qxr8-q827-836c
+    # minimatch <=11.0.7 - only 11.x is patched. Pulled in by glob 13 and by
+    # @expo/fingerprint, which keeps minimatch ^10 on latest and canary. Build
+    # tooling matching our own globs. Clears once glob 13 is gone and
+    # @expo/fingerprint moves to minimatch 11.
+    - GHSA-c859-jr93-m5j4
     - GHSA-g3hv-75wg-m249
-    # picomatch <=4.0.7 - no patched release exists, 4.0.7 is the latest. Reached only
-    # via build and test tooling (metro, @expo/cli, vite, vitest, tinyglobby,
-    # micromatch) matching globs from our own config, never untrusted patterns.
-    # Clears when picomatch ships a fix; then refresh the lockfile.
-    - GHSA-fc5q-39xc-vjpf
 
 catalog:
   "@ai-sdk/provider": ^4.0.39
