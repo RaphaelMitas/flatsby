@@ -2,7 +2,11 @@
 
 import type { Translate } from "@flatsby/i18n/message-key";
 import type { PersonMember } from "@flatsby/validators/expenses/formatting";
-import type { Itemised, ItemisedSlide } from "@flatsby/validators/itemised";
+import type {
+  Itemised,
+  ItemisedQuestion,
+  ItemisedSlide,
+} from "@flatsby/validators/itemised";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -16,6 +20,7 @@ import FlatsbyCat from "@flatsby/ui/custom/icons/FlatsbyCat";
 import { personLookup } from "@flatsby/validators/expenses/formatting";
 import {
   formatGuess,
+  guessPosition,
   guessQuestionOf,
   receiptSubtitle,
   SLIDE_TAP_GUARD_MS,
@@ -40,6 +45,7 @@ import { useItemised, useReportItemisedUse } from "./useItemised";
 
 const storyTheme = {
   colorScheme: "dark",
+  "--foreground": "var(--color-zinc-50)",
   "--primary": "var(--color-zinc-50)",
   "--muted": "var(--color-zinc-800)",
   "--ring": "var(--color-zinc-400)",
@@ -134,6 +140,9 @@ function StoryPlayer({
   const finished = useRef(false);
   const changedAt = useRef(0);
   const [index, setIndex] = useState(0);
+  const [attempts, setAttempts] = useState<
+    Partial<Record<ItemisedQuestion, number>>
+  >({});
   const slide = slides[index] ?? "cover";
 
   const go = (to: number) => {
@@ -146,9 +155,11 @@ function StoryPlayer({
     setIndex(next);
   };
 
+  const settling = () =>
+    performance.now() - changedAt.current < SLIDE_TAP_GUARD_MS;
+
   const tap = (to: number) => () => {
-    if (performance.now() - changedAt.current < SLIDE_TAP_GUARD_MS) return;
-    go(to);
+    if (!settling()) go(to);
   };
 
   const question = guessQuestionOf[slide];
@@ -166,7 +177,6 @@ function StoryPlayer({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const guesses = slides.filter((name) => guessQuestionOf[name]);
   const next = () => go(index + 1);
   const props = { story, itemised };
 
@@ -216,8 +226,12 @@ function StoryPlayer({
           <GuessSlide
             {...props}
             question={question}
-            current={guesses.indexOf(slide) + 1}
-            total={guesses.length}
+            {...guessPosition(slides, slide)}
+            attempted={attempts[question]}
+            settling={settling}
+            onAttempt={(value) =>
+              setAttempts((all) => ({ ...all, [question]: value }))
+            }
             onDone={next}
           />
         ) : (

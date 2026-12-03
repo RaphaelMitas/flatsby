@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  skipToken,
-  useIsMutating,
-  useMutation,
-  useQuery,
-} from "@tanstack/react-query";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 
 import { keepShownYear } from "@flatsby/api/itemisedCache";
 import { deviceTimeZone } from "@flatsby/validators/calendar";
@@ -37,9 +32,8 @@ export function useItemised(groupId: number, refetchInterval?: number) {
   };
 }
 
-export function useLiveGuesses(groupId: number) {
-  const settled = useIsMutating() === 0;
-  useItemised(groupId, settled ? LIVE_GUESSES_MS : undefined);
+export function useLiveGuesses(groupId: number, paused: boolean) {
+  useItemised(groupId, paused ? undefined : LIVE_GUESSES_MS);
 }
 
 export function useReportItemisedUse(groupId: number) {

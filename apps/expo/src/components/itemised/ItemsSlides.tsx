@@ -13,7 +13,7 @@ import {
   fastestRescue,
   heatShades,
   heatSlots,
-  legendRows,
+  itemLegend,
   longestWait,
   shoppingFill,
   waffleDots,
@@ -59,18 +59,16 @@ export function ItemsSlide({
         ))}
       </Animated.View>
       <View className="gap-2.5">
-        {legendRows(categories).map(({ category, total: count }) => (
-          <LegendRow
-            key={category}
-            fill={shoppingFill(category)}
-            label={
-              category === "rest"
-                ? t("itemised.items.rest")
-                : t(`shoppingCategories.names.${category}`)
-            }
-            value={count.toLocaleString(locale)}
-          />
-        ))}
+        {itemLegend(itemised.items, t).map(
+          ({ key, label, fill, total: count }) => (
+            <LegendRow
+              key={key}
+              fill={fill}
+              label={label}
+              value={count.toLocaleString(locale)}
+            />
+          ),
+        )}
       </View>
       <GuessLine itemised={itemised} question="items" people={people} />
     </View>
@@ -214,29 +212,35 @@ export function WaitSlide({ itemised }: { itemised: Itemised }) {
   const fastest = fastestRescue(itemised);
 
   return (
-    <View className="flex-1 justify-around">
+    <View className="flex-1">
       {longest && (
-        <WaitBlock
-          icon="hourglass"
-          kicker={t("itemised.wait.longest")}
-          name={longest.name}
-          body={t("itemised.wait.longestBody", { count: longest.days })}
-          share={1}
-          fill={categoryFillOnDarkColorMap.orange}
-        />
+        <>
+          <WaitBlock
+            icon="hourglass"
+            kicker={t("itemised.wait.longest")}
+            name={longest.name}
+            body={t("itemised.wait.longestBody", { count: longest.days })}
+            share={1}
+            fill={categoryFillOnDarkColorMap.orange}
+          />
+          <View className="flex-1" />
+        </>
       )}
       {fastest && (
-        <WaitBlock
-          icon="timer"
-          kicker={t("itemised.wait.fastest")}
-          name={fastest.name}
-          body={t("itemised.wait.fastestBody", {
-            added: fastest.added,
-            done: fastest.done,
-          })}
-          share={0.03}
-          fill={categoryFillOnDarkColorMap.purple}
-        />
+        <>
+          <WaitBlock
+            icon="timer"
+            kicker={t("itemised.wait.fastest")}
+            name={fastest.name}
+            body={t("itemised.wait.fastestBody", {
+              added: fastest.added,
+              done: fastest.done,
+            })}
+            share={0.03}
+            fill={categoryFillOnDarkColorMap.purple}
+          />
+          <View className="flex-1" />
+        </>
       )}
     </View>
   );
@@ -285,7 +289,7 @@ export function BookendsSlide({ itemised }: { itemised: Itemised }) {
   if (!first || !latest) return null;
 
   return (
-    <View className="flex-1 justify-around">
+    <View className="flex-1">
       <Animated.View entering={FadeInDown.duration(400)} className="gap-3.5">
         <Bookend
           kicker={t("itemised.bookends.first", { year: itemised.year })}
@@ -293,10 +297,14 @@ export function BookendsSlide({ itemised }: { itemised: Itemised }) {
         />
         <Bookend kicker={t("itemised.bookends.latest")} item={latest} />
       </Animated.View>
+      <View className="flex-1" />
       {bookendsMatch(itemised.items) && (
-        <Animated.View entering={FadeIn.delay(500).duration(500)}>
-          <Big>{t("itemised.bookends.punchline")}</Big>
-        </Animated.View>
+        <>
+          <Animated.View entering={FadeIn.delay(500).duration(500)}>
+            <Big>{t("itemised.bookends.punchline")}</Big>
+          </Animated.View>
+          <View className="flex-1" />
+        </>
       )}
     </View>
   );

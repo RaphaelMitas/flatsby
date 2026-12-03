@@ -3,7 +3,7 @@
 import { ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { itemisedYearOn } from "@flatsby/validators/itemised";
+import { itemisedOnHome } from "@flatsby/validators/itemised";
 
 import { useToday } from "~/app/_components/local-clock";
 import { useItemised } from "../itemised/useItemised";
@@ -13,10 +13,9 @@ export function ItemisedCard({ groupId }: { groupId: number }) {
   const t = useTranslations();
   const opened = useHomeCardOpened(groupId);
   const today = useToday();
-  const { itemised, slides } = useItemised(groupId);
+  const { itemised } = useItemised(groupId);
 
-  if (!itemised || !slides || !today) return null;
-  if (itemised.year !== itemisedYearOn(today)) return null;
+  if (!itemised || !today || !itemisedOnHome(itemised, today)) return null;
 
   return (
     <HomeRow

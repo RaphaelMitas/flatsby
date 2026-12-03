@@ -3,11 +3,8 @@ import { Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
-import {
-  expenseFill,
-  formatWholeCurrency,
-  legendRows,
-} from "@flatsby/validators/itemised";
+import { formatWholeCurrency } from "@flatsby/validators/expenses/formatting";
+import { spendingLegend } from "@flatsby/validators/itemised";
 
 import type { StoryPeople } from "./GuessLine";
 import Icon from "~/lib/ui/custom/icons/Icon";
@@ -24,18 +21,10 @@ export function MoneySlide({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const { total, categories, settlements, yourShare } = itemised.spending;
+  const { total, settlements, yourShare } = itemised.spending;
   const money = (cents: number) =>
     formatWholeCurrency(cents, itemised.currency, locale);
-  const segments = legendRows(categories).map(({ category, total: cents }) => ({
-    category,
-    label:
-      category === "rest"
-        ? t("itemised.money.rest")
-        : t(`expenseCategories.groups.${category}`),
-    fill: expenseFill(category),
-    cents,
-  }));
+  const legend = spendingLegend(itemised.spending, t);
 
   return (
     <View className="flex-1">
@@ -47,22 +36,17 @@ export function MoneySlide({
         entering={FadeIn.delay(200).duration(500)}
         className="my-4 h-3.5 flex-row gap-0.5 overflow-hidden rounded-md"
       >
-        {segments.map(({ category, fill, cents }) => (
+        {legend.map(({ key, fill, total: cents }) => (
           <View
-            key={category}
+            key={key}
             className={cn("h-full", fill)}
             style={{ flex: cents }}
           />
         ))}
       </Animated.View>
       <View className="gap-2.5">
-        {segments.map(({ category, label, fill, cents }) => (
-          <LegendRow
-            key={category}
-            fill={fill}
-            label={label}
-            value={money(cents)}
-          />
+        {legend.map(({ key, label, fill, total: cents }) => (
+          <LegendRow key={key} fill={fill} label={label} value={money(cents)} />
         ))}
       </View>
       <GuessLine itemised={itemised} question="spent" people={people} />

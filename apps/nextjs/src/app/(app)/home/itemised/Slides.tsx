@@ -6,23 +6,22 @@ import { Check, Hourglass, Lock, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
-import { getCategoryData } from "@flatsby/ui/categories/categories";
 import { formatCalendarDate, weekdays } from "@flatsby/validators/calendar";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
+import { formatWholeCurrency } from "@flatsby/validators/expenses/formatting";
 import {
   bookendsMatch,
   bookendWhen,
   choreMonths,
   describeWgType,
   describeWgTypeBody,
-  expenseFill,
   fastestRescue,
-  formatWholeCurrency,
   heatShades,
   heatSlots,
-  legendRows,
+  itemLegend,
   longestWait,
   shoppingFill,
+  spendingLegend,
   waffleDots,
   weekdayName,
   wgTypeOf,
@@ -39,6 +38,9 @@ import {
   StoryButton,
   Title,
 } from "./StoryParts";
+
+const LONGEST_SHARE = 1;
+const FASTEST_SHARE = 0.03;
 
 interface SlideProps {
   story: Story;
@@ -90,15 +92,11 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
         ))}
       </div>
       <div className="mt-4 flex flex-col gap-2">
-        {legendRows(items.categories).map(({ category, total }) => (
+        {itemLegend(items, t).map(({ key, label, fill, total }) => (
           <LegendRow
-            key={category}
-            dot={shoppingFill(category)}
-            label={
-              category === "rest"
-                ? t("itemised.items.rest")
-                : t(getCategoryData(category).name)
-            }
+            key={key}
+            dot={fill}
+            label={label}
             value={total.toLocaleString(locale)}
           />
         ))}
@@ -193,13 +191,15 @@ function WaitBlock({
   kicker,
   name,
   body,
-  bar,
+  fill,
+  share,
 }: {
   icon: LucideIcon;
   kicker: string;
   name: string;
   body: string;
-  bar: string;
+  fill: string;
+  share: number;
 }) {
   return (
     <section className="flex flex-col gap-1.5">
@@ -213,8 +213,9 @@ function WaitBlock({
         <span
           className={cn(
             "animate-in slide-in-from-left-full block h-full rounded-full duration-1000",
-            bar,
+            fill,
           )}
+          style={{ width: `${share * 100}%` }}
         />
       </span>
     </section>
@@ -234,7 +235,8 @@ export function WaitSlide({ itemised }: SlideProps) {
           kicker={t("itemised.wait.longest")}
           name={longest.name}
           body={t("itemised.wait.longestBody", { count: longest.days })}
-          bar={cn("w-full", categoryFillOnDarkColorMap.orange)}
+          fill={categoryFillOnDarkColorMap.orange}
+          share={LONGEST_SHARE}
         />
       )}
       <Spacer />
@@ -247,7 +249,8 @@ export function WaitSlide({ itemised }: SlideProps) {
             added: fastest.added,
             done: fastest.done,
           })}
-          bar={cn("w-2", categoryFillOnDarkColorMap.purple)}
+          fill={categoryFillOnDarkColorMap.purple}
+          share={FASTEST_SHARE}
         />
       )}
       <Spacer />
@@ -260,17 +263,7 @@ export function MoneySlide({ story, itemised }: SlideProps) {
   const locale = useLocale();
   const { spending, currency } = itemised;
   const money = (cents: number) => formatWholeCurrency(cents, currency, locale);
-  const segments = legendRows(spending.categories).map(
-    ({ category, total }) => ({
-      key: category,
-      total,
-      name:
-        category === "rest"
-          ? t("itemised.money.rest")
-          : t(`expenseCategories.groups.${category}`),
-      fill: expenseFill(category),
-    }),
-  );
+  const segments = spendingLegend(spending, t);
 
   return (
     <>
@@ -286,8 +279,8 @@ export function MoneySlide({ story, itemised }: SlideProps) {
         ))}
       </div>
       <div className="mt-4 flex flex-col gap-2">
-        {segments.map(({ key, total, name, fill }) => (
-          <LegendRow key={key} dot={fill} label={name} value={money(total)} />
+        {segments.map(({ key, total, label, fill }) => (
+          <LegendRow key={key} dot={fill} label={label} value={money(total)} />
         ))}
       </div>
       <GuessResult story={story} itemised={itemised} question="spent" />

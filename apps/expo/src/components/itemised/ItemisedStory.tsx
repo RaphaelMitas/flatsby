@@ -1,8 +1,5 @@
 import type { GroupWithAccess } from "@flatsby/api";
-import type {
-  ItemisedQuestion,
-  ItemisedSlide,
-} from "@flatsby/validators/itemised";
+import type { ItemisedQuestion } from "@flatsby/validators/itemised";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -22,6 +19,7 @@ import { useTranslations } from "use-intl";
 
 import { personLookup } from "@flatsby/validators/expenses/formatting";
 import {
+  guessPosition,
   guessQuestionOf,
   SLIDE_TAP_GUARD_MS,
   slidesOf,
@@ -46,8 +44,6 @@ import {
 } from "./ItemsSlides";
 import { MoneySlide } from "./MoneySlide";
 import { ReceiptSlide } from "./ReceiptSlide";
-
-const isGuess = (slide: ItemisedSlide) => guessQuestionOf[slide] !== undefined;
 
 function ProgressBar({ filled }: { filled: boolean }) {
   const fill = useSharedValue(filled ? 1 : 0);
@@ -79,6 +75,9 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   };
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
+  const [attempts, setAttempts] = useState<
+    Partial<Record<ItemisedQuestion, number>>
+  >({});
   const finished = useRef(false);
   const changedAt = useRef(0);
   const { data, isPending } = useQuery(itemisedOptions(group.id));
@@ -102,6 +101,7 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
     if (nothingToShow) closeEmpty();
   }, [nothingToShow]);
 
+  const settled = () => Date.now() - changedAt.current >= SLIDE_TAP_GUARD_MS;
   const go = (to: number) => {
     const target = Math.min(Math.max(0, to), slides.length - 1);
     if (slides[target] === "receipt" && !finished.current) {
@@ -113,38 +113,33 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   };
   const next = () => go(current + 1);
   const tap = (pageX: number) => {
-    if (Date.now() - changedAt.current < SLIDE_TAP_GUARD_MS) return;
-    go(pageX < width / 3 ? current - 1 : current + 1);
+    if (settled()) go(pageX < width / 3 ? current - 1 : current + 1);
   };
 
-  const guessSlides = slides.filter(isGuess);
-  const guess = (question: ItemisedQuestion) =>
-    itemised &&
-    slide && (
-      <GuessSlide
-        groupId={group.id}
-        itemised={itemised}
-        question={question}
-        current={guessSlides.indexOf(slide) + 1}
-        total={guessSlides.length}
-        people={people}
-        next={next}
-      />
-    );
-
   const content = () => {
-    if (!itemised) return null;
+    if (!itemised || !slide) return null;
+    if (question)
+      return (
+        <GuessSlide
+          groupId={group.id}
+          itemised={itemised}
+          question={question}
+          position={guessPosition(slides, slide)}
+          people={people}
+          attempted={attempts[question]}
+          settled={settled}
+          onLockIn={(value) => {
+            setAttempts({ ...attempts, [question]: value });
+            next();
+          }}
+          next={next}
+        />
+      );
     switch (slide) {
       case "cover":
         return (
           <CoverSlide groupName={group.name} year={itemised.year} next={next} />
         );
-      case "guessItems":
-        return guess("items");
-      case "guessSpent":
-        return guess("spent");
-      case "guessChores":
-        return guess("chores");
       case "items":
         return <ItemsSlide itemised={itemised} people={people} />;
       case "anthem":
@@ -163,45 +158,40 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
         return (
           <ReceiptSlide group={group} itemised={itemised} slides={slides} />
         );
-      case undefined:
+      default:
         return null;
     }
   };
-
-  if (!slide)
-    return (
-      <View className="bg-background flex-1 items-center justify-center">
-        {isPending && <ActivityIndicator />}
-      </View>
-    );
 
   return (
     <View className="bg-background flex-1 overflow-hidden">
       {slide === "cover" && <CoverCat />}
       <SafeAreaView edges={["top", "bottom"]}>
         <View className="px-5">
-          <View
-            accessible
-            accessibilityRole="adjustable"
-            accessibilityLabel={t("itemised.progress", {
-              current: current + 1,
-              total: slides.length,
-            })}
-            accessibilityActions={[
-              { name: "increment", label: t("itemised.next") },
-              { name: "decrement", label: t("itemised.back") },
-            ]}
-            onAccessibilityAction={({ nativeEvent }) => {
-              if (nativeEvent.actionName === "decrement") go(current - 1);
-              else if (!unguessed) go(current + 1);
-            }}
-            className="flex-row gap-1"
-          >
-            {slides.map((name, position) => (
-              <ProgressBar key={name} filled={position <= current} />
-            ))}
-          </View>
-          <View className="mt-3 flex-row items-center justify-between">
+          {slide && (
+            <View
+              accessible
+              accessibilityRole="adjustable"
+              accessibilityLabel={t("itemised.progress", {
+                current: current + 1,
+                total: slides.length,
+              })}
+              accessibilityActions={[
+                { name: "increment", label: t("itemised.next") },
+                { name: "decrement", label: t("itemised.back") },
+              ]}
+              onAccessibilityAction={({ nativeEvent }) => {
+                if (nativeEvent.actionName === "decrement") go(current - 1);
+                else if (!unguessed) go(current + 1);
+              }}
+              className="mb-3 flex-row gap-1"
+            >
+              {slides.map((name, position) => (
+                <ProgressBar key={name} filled={position <= current} />
+              ))}
+            </View>
+          )}
+          <View className="flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
               <Icon name="flatsby" size={18} color="muted-foreground" />
               <Text className="text-muted-foreground text-xs">Flatsby</Text>
@@ -217,21 +207,27 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
             </Pressable>
           </View>
         </View>
-        <Pressable
-          testID="itemised-story"
-          accessible={false}
-          disabled={isGuess(slide)}
-          onPress={({ nativeEvent }) => tap(nativeEvent.pageX)}
-          className="flex-1"
-        >
-          <Animated.View
-            key={slide}
-            entering={FadeIn.duration(250)}
-            className="flex-1 px-6 pt-6 pb-4"
+        {slide ? (
+          <Pressable
+            testID="itemised-story"
+            accessible={false}
+            disabled={question !== undefined}
+            onPress={({ nativeEvent }) => tap(nativeEvent.pageX)}
+            className="flex-1"
           >
-            {content()}
-          </Animated.View>
-        </Pressable>
+            <Animated.View
+              key={slide}
+              entering={FadeIn.duration(250)}
+              className="flex-1 px-6 pt-6 pb-4"
+            >
+              {content()}
+            </Animated.View>
+          </Pressable>
+        ) : (
+          <View className="flex-1 items-center justify-center">
+            {isPending && <ActivityIndicator />}
+          </View>
+        )}
       </SafeAreaView>
     </View>
   );

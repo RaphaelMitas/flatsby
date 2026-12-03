@@ -12,6 +12,8 @@ import { cn } from "~/lib/utils";
 import { GuessLine } from "./GuessLine";
 import { Huge, Kicker, LegendRow, Mid } from "./StoryText";
 
+const DAYS = Array.from({ length: 31 }, (_, day) => day);
+
 export function ChoresSlide({
   itemised,
   people,
@@ -41,18 +43,16 @@ export function ChoresSlide({
             <Text className="text-muted-foreground w-3 text-xs font-semibold">
               {formatCalendarDate(`${month}-01`, locale, { month: "narrow" })}
             </Text>
-            {days
-              .map((opacity, day) => ({ day, opacity }))
-              .map(({ day, opacity }) => (
-                <View
-                  key={day}
-                  className={cn(
-                    "aspect-square flex-1 rounded-xs",
-                    categoryFillOnDarkColorMap.green,
-                  )}
-                  style={{ opacity: opacity ?? 0 }}
-                />
-              ))}
+            {DAYS.map((day) => (
+              <View
+                key={day}
+                className={cn(
+                  "aspect-square flex-1 rounded-xs",
+                  categoryFillOnDarkColorMap.green,
+                )}
+                style={{ opacity: days[day] ?? 0 }}
+              />
+            ))}
           </View>
         ))}
       </Animated.View>

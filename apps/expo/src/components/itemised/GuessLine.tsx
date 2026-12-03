@@ -6,15 +6,15 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
 import {
+  closestText,
   firstName,
   formatGuess,
+  GUESS_LABEL_WIDTH,
   guessLine,
   truthOf,
 } from "@flatsby/validators/itemised";
 
 import { Sub } from "./StoryText";
-
-const LABEL_WIDTH = 64;
 
 export interface StoryPeople {
   meId: number;
@@ -38,8 +38,11 @@ export function GuessLine({
 
   const nameOf = (groupMemberId: number) =>
     firstName(people.person(groupMemberId).name);
-  const labelLeft = (at: number) =>
-    Math.min(Math.max(0, at * width - LABEL_WIDTH / 2), width - LABEL_WIDTH);
+  const closest = closestText(line.closest, people.meId, people.person, t);
+  const labelFrame = (anchor: number) => ({
+    left: (anchor - GUESS_LABEL_WIDTH / 2) * width,
+    width: GUESS_LABEL_WIDTH * width,
+  });
 
   return (
     <Animated.View entering={FadeIn.duration(400)} className="mt-4">
@@ -50,7 +53,7 @@ export function GuessLine({
         {width > 0 && (
           <>
             <View className="bg-muted absolute inset-x-0 top-8 h-px" />
-            {line.marks.map(({ groupMemberId, at, row }) => (
+            {line.marks.map(({ groupMemberId, at, label, row }) => (
               <View key={groupMemberId}>
                 <View
                   className="bg-muted-foreground absolute top-6 h-4 w-px"
@@ -59,11 +62,7 @@ export function GuessLine({
                 <Text
                   numberOfLines={1}
                   className="text-muted-foreground absolute text-center text-xs"
-                  style={{
-                    left: labelLeft(at),
-                    width: LABEL_WIDTH,
-                    top: row === 1 ? 56 : 40,
-                  }}
+                  style={{ ...labelFrame(label), top: row === 1 ? 56 : 40 }}
                 >
                   {nameOf(groupMemberId)}
                 </Text>
@@ -76,7 +75,7 @@ export function GuessLine({
             <Text
               numberOfLines={1}
               className="text-foreground absolute top-0 text-center text-xs font-bold"
-              style={{ left: labelLeft(line.truth), width: LABEL_WIDTH }}
+              style={labelFrame(line.truthLabel)}
             >
               {formatGuess(
                 question,
@@ -88,13 +87,7 @@ export function GuessLine({
           </>
         )}
       </View>
-      {line.closest !== undefined && (
-        <Sub>
-          {line.closest === people.meId
-            ? t("itemised.reveal.youClosest")
-            : t("itemised.reveal.closest", { name: nameOf(line.closest) })}
-        </Sub>
-      )}
+      {closest && <Sub>{closest}</Sub>}
     </Animated.View>
   );
 }

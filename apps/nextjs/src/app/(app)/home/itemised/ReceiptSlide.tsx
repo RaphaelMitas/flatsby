@@ -13,6 +13,7 @@ import { toast } from "@flatsby/ui/toast";
 import {
   RECEIPT_SITE,
   receiptBars,
+  receiptFileName,
   receiptHeading,
   receiptLines,
   receiptPath,
@@ -30,7 +31,7 @@ const paperTheme = {
 async function fetchReceipt(groupId: number, year: number) {
   const response = await fetch(receiptPath(itemisedInput(groupId)));
   if (!response.ok) throw new Error(`receipt ${response.status}`);
-  return new File([await response.blob()], `flatsby-${year}.png`, {
+  return new File([await response.blob()], receiptFileName(year), {
     type: "image/png",
   });
 }

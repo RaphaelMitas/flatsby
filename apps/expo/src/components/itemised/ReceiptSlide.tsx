@@ -16,6 +16,7 @@ import { deviceTimeZone } from "@flatsby/validators/calendar";
 import {
   RECEIPT_SITE,
   receiptBars,
+  receiptFileName,
   receiptHeading,
   receiptLines,
   receiptPath,
@@ -38,11 +39,11 @@ const ZIGZAG = `M0 0 ${Array.from(
   (_, tooth) => `L${tooth * TOOTH + TOOTH / 2} 8 L${(tooth + 1) * TOOTH} 0`,
 ).join(" ")} Z`;
 
-async function shareReceipt(groupId: number, text: string) {
+async function shareReceipt(groupId: number, year: number, text: string) {
   if (Platform.OS === "android") return Share.share({ message: text });
   const file = await File.downloadFileAsync(
     `${getBaseUrl()}${receiptPath({ groupId, timeZone: deviceTimeZone() })}`,
-    new File(Paths.cache, `itemised-${groupId}.png`),
+    new File(Paths.cache, receiptFileName(year)),
     { headers: Object.fromEntries(await apiHeaders()), idempotent: true },
   );
   return Share.share({ url: file.uri });
@@ -123,6 +124,7 @@ export function ReceiptSlide({
     mutationFn: () =>
       shareReceipt(
         group.id,
+        itemised.year,
         receiptText(
           [group.name, heading].join("\n"),
           lines,

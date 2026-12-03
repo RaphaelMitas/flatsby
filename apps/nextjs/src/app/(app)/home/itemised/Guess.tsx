@@ -1,10 +1,6 @@
 "use client";
 
-import type {
-  Itemised,
-  ItemisedGuess,
-  ItemisedQuestion,
-} from "@flatsby/validators/itemised";
+import type { Itemised, ItemisedQuestion } from "@flatsby/validators/itemised";
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -15,11 +11,13 @@ import { Slider } from "@flatsby/ui/slider";
 import { toast } from "@flatsby/ui/toast";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
 import {
+  closestText,
   firstName,
-  guessesFor,
+  GUESS_LABEL_WIDTH,
   guessLine,
   guessScales,
   guessStart,
+  lockedInText,
   truthOf,
   yourGuess,
 } from "@flatsby/validators/itemised";
@@ -35,6 +33,9 @@ export function GuessSlide({
   question,
   current,
   total,
+  attempted,
+  settling,
+  onAttempt,
   onDone,
 }: {
   story: Story;
@@ -42,6 +43,9 @@ export function GuessSlide({
   question: ItemisedQuestion;
   current: number;
   total: number;
+  attempted: number | undefined;
+  settling: () => boolean;
+  onAttempt: (value: number) => void;
   onDone: () => void;
 }) {
   const t = useTranslations();
@@ -49,7 +53,7 @@ export function GuessSlide({
   const queryClient = useQueryClient();
   const { max, step } = guessScales[question];
   const [value, setValue] = useState(guessStart(question));
-  const { mutate } = useMutation(
+  const { mutate, isPending } = useMutation(
     trpc.itemised.guess.mutationOptions(
       itemisedGuessMutation(
         queryClient,
@@ -62,13 +66,12 @@ export function GuessSlide({
       ),
     ),
   );
-  useLiveGuesses(story.groupId);
+  useLiveGuesses(story.groupId, isPending);
 
   const mine = yourGuess(itemised, question, story.me);
-  const others = guessesFor(itemised, question).filter(
-    (guess) => guess.groupMemberId !== story.me,
-  );
-  const shown = story.format(question, mine?.value ?? value);
+  const guess = mine?.value ?? attempted ?? value;
+  const shown = story.format(question, guess);
+  const lockedIn = lockedInText(itemised, question, story.me, story.person, t);
 
   return (
     <>
@@ -86,9 +89,10 @@ export function GuessSlide({
         <>
           <Slider
             className="pointer-events-auto mt-8 py-2"
-            value={[value]}
+            value={[guess]}
             max={max}
             step={step}
+            disabled={attempted !== undefined}
             onValueChange={([next]) => setValue(next ?? 0)}
             aria-label={t(`itemised.guess.${question}`)}
           />
@@ -99,17 +103,31 @@ export function GuessSlide({
         </>
       )}
       <Spacer />
-      <LockedIn story={story} guesses={others} />
+      <div className="mb-4 flex items-center justify-between gap-3 text-sm text-zinc-400">
+        <span>{lockedIn.text}</span>
+        <span className="flex shrink-0">
+          {lockedIn.others.map((groupMemberId) => (
+            <UserAvatar
+              key={groupMemberId}
+              {...story.person(groupMemberId)}
+              size="sm"
+              className="animate-in zoom-in-50 -ml-1.5 size-7 border-2 border-zinc-950 font-semibold first:ml-0"
+            />
+          ))}
+        </span>
+      </div>
       {mine ? (
         <StoryButton onClick={onDone}>{t("itemised.next")}</StoryButton>
       ) : (
         <StoryButton
           onClick={() => {
+            if (settling()) return;
+            onAttempt(guess);
             mutate({
               groupId: story.groupId,
               year: itemised.year,
               question,
-              value,
+              value: guess,
             });
             onDone();
           }}
@@ -121,43 +139,7 @@ export function GuessSlide({
   );
 }
 
-function LockedIn({
-  story,
-  guesses,
-}: {
-  story: Story;
-  guesses: ItemisedGuess[];
-}) {
-  const t = useTranslations();
-  const people = guesses.map((guess) => ({
-    id: guess.groupMemberId,
-    ...story.person(guess.groupMemberId),
-  }));
-  const names = people.map((person) => firstName(person.name));
-
-  return (
-    <div className="mb-4 flex items-center justify-between gap-3 text-sm text-zinc-400">
-      <span>
-        {names.length > 0
-          ? t("itemised.guess.lockedIn", {
-              names: names.join(", "),
-              count: names.length,
-            })
-          : t("itemised.guess.nobodyYet")}
-      </span>
-      <span className="flex shrink-0">
-        {people.map(({ id, ...person }) => (
-          <UserAvatar
-            key={id}
-            {...person}
-            size="sm"
-            className="animate-in zoom-in-50 -ml-1.5 size-7 border-2 border-zinc-950 font-semibold text-zinc-50 first:ml-0"
-          />
-        ))}
-      </span>
-    </div>
-  );
-}
+const percent = (fraction: number) => `${fraction * 100}%`;
 
 export function GuessResult({
   story,
@@ -172,24 +154,27 @@ export function GuessResult({
   const line = guessLine(itemised, question);
   if (!line) return null;
 
-  const at = (fraction: number) => ({ left: `${fraction * 100}%` });
+  const label = (anchor: number) => ({
+    left: percent(anchor),
+    width: percent(GUESS_LABEL_WIDTH),
+  });
 
   return (
     <div className="animate-in fade-in mt-6 duration-500">
       <div className="relative h-18">
         <span className="absolute inset-x-0 top-7 h-px bg-zinc-800" />
-        {line.marks.map(({ groupMemberId, at: fraction, row }) => (
+        {line.marks.map(({ groupMemberId, at, label: anchor, row }) => (
           <Fragment key={groupMemberId}>
             <span
               className="absolute top-5 h-3.5 w-px bg-zinc-400"
-              style={at(fraction)}
+              style={{ left: percent(at) }}
             />
             <span
               className={cn(
-                "absolute -translate-x-1/2 text-xs whitespace-nowrap text-zinc-400",
+                "absolute -translate-x-1/2 truncate text-center text-xs text-zinc-400",
                 row === 1 ? "top-14" : "top-10",
               )}
-              style={at(fraction)}
+              style={label(anchor)}
             >
               {firstName(story.person(groupMemberId).name)}
             </span>
@@ -197,24 +182,18 @@ export function GuessResult({
         ))}
         <span
           className="animate-in fade-in slide-in-from-top-2 absolute top-2 h-7 w-0.5 bg-zinc-50 duration-700"
-          style={at(line.truth)}
+          style={{ left: percent(line.truth) }}
         />
         <span
-          className="absolute -top-2 -translate-x-1/2 text-xs font-bold whitespace-nowrap tabular-nums"
-          style={at(line.truth)}
+          className="absolute -top-2 -translate-x-1/2 truncate text-center text-xs font-bold tabular-nums"
+          style={label(line.truthLabel)}
         >
           {story.format(question, truthOf(itemised, question))}
         </span>
       </div>
-      {line.closest !== undefined && (
-        <p className="mt-1 text-sm text-zinc-400">
-          {line.closest === story.me
-            ? t("itemised.reveal.youClosest")
-            : t("itemised.reveal.closest", {
-                name: firstName(story.person(line.closest).name),
-              })}
-        </p>
-      )}
+      <p className="mt-1 text-sm text-zinc-400">
+        {closestText(line.closest, story.me, story.person, t)}
+      </p>
     </div>
   );
 }

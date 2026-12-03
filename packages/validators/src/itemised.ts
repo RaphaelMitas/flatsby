@@ -4,6 +4,7 @@ import { z } from "zod/v4";
 import type { Weekday } from "./calendar";
 import type { CategoryId } from "./categories";
 import type { ExpenseCategoryGroup } from "./expenses/categories";
+import type { PersonLookup } from "./expenses/formatting";
 import {
   addDays,
   daysBetween,
@@ -19,7 +20,10 @@ import {
   expenseCategoryGroups,
 } from "./expenses/categories";
 import { categoryFillOnDarkColorMap } from "./expenses/category-colors";
-import { formatCurrencyFromCents } from "./expenses/formatting";
+import {
+  formatCurrencyFromCents,
+  formatWholeCurrency,
+} from "./expenses/formatting";
 import { sum } from "./home";
 
 export const itemisedQuestions = ["items", "spent", "chores"] as const;
@@ -57,10 +61,10 @@ const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const namedItemSchema = z.object({ name: z.string(), at: z.string() });
 
 export const heatSlots = ["0", "1", "2", "3", "4"] as const;
-export type HeatSlot = (typeof heatSlots)[number];
+type HeatSlot = (typeof heatSlots)[number];
 const HEAT_SLOTS = heatSlots.length;
 
-export const itemsYearSchema = z.object({
+const itemsYearSchema = z.object({
   total: z.number(),
   categories: z.array(
     z.object({ category: categoryIdSchema, total: z.number() }),
@@ -81,7 +85,7 @@ const spendingCategoriesSchema = z.array(
   z.object({ category: z.enum(expenseCategoryGroups), total: z.number() }),
 );
 
-export const itemisedSnapshotSchema = z.object({
+const itemisedSnapshotSchema = z.object({
   from: dateSchema,
   to: dateSchema,
   currency: z.string(),
@@ -101,7 +105,7 @@ export const itemisedSnapshotSchema = z.object({
 });
 export type ItemisedSnapshot = z.infer<typeof itemisedSnapshotSchema>;
 
-export const itemisedGuessSchema = z.object({
+const itemisedGuessSchema = z.object({
   question: itemisedQuestionSchema,
   groupMemberId: z.number(),
   value: z.number().nullable(),
@@ -130,7 +134,7 @@ export const itemisedPeriod = (year: number, today: string) => {
   return { from: `${year}-01-01`, to: today < end ? today : end };
 };
 
-export const heatSlotOf = (hour: number) =>
+const heatSlotOf = (hour: number) =>
   hour >= 22 || hour < 6 ? 4 : Math.floor((hour - 6) / 4);
 
 export function heatOf(
@@ -145,7 +149,7 @@ export function heatOf(
   return heat;
 }
 
-export const LEGEND_ROWS = 3;
+const LEGEND_ROWS = 3;
 
 export const legendRows = <Category extends string>(
   rows: { category: Category; total: number }[],
@@ -176,7 +180,7 @@ export const waffleDots = <Category extends string>(
   );
 };
 
-export type WgType =
+type WgType =
   | { kind: "nightOwls"; share: number }
   | { kind: "lastMinute"; minutes: number }
   | { kind: "crew"; weekday: Weekday; slot: HeatSlot; share: number }
@@ -210,7 +214,7 @@ export function wgTypeOf({ heat, medianMinutes }: ItemsYear): WgType {
   };
 }
 
-export const itemisedSlides = [
+const itemisedSlides = [
   "cover",
   "guessItems",
   "items",
@@ -288,14 +292,14 @@ export const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
 
 export const LIVE_GUESSES_MS = 4000;
 export const SLIDE_TAP_GUARD_MS = 400;
-export const GUESS_HEADROOM = 1.1;
+const GUESS_HEADROOM = 1.1;
 
 export const guessStart = (question: ItemisedQuestion) => {
   const { max, step } = guessScales[question];
   return Math.round((max * 0.3) / step) * step;
 };
 
-export interface PlacedGuess {
+interface PlacedGuess {
   groupMemberId: number;
   value: number;
 }
@@ -313,6 +317,10 @@ export function placedGuesses(
 }
 
 const CROWDED_LABELS = 0.25;
+export const GUESS_LABEL_WIDTH = 0.24;
+
+const labelAnchor = (at: number) =>
+  Math.min(Math.max(at, GUESS_LABEL_WIDTH / 2), 1 - GUESS_LABEL_WIDTH / 2);
 
 export function guessLine(itemised: Itemised, question: ItemisedQuestion) {
   const guesses = placedGuesses(itemised, question);
@@ -321,21 +329,85 @@ export function guessLine(itemised: Itemised, question: ItemisedQuestion) {
   const top =
     Math.max(truth, ...guesses.map(({ value }) => value)) * GUESS_HEADROOM;
   const at = (value: number) => (top === 0 ? 0 : value / top);
-  const marks: { groupMemberId: number; at: number; row: 0 | 1 }[] = [];
+  const marks: {
+    groupMemberId: number;
+    at: number;
+    label: number;
+    row: 0 | 1;
+  }[] = [];
   for (const { groupMemberId, value } of guesses) {
     const previous = marks.at(-1);
     const crowded =
       previous !== undefined &&
       previous.row === 0 &&
       at(value) - previous.at < CROWDED_LABELS;
-    marks.push({ groupMemberId, at: at(value), row: crowded ? 1 : 0 });
+    marks.push({
+      groupMemberId,
+      at: at(value),
+      label: labelAnchor(at(value)),
+      row: crowded ? 1 : 0,
+    });
   }
-  return { truth: at(truth), closest: closestGuess(guesses, truth), marks };
+  return {
+    truth: at(truth),
+    truthLabel: labelAnchor(at(truth)),
+    closest: closestGuess(guesses, truth),
+    marks,
+  };
 }
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
 
-export function closestGuess(guesses: PlacedGuess[], truth: number) {
+export function lockedInText(
+  itemised: Itemised,
+  question: ItemisedQuestion,
+  me: number,
+  person: PersonLookup,
+  t: Translate,
+) {
+  const others = guessesFor(itemised, question)
+    .map(({ groupMemberId }) => groupMemberId)
+    .filter((groupMemberId) => groupMemberId !== me);
+  return {
+    others,
+    text:
+      others.length === 0
+        ? t("itemised.guess.nobodyYet")
+        : t("itemised.guess.lockedIn", {
+            names: others.map((id) => firstName(person(id).name)).join(", "),
+            count: others.length,
+          }),
+  };
+}
+
+export const closestText = (
+  closest: number | undefined,
+  me: number,
+  person: PersonLookup,
+  t: Translate,
+) =>
+  closest === undefined
+    ? null
+    : closest === me
+      ? t("itemised.reveal.youClosest")
+      : t("itemised.reveal.closest", { name: firstName(person(closest).name) });
+
+export const guessPosition = (
+  slides: ItemisedSlide[],
+  slide: ItemisedSlide,
+) => {
+  const guesses = slides.filter((each) => guessQuestionOf[each]);
+  return { current: guesses.indexOf(slide) + 1, total: guesses.length };
+};
+
+export const itemisedOnHome = (itemised: Itemised | null, today: string) =>
+  itemised && itemised.year === itemisedYearOn(today)
+    ? slidesOf(itemised)
+    : null;
+
+export const receiptFileName = (year: number) => `flatsby-${year}.png`;
+
+function closestGuess(guesses: PlacedGuess[], truth: number) {
   let closest: PlacedGuess | undefined;
   for (const guess of guesses)
     if (
@@ -382,6 +454,31 @@ export const heatShades = ({ heat }: Pick<ItemsYear, "heat">) => {
   );
 };
 
+export const itemLegend = (items: ItemsYear, t: Translate) =>
+  legendRows(items.categories).map(({ category, total }) => ({
+    key: category,
+    label:
+      category === "rest"
+        ? t("itemised.items.rest")
+        : t(`shoppingCategories.names.${category}`),
+    fill: shoppingFill(category),
+    total,
+  }));
+
+export const spendingLegend = (
+  spending: Pick<Itemised["spending"], "categories">,
+  t: Translate,
+) =>
+  legendRows(spending.categories).map(({ category, total }) => ({
+    key: category,
+    label:
+      category === "rest"
+        ? t("itemised.money.rest")
+        : t(`expenseCategories.groups.${category}`),
+    fill: expenseFill(category),
+    total,
+  }));
+
 export const shoppingFill = (category: CategoryId | "rest") =>
   categoryFillOnDarkColorMap[
     category === "rest" ? "zinc" : shoppingCategoryColorKeys[category]
@@ -402,18 +499,6 @@ export const weekdayName = (
   formatCalendarDate(addDays(A_MONDAY, weekdays.indexOf(weekday)), locale, {
     weekday: width,
   });
-
-export const formatWholeCurrency = (
-  cents: number,
-  currency: string,
-  locale: Intl.LocalesArgument,
-) =>
-  new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(Math.round(cents / 100));
 
 export const formatGuess = (
   question: ItemisedQuestion,
@@ -502,7 +587,7 @@ export function describeWgTypeBody(
 
 export const RECEIPT_SITE = "www.flatsby.com";
 
-export const receiptPeriod = (
+const receiptPeriod = (
   { from, to }: Pick<Itemised, "from" | "to">,
   locale: Intl.LocalesArgument,
 ) => {

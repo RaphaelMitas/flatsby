@@ -4,7 +4,7 @@ import { translatorFor } from "@flatsby/i18n/translator";
 
 import type { Itemised, ItemsYear } from "./itemised";
 import {
-  closestGuess,
+  guessLine,
   heatOf,
   itemisedPeriod,
   itemisedYearOn,
@@ -154,17 +154,19 @@ describe("heatOf", () => {
 });
 
 describe("guesses", () => {
-  it("picks the guess nearest to the real number", () => {
-    expect(
-      closestGuess(
-        [
-          { groupMemberId: 1, value: 600 },
-          { groupMemberId: 2, value: 1150 },
-          { groupMemberId: 3, value: 2000 },
+  it("names the guess nearest to the real number", () => {
+    const line = guessLine(
+      itemised({
+        items: items({ total: 1284 }),
+        guesses: [
+          { question: "items", groupMemberId: 1, value: 600 },
+          { question: "items", groupMemberId: 2, value: 1150 },
+          { question: "items", groupMemberId: 3, value: 2000 },
         ],
-        1284,
-      ),
-    ).toBe(2);
+      }),
+      "items",
+    );
+    expect(line?.closest).toBe(2);
   });
 
   it("places nobody while a flatmate's value is still hidden", () => {

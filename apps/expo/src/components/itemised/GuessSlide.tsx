@@ -7,12 +7,11 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { itemisedGuessMutation } from "@flatsby/api/itemisedCache";
 import {
-  firstName,
   formatGuess,
-  guessesFor,
   guessScales,
   guessStart,
   LIVE_GUESSES_MS,
+  lockedInText,
   yourGuess,
 } from "@flatsby/validators/itemised";
 
@@ -29,17 +28,21 @@ export function GuessSlide({
   groupId,
   itemised,
   question,
-  current,
-  total,
+  position,
   people,
+  attempted,
+  settled,
+  onLockIn,
   next,
 }: {
   groupId: number;
   itemised: Itemised;
   question: ItemisedQuestion;
-  current: number;
-  total: number;
+  position: { current: number; total: number };
   people: StoryPeople;
+  attempted: number | undefined;
+  settled: () => boolean;
+  onLockIn: (value: number) => void;
   next: () => void;
 }) {
   const t = useTranslations();
@@ -60,22 +63,28 @@ export function GuessSlide({
     refetchInterval: guess.isPending ? false : LIVE_GUESSES_MS,
   });
   const { max, step } = guessScales[question];
-  const [value, setValue] = useState(() => guessStart(question));
+  const [picked, setPicked] = useState(() => guessStart(question));
+  const value = attempted ?? picked;
   const format = (amount: number) =>
     formatGuess(question, amount, itemised.currency, locale);
   const mine = yourGuess(itemised, question, people.meId);
-  const others = guessesFor(itemised, question)
-    .map(({ groupMemberId }) => groupMemberId)
-    .filter((groupMemberId) => groupMemberId !== people.meId);
+  const lockedIn = lockedInText(
+    itemised,
+    question,
+    people.meId,
+    people.person,
+    t,
+  );
 
   const lockIn = () => {
+    if (!settled()) return;
     guess.mutate({ groupId, year: itemised.year, question, value });
-    next();
+    onLockIn(value);
   };
 
   return (
     <View className="flex-1">
-      <Kicker>{t("itemised.guess.kicker", { current, total })}</Kicker>
+      <Kicker>{t("itemised.guess.kicker", position)}</Kicker>
       <View className="mt-3.5">
         <Mid>{t(`itemised.guess.${question}`)}</Mid>
       </View>
@@ -83,7 +92,13 @@ export function GuessSlide({
         <View className="items-center">
           <Huge>{format(mine?.value ?? value)}</Huge>
         </View>
-        {!mine && (
+        {mine ? (
+          <View className="mt-6 items-center">
+            <Sub>
+              {t("itemised.guess.yours", { value: format(mine.value ?? 0) })}
+            </Sub>
+          </View>
+        ) : (
           <View className="mt-6 gap-2">
             <Slider
               accessibilityLabel={t(`itemised.guess.${question}`)}
@@ -91,11 +106,12 @@ export function GuessSlide({
               minimumValue={0}
               maximumValue={max}
               step={step}
+              disabled={attempted !== undefined}
               minimumTrackTintColor={tokens.foreground}
               maximumTrackTintColor={tokens.muted}
               thumbTintColor={tokens.foreground}
-              onValueChange={(picked) =>
-                setValue(Math.round(picked / step) * step)
+              onValueChange={(moved) =>
+                setPicked(Math.round(moved / step) * step)
               }
             />
             <View className="flex-row justify-between">
@@ -109,19 +125,10 @@ export function GuessSlide({
       </View>
       <View className="mb-4 flex-row items-center justify-between gap-3">
         <Text className="text-muted-foreground flex-1 text-sm">
-          {others.length === 0
-            ? t("itemised.guess.nobodyYet")
-            : t("itemised.guess.lockedIn", {
-                count: others.length,
-                names: others
-                  .map((groupMemberId) =>
-                    firstName(people.person(groupMemberId).name),
-                  )
-                  .join(", "),
-              })}
+          {lockedIn.text}
         </Text>
         <View className="flex-row">
-          {others.map((groupMemberId, index) => (
+          {lockedIn.others.map((groupMemberId, index) => (
             <View
               key={groupMemberId}
               className={cn(
@@ -139,17 +146,12 @@ export function GuessSlide({
         </View>
       </View>
       {mine ? (
-        <View className="gap-3">
-          <Sub>
-            {t("itemised.guess.yours", { value: format(mine.value ?? 0) })}
-          </Sub>
-          <Button
-            title={t("itemised.next")}
-            onPress={next}
-            className="h-12 rounded-xl"
-            textClassName="font-semibold"
-          />
-        </View>
+        <Button
+          title={t("itemised.next")}
+          onPress={next}
+          className="h-12 rounded-xl"
+          textClassName="font-semibold"
+        />
       ) : (
         <Button
           testID={`itemised-lock-in-${question}`}
