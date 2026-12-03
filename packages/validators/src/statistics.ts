@@ -288,13 +288,26 @@ export const daysOnList = ({
 
 type CategoryDay = CountDay & { category: string };
 
-const categoryCounts = (rows: CategoryDay[]) => {
+interface CategoryTotal {
+  category: string | null;
+  total: number;
+}
+
+const categoryCounts = (rows: CategoryTotal[]) => {
   const counts: Partial<Record<CategoryId, number>> = {};
   for (const { category, total } of rows) {
-    const id = isCategoryId(category) ? category : "other";
+    const id = category && isCategoryId(category) ? category : "other";
     counts[id] = (counts[id] ?? 0) + total;
   }
   return counts;
+};
+
+export const categoryTotals = (rows: CategoryTotal[]) => {
+  const counts = categoryCounts(rows);
+  return topCategories(counts).map((category) => ({
+    category,
+    total: counts[category] ?? 0,
+  }));
 };
 
 export function shoppingStatistics(
@@ -304,7 +317,6 @@ export function shoppingStatistics(
 ): Statistics["shopping"] {
   const shown = within(days, statisticsWindow(period));
   const inRange = within(days, period);
-  const counts = categoryCounts(inRange);
   return {
     ...countTotals(inRange),
     pace: paceOf(period, shown),
@@ -312,10 +324,7 @@ export function shoppingStatistics(
       ...countTotals(rows),
       categories: categoryCounts(rows),
     })),
-    categories: topCategories(counts).map((category) => ({
-      category,
-      total: counts[category] ?? 0,
-    })),
+    categories: categoryTotals(inRange),
     daysOnList: daysOnList(onList),
   };
 }

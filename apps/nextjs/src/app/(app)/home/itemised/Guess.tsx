@@ -7,7 +7,7 @@ import type {
 } from "@flatsby/validators/itemised";
 import { Fragment, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import { itemisedGuessMutation } from "@flatsby/api/itemisedCache";
 import { cn } from "@flatsby/ui";
@@ -16,8 +16,11 @@ import { Slider } from "@flatsby/ui/slider";
 import { toast } from "@flatsby/ui/toast";
 import {
   closestGuess,
+  GUESS_HEADROOM,
   guessesFor,
   guessScales,
+  guessStart,
+  placedGuesses,
   truthOf,
   yourGuess,
 } from "@flatsby/validators/itemised";
@@ -26,9 +29,6 @@ import type { Story } from "./StoryParts";
 import { useTRPC } from "~/trpc/react";
 import { Huge, Kicker, Spacer, StoryButton } from "./StoryParts";
 import { itemisedInput, useLiveGuesses } from "./useItemised";
-
-const START_AT = 0.3;
-const SCALE_HEADROOM = 1.15;
 
 export function GuessSlide({
   story,
@@ -49,9 +49,7 @@ export function GuessSlide({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { max, step } = guessScales[question];
-  const [value, setValue] = useState(
-    Math.round((max * START_AT) / step) * step,
-  );
+  const [value, setValue] = useState(guessStart(question));
   const { mutate } = useMutation(
     trpc.itemised.guess.mutationOptions(
       itemisedGuessMutation(
@@ -103,28 +101,19 @@ export function GuessSlide({
       {mine ? (
         <StoryButton onClick={onDone}>{t("itemised.next")}</StoryButton>
       ) : (
-        <>
-          <StoryButton
-            onClick={() => {
-              mutate({
-                groupId: story.groupId,
-                year: itemised.year,
-                question,
-                value,
-              });
-              onDone();
-            }}
-          >
-            {t("itemised.guess.lockIn", { value: shown })}
-          </StoryButton>
-          <button
-            type="button"
-            onClick={onDone}
-            className="pointer-events-auto mt-1 h-10 text-sm font-medium text-zinc-400"
-          >
-            {t("itemised.guess.skip")}
-          </button>
-        </>
+        <StoryButton
+          onClick={() => {
+            mutate({
+              groupId: story.groupId,
+              year: itemised.year,
+              question,
+              value,
+            });
+            onDone();
+          }}
+        >
+          {t("itemised.guess.lockIn", { value: shown })}
+        </StoryButton>
       )}
     </>
   );
@@ -138,7 +127,6 @@ function LockedIn({
   guesses: ItemisedGuess[];
 }) {
   const t = useTranslations();
-  const locale = useLocale();
   const names = guesses.map((guess) => story.nameOf(guess.groupMemberId));
 
   return (
@@ -146,7 +134,7 @@ function LockedIn({
       <span>
         {names.length > 0
           ? t("itemised.guess.lockedIn", {
-              names: new Intl.ListFormat(locale).format(names),
+              names: names.join(", "),
               count: names.length,
             })
           : t("itemised.guess.nobodyYet")}
@@ -176,20 +164,16 @@ export function GuessResult({
 }) {
   const t = useTranslations();
   const truth = truthOf(itemised, question);
-  const placed = guessesFor(itemised, question)
-    .flatMap(({ value, ...guess }) =>
-      value === null ? [] : [{ ...guess, value }],
-    )
-    .sort((a, b) => a.value - b.value);
-  if (placed.length === 0) return null;
+  const placed = placedGuesses(itemised, question);
+  if (!placed || placed.length === 0) return null;
 
   const top =
-    Math.max(truth, ...placed.map((guess) => guess.value)) * SCALE_HEADROOM;
+    Math.max(truth, ...placed.map((guess) => guess.value)) * GUESS_HEADROOM;
   const at = (value: number) => ({ left: `${(value / top) * 100}%` });
   const closest = closestGuess(placed, truth);
 
   return (
-    <div className="mt-6">
+    <div className="animate-in fade-in mt-6 duration-500">
       <div className="relative h-18">
         <span className="absolute inset-x-0 top-7 h-px bg-zinc-800" />
         {placed.map((guess, rank) => (

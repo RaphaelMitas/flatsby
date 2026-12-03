@@ -1,6 +1,5 @@
 export const itemised = {
   card: "{year}, itemised",
-  cardHint: "Your year together, line by line",
   title: "{year}, itemised.",
   start: "Start",
   next: "Next",
@@ -20,7 +19,6 @@ export const itemised = {
       "{count, plural, one {{names} locked in} other {{names} locked in}}",
     nobodyYet: "Nobody has locked in yet",
     yours: "You guessed {value}",
-    skip: "Skip",
     failed: "Your guess didn't save. Try again.",
   },
   reveal: {
@@ -74,7 +72,7 @@ export const itemised = {
   money: {
     kicker: "Together you spent",
     rest: "Everything else",
-    private: "Only on your phone",
+    private: "Only you see this",
     yourShare: "Your share",
     settled: "Settled up",
     settledBody: "{count, plural, one {# time} other {# times}}, no drama",

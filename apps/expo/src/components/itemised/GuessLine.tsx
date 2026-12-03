@@ -1,3 +1,4 @@
+import type { PersonLookup } from "@flatsby/validators/expenses/formatting";
 import type { Itemised, ItemisedQuestion } from "@flatsby/validators/itemised";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -7,31 +8,22 @@ import { useLocale, useTranslations } from "use-intl";
 import {
   closestGuess,
   formatGuess,
-  guessesFor,
+  GUESS_HEADROOM,
+  placedGuesses,
   truthOf,
 } from "@flatsby/validators/itemised";
 
-import type { CalendarPeople } from "~/components/calendar/CalendarPeople";
 import { Sub } from "./StoryText";
 
-const LABEL_WIDTH = 72;
-const HEADROOM = 1.1;
+const LABEL_WIDTH = 64;
 
-export function useGuessFormat(itemised: Itemised) {
-  const locale = useLocale();
-  return (question: ItemisedQuestion, value: number) =>
-    formatGuess(question, value, itemised.currency, locale);
+export interface StoryPeople {
+  meId: number;
+  person: PersonLookup;
 }
 
-const firstName = (name: string) => name.split(" ")[0] ?? name;
-
-export function useStoryNames(people: CalendarPeople) {
-  const t = useTranslations();
-  return (groupMemberId: number) =>
-    groupMemberId === people.meId
-      ? t("itemised.reveal.you")
-      : firstName(people.person(groupMemberId).name);
-}
+export const firstNameOf = ({ person }: StoryPeople, groupMemberId: number) =>
+  person(groupMemberId).name.split(" ")[0] ?? "";
 
 export function GuessLine({
   itemised,
@@ -40,22 +32,18 @@ export function GuessLine({
 }: {
   itemised: Itemised;
   question: ItemisedQuestion;
-  people: CalendarPeople;
+  people: StoryPeople;
 }) {
   const t = useTranslations();
-  const format = useGuessFormat(itemised);
-  const nameOf = useStoryNames(people);
+  const locale = useLocale();
   const [width, setWidth] = useState(0);
-  const truth = truthOf(itemised, question);
-  const guesses = guessesFor(itemised, question)
-    .flatMap((guess) =>
-      guess.value === null ? [] : [{ ...guess, value: guess.value }],
-    )
-    .sort((a, b) => a.value - b.value);
-  if (guesses.length === 0) return null;
+  const guesses = placedGuesses(itemised, question);
+  if (!guesses || guesses.length === 0) return null;
 
+  const truth = truthOf(itemised, question);
   const closest = closestGuess(guesses, truth);
-  const top = Math.max(truth, ...guesses.map(({ value }) => value)) * HEADROOM;
+  const top =
+    Math.max(truth, ...guesses.map(({ value }) => value)) * GUESS_HEADROOM;
   const at = (value: number) => (top === 0 ? 0 : (value / top) * width);
   const labelLeft = (x: number) =>
     Math.min(Math.max(0, x - LABEL_WIDTH / 2), width - LABEL_WIDTH);
@@ -70,9 +58,9 @@ export function GuessLine({
   }
 
   return (
-    <Animated.View entering={FadeIn.delay(300).duration(400)} className="mt-4">
+    <Animated.View entering={FadeIn.duration(400)} className="mt-4">
       <View
-        className="h-28"
+        className="h-20"
         onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
       >
         {width > 0 && (
@@ -84,44 +72,30 @@ export function GuessLine({
                   className="bg-muted-foreground absolute top-6 h-4 w-px"
                   style={{ left: at(value) }}
                 />
-                <View
-                  className="absolute items-center"
+                <Text
+                  numberOfLines={1}
+                  className="text-muted-foreground absolute text-center text-xs"
                   style={{
                     left: labelLeft(at(value)),
                     width: LABEL_WIDTH,
-                    top: rows[index] === 1 ? 70 : 40,
+                    top: rows[index] === 1 ? 56 : 40,
                   }}
                 >
-                  <Text
-                    numberOfLines={1}
-                    className="text-muted-foreground text-xs"
-                  >
-                    {nameOf(groupMemberId)}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    className="text-muted-foreground text-xs"
-                  >
-                    {format(question, value)}
-                  </Text>
-                </View>
+                  {firstNameOf(people, groupMemberId)}
+                </Text>
               </View>
             ))}
             <View
               className="bg-foreground absolute top-3 h-8 w-0.5"
               style={{ left: at(truth) }}
             />
-            <View
-              className="absolute top-0 items-center"
+            <Text
+              numberOfLines={1}
+              className="text-foreground absolute top-0 text-center text-xs font-bold"
               style={{ left: labelLeft(at(truth)), width: LABEL_WIDTH }}
             >
-              <Text
-                numberOfLines={1}
-                className="text-foreground text-xs font-bold"
-              >
-                {format(question, truth)}
-              </Text>
-            </View>
+              {formatGuess(question, truth, itemised.currency, locale)}
+            </Text>
           </>
         )}
       </View>
@@ -129,7 +103,9 @@ export function GuessLine({
         <Sub>
           {closest === people.meId
             ? t("itemised.reveal.youClosest")
-            : t("itemised.reveal.closest", { name: nameOf(closest) })}
+            : t("itemised.reveal.closest", {
+                name: firstNameOf(people, closest),
+              })}
         </Sub>
       )}
     </Animated.View>

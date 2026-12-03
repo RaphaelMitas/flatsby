@@ -12,11 +12,15 @@ import { File, Paths } from "expo-file-system";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
+import { deviceTimeZone } from "@flatsby/validators/calendar";
 import {
-  deviceTimeZone,
-  formatCalendarDate,
-} from "@flatsby/validators/calendar";
-import { receiptLines, receiptText } from "@flatsby/validators/itemised";
+  RECEIPT_SITE,
+  receiptBars,
+  receiptHeading,
+  receiptLines,
+  receiptPath,
+  receiptText,
+} from "@flatsby/validators/itemised";
 
 import { Button } from "~/lib/ui/button";
 import FlatsbyCat from "~/lib/ui/custom/icons/FlatsbyCat";
@@ -32,13 +36,11 @@ const ZIGZAG = `M0 0 ${Array.from(
   { length: TEETH },
   (_, tooth) => `L${tooth * TOOTH + TOOTH / 2} 8 L${(tooth + 1) * TOOTH} 0`,
 ).join(" ")} Z`;
-const BARS = 36;
-const SITE = "flatsby.com";
 
 async function shareReceipt(groupId: number, text: string) {
   if (Platform.OS === "android") return Share.share({ message: text });
   const file = await File.downloadFileAsync(
-    `${getBaseUrl()}/api/itemised/receipt?groupId=${groupId}&timeZone=${encodeURIComponent(deviceTimeZone())}`,
+    `${getBaseUrl()}${receiptPath({ groupId, timeZone: deviceTimeZone() })}`,
     new File(Paths.cache, `itemised-${groupId}.png`),
     { headers: Object.fromEntries(await apiHeaders()), idempotent: true },
   );
@@ -86,18 +88,13 @@ function Line({ label, value, indent, total }: ReceiptLine) {
   );
 }
 
-function Barcode({ seed }: { seed: string }) {
-  const bars = Array.from({ length: BARS }, (_, position) => ({
-    position,
-    code: seed.charCodeAt(position % seed.length) + position,
-  }));
-
+function Barcode({ itemised }: { itemised: Itemised }) {
   return (
     <View className="mx-1.5 mt-2 mb-1 h-7 flex-row">
-      {bars.map(({ position, code }) => (
-        <View key={position} className="flex-1 flex-row">
-          <View className="bg-background" style={{ flex: (code % 3) + 1 }} />
-          <View style={{ flex: ((code >> 1) % 2) + 1 }} />
+      {receiptBars(itemised).map(({ key, bar, gap }) => (
+        <View key={key} className="flex-row" style={{ flex: bar + gap }}>
+          <View className="bg-background" style={{ flex: bar }} />
+          <View style={{ flex: gap }} />
         </View>
       ))}
     </View>
@@ -120,18 +117,7 @@ export function ReceiptSlide({
   const people = t("itemised.receipt.people", {
     count: group.groupMembers.filter(({ isActive }) => isActive).length,
   });
-  const period = [
-    formatCalendarDate(itemised.from, locale, {
-      day: "2-digit",
-      month: "2-digit",
-    }),
-    formatCalendarDate(itemised.to, locale, {
-      day: "2-digit",
-      month: "2-digit",
-      year: "numeric",
-    }),
-  ].join("–");
-  const heading = `${t("itemised.receipt.title")} ${period}`;
+  const heading = receiptHeading(itemised, t, locale);
   const reportUse = useMutation(
     trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
   );
@@ -142,11 +128,11 @@ export function ReceiptSlide({
         receiptText(
           [group.name, heading].join("\n"),
           lines,
-          [t("itemised.receipt.thanks"), SITE].join("\n"),
+          [t("itemised.receipt.thanks"), RECEIPT_SITE].join("\n"),
         ),
       ),
     onSuccess: ({ action }) => {
-      if (action === Share.sharedAction)
+      if (Platform.OS === "ios" && action === Share.sharedAction)
         reportUse.mutate({ groupId: group.id, action: "shared" });
     },
     onError: () =>
@@ -189,9 +175,11 @@ export function ReceiptSlide({
               <Line key={`${line.label}-${line.value}`} {...line} />
             ))}
           <Dashes />
-          <Barcode seed={`${group.id}${itemised.year}`} />
+          <Barcode itemised={itemised} />
           <Mono className="text-center">{t("itemised.receipt.thanks")}</Mono>
-          <Text className={cn(MONO, "text-center normal-case")}>{SITE}</Text>
+          <Text className={cn(MONO, "text-center normal-case")}>
+            {RECEIPT_SITE}
+          </Text>
         </View>
         <Svg
           width="100%"

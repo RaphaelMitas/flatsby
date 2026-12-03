@@ -10,10 +10,15 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@flatsby/ui";
 import FlatsbyCat from "@flatsby/ui/custom/icons/FlatsbyCat";
 import { toast } from "@flatsby/ui/toast";
-import { receiptLines } from "@flatsby/validators/itemised";
+import {
+  RECEIPT_SITE,
+  receiptBars,
+  receiptHeading,
+  receiptLines,
+  receiptPath,
+} from "@flatsby/validators/itemised";
 
 import type { Story } from "./StoryParts";
-import { receiptBars, receiptPeriod, receiptSite, receiptUrl } from "./receipt";
 import { Spacer, StoryButton } from "./StoryParts";
 import { itemisedInput, useReportItemisedUse } from "./useItemised";
 
@@ -23,12 +28,14 @@ const paperTheme = {
 } satisfies CSSProperties & Record<`--${string}`, string>;
 
 async function fetchReceipt(groupId: number, year: number) {
-  const response = await fetch(receiptUrl(itemisedInput(groupId)));
+  const response = await fetch(receiptPath(itemisedInput(groupId)));
   if (!response.ok) throw new Error(`receipt ${response.status}`);
   return new File([await response.blob()], `flatsby-${year}.png`, {
     type: "image/png",
   });
 }
+
+const REVOKE_AFTER_MS = 60_000;
 
 function download(file: File) {
   const url = URL.createObjectURL(file);
@@ -36,7 +43,7 @@ function download(file: File) {
   link.href = url;
   link.download = file.name;
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_AFTER_MS);
 }
 
 const isCancel = (error: unknown) =>
@@ -100,7 +107,7 @@ export function ReceiptSlide({
           {t("itemised.receipt.people", { count: story.memberCount })}
         </p>
         <p className="text-center uppercase">
-          {t("itemised.receipt.title")} {receiptPeriod(itemised, locale)}
+          {receiptHeading(itemised, t, locale)}
         </p>
         <Dash />
         {receiptLines(itemised, slides, t, locale).map((line) => (
@@ -128,7 +135,7 @@ export function ReceiptSlide({
           ))}
         </div>
         <p className="text-center uppercase">{t("itemised.receipt.thanks")}</p>
-        <p className="text-center">{receiptSite}</p>
+        <p className="text-center">{RECEIPT_SITE}</p>
         <svg
           aria-hidden="true"
           className="absolute inset-x-0 -bottom-2 h-2 w-full text-stone-50"

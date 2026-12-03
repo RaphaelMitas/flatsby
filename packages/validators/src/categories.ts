@@ -1,5 +1,7 @@
 import { z } from "zod/v4";
 
+import type { CategoryColorKey } from "./expenses/category-colors";
+
 export const categoryIds = [
   "produce",
   "meat-seafood",
@@ -56,3 +58,21 @@ export const categoryCountsSchema = z.object({
   counts: z.record(categoryIdSchema, z.number().optional()),
   total: z.number(),
 });
+
+export const shoppingCategoryColorKeys: Record<
+  CategoryIdWithAiAutoSelect,
+  CategoryColorKey
+> = {
+  "ai-auto-select": "primary",
+  produce: "green",
+  "meat-seafood": "red",
+  dairy: "blue",
+  bakery: "orange",
+  "frozen-foods": "cyan",
+  beverages: "purple",
+  snacks: "yellow",
+  pantry: "orange",
+  "personal-care": "pink",
+  household: "gray",
+  other: "zinc",
+};

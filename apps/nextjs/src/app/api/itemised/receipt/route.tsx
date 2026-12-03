@@ -7,15 +7,13 @@ import { getLocale, getTranslations } from "next-intl/server";
 
 import {
   itemisedInputSchema,
+  RECEIPT_SITE,
+  receiptBars,
+  receiptHeading,
   receiptLines,
   slidesOf,
 } from "@flatsby/validators/itemised";
 
-import {
-  receiptBars,
-  receiptPeriod,
-  receiptSite,
-} from "~/app/(app)/home/itemised/receipt";
 import { getSession } from "~/auth/server";
 import { caller } from "~/trpc/server";
 
@@ -111,9 +109,7 @@ export async function GET(request: NextRequest) {
         <div style={{ ...center, wordBreak: "break-word" }}>
           {`${group.data.name} · ${t("itemised.receipt.people", { count: group.data.groupMembers.length })}`}
         </div>
-        <div style={center}>
-          {`${t("itemised.receipt.title")} ${receiptPeriod(itemised, locale)}`}
-        </div>
+        <div style={center}>{receiptHeading(itemised, t, locale)}</div>
         <div style={dash} />
         {receiptLines(itemised, slides, t, locale).map((line) => (
           <div
@@ -150,7 +146,7 @@ export async function GET(request: NextRequest) {
           ])}
         </div>
         <div style={center}>{t("itemised.receipt.thanks")}</div>
-        <div style={{ ...center, textTransform: "none" }}>{receiptSite}</div>
+        <div style={{ ...center, textTransform: "none" }}>{RECEIPT_SITE}</div>
       </div>
     </div>,
     {

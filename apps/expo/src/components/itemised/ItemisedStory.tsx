@@ -20,9 +20,9 @@ import Animated, {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
-import { slidesOf } from "@flatsby/validators/itemised";
+import { personLookup } from "@flatsby/validators/expenses/formatting";
+import { guessQuestionOf, slidesOf } from "@flatsby/validators/itemised";
 
-import { useCalendarPeople } from "~/components/calendar/CalendarPeople";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { SafeAreaView } from "~/lib/ui/safe-area";
 import { trpc } from "~/utils/api";
@@ -42,7 +42,7 @@ import {
 import { MoneySlide } from "./MoneySlide";
 import { ReceiptSlide } from "./ReceiptSlide";
 
-const isGuess = (slide: ItemisedSlide) => slide.startsWith("guess");
+const isGuess = (slide: ItemisedSlide) => guessQuestionOf[slide] !== undefined;
 
 function ProgressBar({ filled }: { filled: boolean }) {
   const fill = useSharedValue(filled ? 1 : 0);
@@ -68,7 +68,10 @@ function ProgressBar({ filled }: { filled: boolean }) {
 export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   const t = useTranslations();
   const close = useCloseScreen();
-  const people = useCalendarPeople(group);
+  const people = {
+    meId: group.thisGroupMember.id,
+    person: personLookup(group.groupMembers, group.thisGroupMember.id, t),
+  };
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const finished = useRef(false);
@@ -126,7 +129,7 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
       case "type":
         return <TypeSlide itemised={itemised} />;
       case "wait":
-        return <WaitSlide itemised={itemised} slides={slides} />;
+        return <WaitSlide itemised={itemised} />;
       case "money":
         return <MoneySlide itemised={itemised} people={people} />;
       case "chores":

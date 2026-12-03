@@ -5,47 +5,43 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { expenseCategoryGroupColorKeys } from "@flatsby/validators/expenses/categories";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
-import { formatWholeCurrency, withRest } from "@flatsby/validators/itemised";
+import { formatWholeCurrency, legendRows } from "@flatsby/validators/itemised";
 
-import type { CalendarPeople } from "~/components/calendar/CalendarPeople";
+import type { StoryPeople } from "./GuessLine";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
 import { GuessLine } from "./GuessLine";
 import { Divider, Huge, Kicker, LegendRow, Mid } from "./StoryText";
-
-const LEGEND_ROWS = 3;
 
 export function MoneySlide({
   itemised,
   people,
 }: {
   itemised: Itemised;
-  people: CalendarPeople;
+  people: StoryPeople;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { total, categories, settlements, yourShare } = itemised.spending;
   const money = (cents: number) =>
     formatWholeCurrency(cents, itemised.currency, locale);
-  const { shown, rest } = withRest(categories, LEGEND_ROWS);
-  const segments = [
-    ...shown.map(({ category, total: cents }) => ({
-      key: category,
-      label: t(`expenseCategories.groups.${category}`),
-      fill: categoryFillOnDarkColorMap[expenseCategoryGroupColorKeys[category]],
-      cents,
-    })),
-    ...(rest > 0
-      ? [
-          {
-            key: "rest",
-            label: t("itemised.money.rest"),
-            fill: categoryFillOnDarkColorMap.zinc,
-            cents: rest,
-          },
-        ]
-      : []),
-  ];
+  const segments = legendRows(categories).map(({ category, total: cents }) =>
+    category === "rest"
+      ? {
+          category,
+          label: t("itemised.money.rest"),
+          fill: categoryFillOnDarkColorMap.zinc,
+          cents,
+        }
+      : {
+          category,
+          label: t(`expenseCategories.groups.${category}`),
+          fill: categoryFillOnDarkColorMap[
+            expenseCategoryGroupColorKeys[category]
+          ],
+          cents,
+        },
+  );
 
   return (
     <View className="flex-1">
@@ -53,24 +49,29 @@ export function MoneySlide({
       <View className="mt-2.5">
         <Huge>{money(total)}</Huge>
       </View>
-      <GuessLine itemised={itemised} question="spent" people={people} />
       <Animated.View
         entering={FadeIn.delay(200).duration(500)}
         className="my-4 h-3.5 flex-row gap-0.5 overflow-hidden rounded-md"
       >
-        {segments.map(({ key, fill, cents }) => (
+        {segments.map(({ category, fill, cents }) => (
           <View
-            key={key}
+            key={category}
             className={cn("h-full", fill)}
             style={{ flex: cents }}
           />
         ))}
       </Animated.View>
       <View className="gap-2.5">
-        {segments.map(({ key, label, fill, cents }) => (
-          <LegendRow key={key} fill={fill} label={label} value={money(cents)} />
+        {segments.map(({ category, label, fill, cents }) => (
+          <LegendRow
+            key={category}
+            fill={fill}
+            label={label}
+            value={money(cents)}
+          />
         ))}
       </View>
+      <GuessLine itemised={itemised} question="spent" people={people} />
       <View className="flex-1" />
       <View className="mb-2 flex-row items-center gap-1.5">
         <Icon name="lock" size={12} color="muted-foreground" />

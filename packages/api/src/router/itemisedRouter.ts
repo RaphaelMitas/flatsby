@@ -27,8 +27,8 @@ import {
 import { localDateIn } from "@flatsby/validators/calendar";
 import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
+import { sum } from "@flatsby/validators/home";
 import {
-  categoryTotals,
   heatOf,
   itemisedGuessInputSchema,
   itemisedInputSchema,
@@ -37,6 +37,7 @@ import {
   itemisedUseSchema,
   itemisedYearOn,
 } from "@flatsby/validators/itemised";
+import { categoryTotals } from "@flatsby/validators/statistics";
 
 import type { Days } from "../statsSql";
 import type { Database as DbClient } from "../types";
@@ -300,7 +301,7 @@ async function snapshotOf(
     ...period,
     currency,
     items: {
-      total: itemCategories.reduce((all, { total }) => all + total, 0),
+      total: sum(itemCategories.map(({ total }) => total)),
       categories: itemCategories,
       top: top.map(({ name, total }) => ({ name, total })),
       heat: heatOf(heat),
@@ -311,8 +312,8 @@ async function snapshotOf(
       latest: latest[0] ?? null,
     },
     spending: {
-      total: spending.reduce((all, { total }) => all + total, 0),
-      count: spending.reduce((all, row) => all + row.count, 0),
+      total: sum(spending.map(({ total }) => total)),
+      count: sum(spending.map((row) => row.count)),
       settlements: settlements[0]?.total ?? 0,
       categories: [...spendingByGroup]
         .map(([category, total]) => ({ category, total }))
@@ -320,7 +321,7 @@ async function snapshotOf(
       shares,
     },
     chores: {
-      total: chores.reduce((all, { total }) => all + total, 0),
+      total: sum(chores.map(({ total }) => total)),
       days: choreDays,
       titles: [...choreTitles]
         .map(([title, total]) => ({ title, total }))

@@ -8,6 +8,7 @@ import {
   heatOf,
   itemisedPeriod,
   itemisedYearOn,
+  placedGuesses,
   receiptLines,
   receiptText,
   slidesOf,
@@ -152,24 +153,32 @@ describe("heatOf", () => {
   });
 });
 
-describe("closestGuess", () => {
+describe("guesses", () => {
   it("picks the guess nearest to the real number", () => {
     expect(
       closestGuess(
         [
-          { question: "items", groupMemberId: 1, value: 600 },
-          { question: "items", groupMemberId: 2, value: 1150 },
-          { question: "items", groupMemberId: 3, value: 2000 },
+          { groupMemberId: 1, value: 600 },
+          { groupMemberId: 2, value: 1150 },
+          { groupMemberId: 3, value: 2000 },
         ],
         1284,
       ),
     ).toBe(2);
   });
 
-  it("names nobody while the values are still hidden", () => {
+  it("places nobody while a flatmate's value is still hidden", () => {
     expect(
-      closestGuess([{ question: "items", groupMemberId: 1, value: null }], 9),
-    ).toBeUndefined();
+      placedGuesses(
+        itemised({
+          guesses: [
+            { question: "items", groupMemberId: 1, value: 900 },
+            { question: "items", groupMemberId: 2, value: null },
+          ],
+        }),
+        "items",
+      ),
+    ).toBeNull();
   });
 });
 

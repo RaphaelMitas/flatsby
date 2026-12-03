@@ -1,59 +1,49 @@
-import type { Translate } from "@flatsby/i18n/message-key";
-import type {
-  Itemised,
-  ItemisedSlide,
-  WgType,
-} from "@flatsby/validators/itemised";
+import type { CategoryId } from "@flatsby/validators/categories";
+import type { Itemised } from "@flatsby/validators/itemised";
 import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
-import { formatCalendarDate, weekdays } from "@flatsby/validators/calendar";
+import { weekdays } from "@flatsby/validators/calendar";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
 import {
   bookendsMatch,
+  bookendWhen,
   describeWgType,
-  hasLongestWait,
+  describeWgTypeBody,
+  fastestRescue,
   heatSlots,
-  longestWaitDays,
+  legendRows,
+  longestWait,
+  waffleDots,
   weekdayName,
   wgTypeOf,
-  withRest,
 } from "@flatsby/validators/itemised";
 
-import type { CalendarPeople } from "~/components/calendar/CalendarPeople";
+import type { StoryPeople } from "./GuessLine";
 import { getCategoryData } from "~/components/shoppingList/ShoppingListCategory";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn, useThemeColors } from "~/lib/utils";
 import { GuessLine } from "./GuessLine";
 import { Big, Divider, Huge, Kicker, LegendRow, Mid, Sub } from "./StoryText";
 
-const MAX_DOTS = 720;
-const LEGEND_ROWS = 3;
-const ANTHEM_ROWS = 5;
+const shoppingFill = (category: CategoryId | "rest") =>
+  categoryFillOnDarkColorMap[
+    category === "rest"
+      ? "zinc"
+      : getCategoryData({ categoryId: category }).colorKey
+  ];
 
 export function ItemsSlide({
   itemised,
   people,
 }: {
   itemised: Itemised;
-  people: CalendarPeople;
+  people: StoryPeople;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { total, categories } = itemised.items;
-  const perDot = Math.max(1, Math.ceil(total / MAX_DOTS));
-  const dots = categories.flatMap(({ category, total: count }) => {
-    const fill =
-      categoryFillOnDarkColorMap[
-        getCategoryData({ categoryId: category }).colorKey
-      ];
-    return Array.from({ length: Math.round(count / perDot) }, (_, index) => ({
-      key: `${category}-${index}`,
-      fill,
-    }));
-  });
-  const { shown, rest } = withRest(categories, LEGEND_ROWS);
 
   return (
     <View>
@@ -64,42 +54,39 @@ export function ItemsSlide({
       <View className="mt-1.5">
         <Mid>{t("itemised.items.body", { count: total })}</Mid>
       </View>
-      <GuessLine itemised={itemised} question="items" people={people} />
       <Animated.View
         entering={FadeIn.delay(200).duration(600)}
         className="my-4 flex-row flex-wrap gap-0.5"
       >
-        {dots.map(({ key, fill }) => (
-          <View key={key} className={cn("size-1.5 rounded-xs", fill)} />
+        {waffleDots(categories, total).map(({ key, category }) => (
+          <View
+            key={key}
+            className={cn("size-1.5 rounded-xs", shoppingFill(category))}
+          />
         ))}
       </Animated.View>
       <View className="gap-2.5">
-        {shown.map(({ category, total: count }) => {
-          const { colorKey, name } = getCategoryData({ categoryId: category });
-          return (
-            <LegendRow
-              key={category}
-              fill={categoryFillOnDarkColorMap[colorKey]}
-              label={t(name)}
-              value={count.toLocaleString(locale)}
-            />
-          );
-        })}
-        {rest > 0 && (
+        {legendRows(categories).map(({ category, total: count }) => (
           <LegendRow
-            fill={categoryFillOnDarkColorMap.zinc}
-            label={t("itemised.items.rest")}
-            value={rest.toLocaleString(locale)}
+            key={category}
+            fill={shoppingFill(category)}
+            label={
+              category === "rest"
+                ? t("itemised.items.rest")
+                : t(getCategoryData({ categoryId: category }).name)
+            }
+            value={count.toLocaleString(locale)}
           />
-        )}
+        ))}
       </View>
+      <GuessLine itemised={itemised} question="items" people={people} />
     </View>
   );
 }
 
 export function AnthemSlide({ itemised }: { itemised: Itemised }) {
   const t = useTranslations();
-  const top = itemised.items.top.slice(0, ANTHEM_ROWS);
+  const { top } = itemised.items;
   const [first] = top;
   if (!first) return null;
 
@@ -148,27 +135,6 @@ export function AnthemSlide({ itemised }: { itemised: Itemised }) {
   );
 }
 
-const percentOf = (share: number, locale: string) =>
-  new Intl.NumberFormat(locale, { style: "percent" }).format(share);
-
-function typeBody(type: WgType, t: Translate, locale: string) {
-  switch (type.kind) {
-    case "crew":
-      return t("itemised.type.crewBody", {
-        percent: percentOf(type.share, locale),
-        day: weekdayName(type.weekday, locale),
-      });
-    case "nightOwls":
-      return t("itemised.type.nightOwlsBody", {
-        percent: percentOf(type.share, locale),
-      });
-    case "lastMinute":
-      return t("itemised.type.lastMinuteBody", { minutes: type.minutes });
-    case "littleAndOften":
-      return t("itemised.type.littleAndOftenBody");
-  }
-}
-
 export function TypeSlide({ itemised }: { itemised: Itemised }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -215,7 +181,7 @@ export function TypeSlide({ itemised }: { itemised: Itemised }) {
           </View>
         ))}
       </Animated.View>
-      <Sub>{typeBody(type, t, locale)}</Sub>
+      <Sub>{describeWgTypeBody(type, t, locale)}</Sub>
     </View>
   );
 }
@@ -251,29 +217,23 @@ function WaitBlock({
   );
 }
 
-export function WaitSlide({
-  itemised,
-  slides,
-}: {
-  itemised: Itemised;
-  slides: ItemisedSlide[];
-}) {
+export function WaitSlide({ itemised }: { itemised: Itemised }) {
   const t = useTranslations();
-  const { longestOpen, fastest } = itemised.items;
-  const days = longestWaitDays(itemised);
+  const longest = longestWait(itemised);
+  const fastest = fastestRescue(itemised);
 
   return (
     <View className="flex-1 justify-around">
-      {longestOpen && hasLongestWait(itemised) && (
+      {longest && (
         <WaitBlock
           icon="hourglass"
           kicker={t("itemised.wait.longest")}
-          name={longestOpen.name}
-          body={t("itemised.wait.longestBody", { count: days })}
+          name={longest.name}
+          body={t("itemised.wait.longestBody", { count: longest.days })}
           share={1}
         />
       )}
-      {fastest && slides.includes("items") && (
+      {fastest && (
         <WaitBlock
           icon="timer"
           kicker={t("itemised.wait.fastest")}
@@ -299,10 +259,6 @@ function Bookend({
   const t = useTranslations();
   const locale = useLocale();
   const { getColor } = useThemeColors();
-  const day = formatCalendarDate(item.at.slice(0, 10), locale, {
-    day: "numeric",
-    month: "long",
-  });
 
   return (
     <View className="bg-muted/60 rounded-3xl p-4">
@@ -323,10 +279,7 @@ function Bookend({
         </View>
       </View>
       <Text className="text-muted-foreground mt-1.5 text-sm">
-        {[
-          day,
-          item.done ? item.at.slice(11) : t("itemised.bookends.open"),
-        ].join(", ")}
+        {bookendWhen(item, t, locale)}
       </Text>
     </View>
   );

@@ -1,10 +1,7 @@
 "use client";
 
-import type {
-  Itemised,
-  ItemisedQuestion,
-  ItemisedSlide,
-} from "@flatsby/validators/itemised";
+import type { Translate } from "@flatsby/i18n/message-key";
+import type { Itemised, ItemisedSlide } from "@flatsby/validators/itemised";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -15,7 +12,12 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
 import FlatsbyCat from "@flatsby/ui/custom/icons/FlatsbyCat";
-import { formatGuess } from "@flatsby/validators/itemised";
+import { personLookup } from "@flatsby/validators/expenses/formatting";
+import {
+  formatGuess,
+  guessQuestionOf,
+  yourGuess,
+} from "@flatsby/validators/itemised";
 
 import type { Story } from "./StoryParts";
 import { useTRPC } from "~/trpc/react";
@@ -41,11 +43,28 @@ const storyTheme = {
   "--cat-detail": "var(--color-zinc-950)",
 } satisfies CSSProperties & Record<`--${string}`, string>;
 
-const guessQuestions: Partial<Record<ItemisedSlide, ItemisedQuestion>> = {
-  guessItems: "items",
-  guessSpent: "spent",
-  guessChores: "chores",
-};
+function storyOf(
+  group: {
+    id: number;
+    name: string;
+    groupMembers: Parameters<typeof personLookup>[0];
+    thisGroupMember: { id: number };
+  },
+  currency: string,
+  t: Translate,
+  locale: string,
+): Story {
+  const me = group.thisGroupMember.id;
+  const person = personLookup(group.groupMembers, me, t);
+  return {
+    groupId: group.id,
+    groupName: group.name,
+    memberCount: group.groupMembers.length,
+    me,
+    nameOf: (groupMemberId) => person(groupMemberId).name.split(" ")[0] ?? "",
+    format: (question, value) => formatGuess(question, value, currency, locale),
+  };
+}
 
 export function ItemisedStory({ groupId }: { groupId: number }) {
   const t = useTranslations();
@@ -58,22 +77,9 @@ export function ItemisedStory({ groupId }: { groupId: number }) {
 
   if (loaded && !slides) redirect("/home");
 
-  const story: Story | undefined =
+  const story =
     group?.success && itemised
-      ? {
-          groupId,
-          groupName: group.data.name,
-          memberCount: group.data.groupMembers.length,
-          me: group.data.thisGroupMember.id,
-          nameOf: (groupMemberId) =>
-            groupMemberId === group.data.thisGroupMember.id
-              ? t("itemised.reveal.you")
-              : (group.data.groupMembers.find(
-                  (member) => member.id === groupMemberId,
-                )?.user.name ?? ""),
-          format: (question, value) =>
-            formatGuess(question, value, itemised.currency, locale),
-        }
+      ? storyOf(group.data, itemised.currency, t, locale)
       : undefined;
 
   return (
@@ -136,10 +142,14 @@ function StoryPlayer({
     setIndex(next);
   };
 
+  const question = guessQuestionOf[slide];
+  const onGuess = question !== undefined;
+  const awaitingGuess = onGuess && !yourGuess(itemised, question, story.me);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
-      if (event.key === "ArrowRight") go(index + 1);
+      if (event.key === "ArrowRight" && !awaitingGuess) go(index + 1);
       if (event.key === "ArrowLeft") go(index - 1);
       if (event.key === "Escape") router.push("/home");
     };
@@ -147,8 +157,7 @@ function StoryPlayer({
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const guesses = slides.filter((name) => guessQuestions[name]);
-  const question = guessQuestions[slide];
+  const guesses = slides.filter((name) => guessQuestionOf[name]);
   const next = () => go(index + 1);
   const props = { story, itemised };
 
@@ -172,20 +181,24 @@ function StoryPlayer({
         ))}
       </div>
       <TopBar />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={t("itemised.back")}
-        onClick={() => go(index - 1)}
-        className="absolute inset-y-0 left-0 z-0 w-1/3 cursor-w-resize"
-      />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label={t("itemised.next")}
-        onClick={next}
-        className="absolute inset-y-0 right-0 z-0 w-2/3 cursor-e-resize"
-      />
+      {!onGuess && (
+        <>
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("itemised.back")}
+            onClick={() => go(index - 1)}
+            className="absolute inset-y-0 left-0 z-0 w-1/3 cursor-w-resize"
+          />
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-label={t("itemised.next")}
+            onClick={next}
+            className="absolute inset-y-0 right-0 z-0 w-2/3 cursor-e-resize"
+          />
+        </>
+      )}
       <div
         key={slide}
         className="animate-in fade-in slide-in-from-bottom-2 pointer-events-none absolute inset-x-6 top-16 bottom-7 z-10 flex flex-col duration-500"

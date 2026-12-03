@@ -4,28 +4,28 @@ import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
 import { formatCalendarDate } from "@flatsby/validators/calendar";
-import { choreMonths } from "@flatsby/validators/itemised";
+import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
+import { choreMonths, choreShade } from "@flatsby/validators/itemised";
 
-import type { CalendarPeople } from "~/components/calendar/CalendarPeople";
+import type { StoryPeople } from "./GuessLine";
+import { cn } from "~/lib/utils";
 import { GuessLine } from "./GuessLine";
 import { Huge, Kicker, LegendRow, Mid } from "./StoryText";
 
 const DAY_COLUMNS = 31;
-const TOP_TITLES = 4;
-
-const doneOpacity = (count: number) =>
-  count === 0 ? 0.08 : count === 1 ? 0.55 : 0.9;
 
 export function ChoresSlide({
   itemised,
   people,
 }: {
   itemised: Itemised;
-  people: CalendarPeople;
+  people: StoryPeople;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { total, titles } = itemised.chores;
+  const months = choreMonths(itemised);
+  const busiestDay = Math.max(0, ...months.flat());
 
   return (
     <View>
@@ -36,12 +36,11 @@ export function ChoresSlide({
       <View className="mt-1.5">
         <Mid>{t("itemised.chores.body", { count: total })}</Mid>
       </View>
-      <GuessLine itemised={itemised} question="chores" people={people} />
       <Animated.View
         entering={FadeIn.delay(200).duration(600)}
         className="my-5 gap-0.5"
       >
-        {choreMonths(itemised).map((days, month) => {
+        {months.map((days, month) => {
           const monthKey = `${itemised.year}-${String(month + 1).padStart(2, "0")}`;
           return (
             <View key={monthKey} className="flex-row items-center gap-0.5">
@@ -52,11 +51,17 @@ export function ChoresSlide({
               </Text>
               {Array.from({ length: DAY_COLUMNS }, (_, day) => ({
                 day,
-                opacity: day < days.length ? doneOpacity(days[day] ?? 0) : 0,
+                opacity:
+                  day < days.length
+                    ? choreShade(days[day] ?? 0, busiestDay)
+                    : 0,
               })).map(({ day, opacity }) => (
                 <View
                   key={day}
-                  className="bg-foreground aspect-square flex-1 rounded-xs"
+                  className={cn(
+                    "aspect-square flex-1 rounded-xs",
+                    categoryFillOnDarkColorMap.green,
+                  )}
                   style={{ opacity }}
                 />
               ))}
@@ -65,7 +70,7 @@ export function ChoresSlide({
         })}
       </Animated.View>
       <View className="gap-2.5">
-        {titles.slice(0, TOP_TITLES).map(({ title, total: count }) => (
+        {titles.map(({ title, total: count }) => (
           <LegendRow
             key={title}
             label={title}
@@ -73,6 +78,7 @@ export function ChoresSlide({
           />
         ))}
       </View>
+      <GuessLine itemised={itemised} question="chores" people={people} />
     </View>
   );
 }

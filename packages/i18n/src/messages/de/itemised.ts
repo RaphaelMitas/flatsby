@@ -2,7 +2,6 @@ import type { Messages } from "../../messages";
 
 export const itemised = {
   card: "Jahresbon {year}",
-  cardHint: "Euer Jahr zusammen, Posten für Posten",
   title: "Jahresbon {year}.",
   start: "Los",
   next: "Weiter",
@@ -23,7 +22,6 @@ export const itemised = {
       "{count, plural, one {{names} hat getippt} other {{names} haben getippt}}",
     nobodyYet: "Noch hat niemand getippt",
     yours: "Dein Tipp: {value}",
-    skip: "Überspringen",
     failed: "Dein Tipp wurde nicht gespeichert. Versuch es nochmal.",
   },
   reveal: {
@@ -78,7 +76,7 @@ export const itemised = {
   money: {
     kicker: "Zusammen ausgegeben",
     rest: "Alles andere",
-    private: "Nur auf deinem Handy",
+    private: "Nur du siehst das",
     yourShare: "Dein Anteil",
     settled: "Ausgeglichen",
     settledBody: "{count, plural, one {# Mal} other {# Mal}}, ohne Drama",

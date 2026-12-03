@@ -1,15 +1,15 @@
 import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
-import type {
-  CategoryColorKey,
-  CategoryColorVariant,
-} from "@flatsby/validators/expenses/category-colors";
+import type { CategoryColorVariant } from "@flatsby/validators/expenses/category-colors";
 import type React from "react";
 import { useMemo } from "react";
 import { View } from "react-native";
 import { useTranslations } from "use-intl";
 
 import { msg } from "@flatsby/i18n/message-key";
-import { categorysIdWithAiAutoSelect } from "@flatsby/validators/categories";
+import {
+  categorysIdWithAiAutoSelect,
+  shoppingCategoryColorKeys,
+} from "@flatsby/validators/categories";
 import {
   categoryBgColorMap,
   categoryBorderColorMap,
@@ -26,60 +26,19 @@ import Icon from "~/lib/ui/custom/icons/Icon";
 
 const iconSize = 20 as const;
 
-interface CategoryConfig {
-  colorKey: CategoryColorKey;
-  iconName: IconProps["name"];
-}
-
-const CATEGORY_CONFIG: Record<CategoryIdWithAiAutoSelect, CategoryConfig> = {
-  "ai-auto-select": {
-    colorKey: "primary",
-    iconName: "wand-sparkles",
-  },
-  produce: {
-    colorKey: "green",
-    iconName: "carrot",
-  },
-  "meat-seafood": {
-    colorKey: "red",
-    iconName: "beef",
-  },
-  dairy: {
-    colorKey: "blue",
-    iconName: "milk",
-  },
-  bakery: {
-    colorKey: "orange",
-    iconName: "cake-slice",
-  },
-  "frozen-foods": {
-    colorKey: "cyan",
-    iconName: "snowflake",
-  },
-  beverages: {
-    colorKey: "purple",
-    iconName: "cup-soda",
-  },
-  snacks: {
-    colorKey: "yellow",
-    iconName: "cookie",
-  },
-  pantry: {
-    colorKey: "orange",
-    iconName: "package",
-  },
-  "personal-care": {
-    colorKey: "pink",
-    iconName: "bath",
-  },
-  household: {
-    colorKey: "gray",
-    iconName: "house",
-  },
-  other: {
-    colorKey: "zinc",
-    iconName: "circle-off",
-  },
+const CATEGORY_ICONS: Record<CategoryIdWithAiAutoSelect, IconProps["name"]> = {
+  "ai-auto-select": "wand-sparkles",
+  produce: "carrot",
+  "meat-seafood": "beef",
+  dairy: "milk",
+  bakery: "cake-slice",
+  "frozen-foods": "snowflake",
+  beverages: "cup-soda",
+  snacks: "cookie",
+  pantry: "package",
+  "personal-care": "bath",
+  household: "house",
+  other: "circle-off",
 };
 
 export const getCategoryData = ({
@@ -89,19 +48,25 @@ export const getCategoryData = ({
   categoryId: CategoryIdWithAiAutoSelect;
   colorVariant?: CategoryColorVariant;
 }) => {
-  const config = CATEGORY_CONFIG[categoryId];
-  const color = getCategoryTextColor(config.colorKey, colorVariant);
-  const bgColor = categoryBgColorMap[config.colorKey];
-  const borderColor = categoryBorderColorMap[config.colorKey];
+  const colorKey = shoppingCategoryColorKeys[categoryId];
+  const color = getCategoryTextColor(colorKey, colorVariant);
+  const bgColor = categoryBgColorMap[colorKey];
+  const borderColor = categoryBorderColorMap[colorKey];
 
   return {
     name: msg(`shoppingCategories.names.${categoryId}`),
     color,
     bgColor,
     borderColor,
-    colorKey: config.colorKey,
-    iconName: config.iconName,
-    icon: <Icon name={config.iconName} size={iconSize} className={color} />,
+    colorKey,
+    iconName: CATEGORY_ICONS[categoryId],
+    icon: (
+      <Icon
+        name={CATEGORY_ICONS[categoryId]}
+        size={iconSize}
+        className={color}
+      />
+    ),
     description: msg(`shoppingCategories.descriptions.${categoryId}`),
   };
 };

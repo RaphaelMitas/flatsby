@@ -1,6 +1,7 @@
 "use client";
 
-import type { Itemised, WgType } from "@flatsby/validators/itemised";
+import type { CategoryId } from "@flatsby/validators/categories";
+import type { Itemised } from "@flatsby/validators/itemised";
 import type { LucideIcon } from "lucide-react";
 import { Check, Hourglass, Lock, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,19 +9,24 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@flatsby/ui";
 import { getCategoryData } from "@flatsby/ui/categories/categories";
 import { formatCalendarDate, weekdays } from "@flatsby/validators/calendar";
+import { shoppingCategoryColorKeys } from "@flatsby/validators/categories";
 import { expenseCategoryGroupColorKeys } from "@flatsby/validators/expenses/categories";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
 import {
   bookendsMatch,
+  bookendWhen,
   choreMonths,
+  choreShade,
   describeWgType,
+  describeWgTypeBody,
+  fastestRescue,
   formatWholeCurrency,
-  hasLongestWait,
   heatSlots,
-  longestWaitDays,
+  legendRows,
+  longestWait,
+  waffleDots,
   weekdayName,
   wgTypeOf,
-  withRest,
 } from "@flatsby/validators/itemised";
 
 import type { Story } from "./StoryParts";
@@ -35,9 +41,12 @@ import {
   Title,
 } from "./StoryParts";
 
-const LEGEND_ROWS = 3;
-const MAX_DOTS = 1200;
-const REST_DOT = "bg-zinc-500";
+const REST_DOT = categoryFillOnDarkColorMap.zinc;
+
+const shoppingDot = (category: CategoryId | "rest") =>
+  category === "rest"
+    ? REST_DOT
+    : categoryFillOnDarkColorMap[shoppingCategoryColorKeys[category]];
 
 interface SlideProps {
   story: Story;
@@ -72,35 +81,6 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
   const t = useTranslations();
   const locale = useLocale();
   const { items } = itemised;
-  const { shown, rest } = withRest(items.categories, LEGEND_ROWS);
-  const groups = [
-    ...shown.map(({ category, total }) => {
-      const data = getCategoryData(category);
-      return {
-        key: category,
-        total,
-        name: t(data.name),
-        dot: cn("bg-current", data.colorClasses.base),
-      };
-    }),
-    ...(rest > 0
-      ? [
-          {
-            key: "rest",
-            total: rest,
-            name: t("itemised.items.rest"),
-            dot: REST_DOT,
-          },
-        ]
-      : []),
-  ];
-  const perDot = Math.ceil(items.total / MAX_DOTS);
-  const dots = groups.flatMap(({ key, total, dot }) =>
-    Array.from({ length: Math.round(total / perDot) }, (_, index) => ({
-      id: `${key}-${index}`,
-      dot,
-    })),
-  );
 
   return (
     <>
@@ -110,16 +90,23 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
         {t("itemised.items.body", { count: items.total })}
       </p>
       <div className="mt-5 flex flex-wrap gap-0.5">
-        {dots.map(({ id, dot }) => (
-          <span key={id} className={cn("size-1 rounded-xs", dot)} />
+        {waffleDots(items.categories, items.total).map(({ key, category }) => (
+          <span
+            key={key}
+            className={cn("size-1.5 rounded-xs", shoppingDot(category))}
+          />
         ))}
       </div>
       <div className="mt-4 flex flex-col gap-2">
-        {groups.map(({ key, total, name, dot }) => (
+        {legendRows(items.categories).map(({ category, total }) => (
           <LegendRow
-            key={key}
-            dot={dot}
-            label={name}
+            key={category}
+            dot={shoppingDot(category)}
+            label={
+              category === "rest"
+                ? t("itemised.items.rest")
+                : t(getCategoryData(category).name)
+            }
             value={total.toLocaleString(locale)}
           />
         ))}
@@ -169,36 +156,11 @@ export function AnthemSlide({ itemised }: SlideProps) {
   );
 }
 
-function useTypeBody(type: WgType) {
-  const t = useTranslations();
-  const locale = useLocale();
-  const percent = new Intl.NumberFormat(locale, {
-    style: "percent",
-    maximumFractionDigits: 0,
-  });
-  switch (type.kind) {
-    case "crew":
-      return t("itemised.type.crewBody", {
-        percent: percent.format(type.share),
-        day: weekdayName(type.weekday, locale),
-      });
-    case "nightOwls":
-      return t("itemised.type.nightOwlsBody", {
-        percent: percent.format(type.share),
-      });
-    case "lastMinute":
-      return t("itemised.type.lastMinuteBody", { minutes: type.minutes });
-    case "littleAndOften":
-      return t("itemised.type.littleAndOftenBody");
-  }
-}
-
 export function TypeSlide({ itemised }: SlideProps) {
   const t = useTranslations();
   const locale = useLocale();
   const { heat } = itemised.items;
   const type = wgTypeOf(itemised.items);
-  const body = useTypeBody(type);
   const peak = Math.max(1, ...heat.flat());
 
   return (
@@ -232,7 +194,9 @@ export function TypeSlide({ itemised }: SlideProps) {
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm text-zinc-400">{body}</p>
+      <p className="mt-5 text-sm text-zinc-400">
+        {describeWgTypeBody(type, t, locale)}
+      </p>
     </>
   );
 }
@@ -272,18 +236,17 @@ function WaitBlock({
 
 export function WaitSlide({ itemised }: SlideProps) {
   const t = useTranslations();
-  const { longestOpen, fastest } = itemised.items;
+  const longest = longestWait(itemised);
+  const fastest = fastestRescue(itemised);
 
   return (
     <>
-      {longestOpen && hasLongestWait(itemised) && (
+      {longest && (
         <WaitBlock
           icon={Hourglass}
           kicker={t("itemised.wait.longest")}
-          name={longestOpen.name}
-          body={t("itemised.wait.longestBody", {
-            count: longestWaitDays(itemised),
-          })}
+          name={longest.name}
+          body={t("itemised.wait.longestBody", { count: longest.days })}
           bar={cn("w-full", categoryFillOnDarkColorMap.orange)}
         />
       )}
@@ -310,25 +273,18 @@ export function MoneySlide({ story, itemised }: SlideProps) {
   const locale = useLocale();
   const { spending, currency } = itemised;
   const money = (cents: number) => formatWholeCurrency(cents, currency, locale);
-  const { shown, rest } = withRest(spending.categories, LEGEND_ROWS);
-  const segments = [
-    ...shown.map(({ category, total }) => ({
-      key: category,
-      total,
-      name: t(`expenseCategories.groups.${category}`),
-      fill: categoryFillOnDarkColorMap[expenseCategoryGroupColorKeys[category]],
-    })),
-    ...(rest > 0
-      ? [
-          {
-            key: "rest",
-            total: rest,
-            name: t("itemised.money.rest"),
-            fill: REST_DOT,
-          },
-        ]
-      : []),
-  ];
+  const segments = legendRows(spending.categories).map(({ category, total }) =>
+    category === "rest"
+      ? { key: category, total, name: t("itemised.money.rest"), fill: REST_DOT }
+      : {
+          key: category,
+          total,
+          name: t(`expenseCategories.groups.${category}`),
+          fill: categoryFillOnDarkColorMap[
+            expenseCategoryGroupColorKeys[category]
+          ],
+        },
+  );
 
   return (
     <>
@@ -380,7 +336,7 @@ export function ChoresSlide({ story, itemised }: SlideProps) {
   const locale = useLocale();
   const { chores, year } = itemised;
   const months = choreMonths(itemised);
-  const peak = Math.max(1, ...months.flat());
+  const peak = Math.max(...months.flat());
   const grid = months.map((days, month) => {
     const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
     return {
@@ -415,12 +371,7 @@ export function ChoresSlide({ story, itemised }: SlideProps) {
                   done !== undefined && categoryFillOnDarkColorMap.green,
                 )}
                 style={{
-                  opacity:
-                    done === undefined
-                      ? 0
-                      : done === 0
-                        ? 0.08
-                        : 0.3 + (done / peak) * 0.7,
+                  opacity: done === undefined ? 0 : choreShade(done, peak),
                 }}
               />
             ))}
@@ -451,14 +402,6 @@ function Bookend({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const when = [
-    formatCalendarDate(item.at.slice(0, 10), locale, {
-      day: "numeric",
-      month: "long",
-    }),
-    item.at.slice(11),
-    ...(item.done ? [] : [t("itemised.bookends.open")]),
-  ].join(", ");
 
   return (
     <section className="rounded-3xl bg-zinc-900 p-5">
@@ -480,7 +423,9 @@ function Bookend({
           {item.name}
         </span>
       </div>
-      <p className="mt-1.5 text-xs text-zinc-400">{when}</p>
+      <p className="mt-1.5 text-xs text-zinc-400">
+        {bookendWhen(item, t, locale)}
+      </p>
     </section>
   );
 }

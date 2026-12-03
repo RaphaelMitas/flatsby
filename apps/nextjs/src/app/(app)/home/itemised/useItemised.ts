@@ -8,12 +8,10 @@ import {
 } from "@tanstack/react-query";
 
 import { deviceTimeZone } from "@flatsby/validators/calendar";
-import { slidesOf } from "@flatsby/validators/itemised";
+import { LIVE_GUESSES_MS, slidesOf } from "@flatsby/validators/itemised";
 
 import { useToday } from "~/app/_components/local-clock";
 import { useTRPC } from "~/trpc/react";
-
-const LIVE_GUESSES_MS = 4000;
 
 export const itemisedInput = (groupId: number) => ({
   groupId,

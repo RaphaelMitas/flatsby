@@ -2,7 +2,6 @@ import type { Translate } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
 import type { Weekday } from "./calendar";
-import type { CategoryId } from "./categories";
 import {
   addDays,
   daysBetween,
@@ -12,7 +11,7 @@ import {
   ianaTimeZoneSchema,
   weekdays,
 } from "./calendar";
-import { categoryIdSchema, isCategoryId } from "./categories";
+import { categoryIdSchema } from "./categories";
 import { expenseCategoryGroups } from "./expenses/categories";
 import { formatCurrencyFromCents } from "./expenses/formatting";
 import { sum } from "./home";
@@ -140,29 +139,36 @@ export function heatOf(
   return heat;
 }
 
-export const categoryTotals = (
-  rows: { category: string | null; total: number }[],
-) => {
-  const totals = new Map<CategoryId, number>();
-  for (const { category, total } of rows) {
-    const id = category && isCategoryId(category) ? category : "other";
-    totals.set(id, (totals.get(id) ?? 0) + total);
-  }
-  return [...totals]
-    .map(([category, total]) => ({ category, total }))
-    .sort((a, b) => b.total - a.total);
-};
+export const LEGEND_ROWS = 3;
 
-export const withRest = <Row extends { total: number }>(
-  rows: Row[],
-  shown: number,
-) => ({
-  shown: rows.length > shown + 1 ? rows.slice(0, shown) : rows,
-  rest:
-    rows.length > shown + 1
-      ? sum(rows.slice(shown).map((row) => row.total))
-      : 0,
-});
+export const legendRows = <Category extends string>(
+  rows: { category: Category; total: number }[],
+  shown = LEGEND_ROWS,
+): { category: Category | "rest"; total: number }[] =>
+  rows.length > shown + 1
+    ? [
+        ...rows.slice(0, shown),
+        {
+          category: "rest",
+          total: sum(rows.slice(shown).map((row) => row.total)),
+        },
+      ]
+    : rows;
+
+export const MAX_DOTS = 720;
+
+export const waffleDots = <Category extends string>(
+  rows: { category: Category; total: number }[],
+  total: number,
+) => {
+  const perDot = Math.max(1, Math.ceil(total / MAX_DOTS));
+  return rows.flatMap(({ category, total: count }) =>
+    Array.from({ length: Math.round(count / perDot) }, (_, index) => ({
+      key: `${category}-${index}`,
+      category,
+    })),
+  );
+};
 
 export type WgType =
   | { kind: "nightOwls"; share: number }
@@ -222,36 +228,44 @@ const MIN_EXPENSES = 10;
 const MIN_CHORES = 20;
 const MIN_CONTENT_SLIDES = 3;
 
-export const longestWaitDays = ({
-  items,
-  to,
-}: Pick<Itemised, "items" | "to">) =>
-  items.longestOpen ? daysBetween(items.longestOpen.since, to) - 1 : 0;
+const hasItems = ({ items }: Pick<Itemised, "items">) =>
+  items.total >= MIN_ITEMS;
 
-export const hasLongestWait = (itemised: Pick<Itemised, "items" | "to">) =>
-  longestWaitDays(itemised) >= MIN_LONGEST_WAIT_DAYS;
+export function longestWait({ items, to }: Pick<Itemised, "items" | "to">) {
+  if (!items.longestOpen) return null;
+  const days = daysBetween(items.longestOpen.since, to) - 1;
+  return days >= MIN_LONGEST_WAIT_DAYS
+    ? { name: items.longestOpen.name, days }
+    : null;
+}
+
+export const fastestRescue = (itemised: Pick<Itemised, "items">) =>
+  hasItems(itemised) ? itemised.items.fastest : null;
+
+export const guessQuestionOf: Partial<Record<ItemisedSlide, ItemisedQuestion>> =
+  { guessItems: "items", guessSpent: "spent", guessChores: "chores" };
 
 export function slidesOf(itemised: Itemised): ItemisedSlide[] | null {
   const { items, spending, chores } = itemised;
-  const hasItems = items.total >= MIN_ITEMS;
+  const withItems = hasItems(itemised);
   const shown: Record<ItemisedSlide, boolean> = {
     cover: true,
-    guessItems: hasItems,
-    items: hasItems,
+    guessItems: withItems,
+    items: withItems,
     anthem: (items.top[0]?.total ?? 0) >= MIN_ANTHEM,
     type: items.total >= MIN_ITEMS_FOR_TYPE,
-    wait: hasLongestWait(itemised) || (hasItems && items.fastest !== null),
+    wait: longestWait(itemised) !== null || fastestRescue(itemised) !== null,
     guessSpent: spending.count >= MIN_EXPENSES,
     money: spending.count >= MIN_EXPENSES,
     guessChores: chores.total >= MIN_CHORES,
     chores: chores.total >= MIN_CHORES,
-    bookends: hasItems && items.first !== null && items.latest !== null,
+    bookends: withItems && items.first !== null && items.latest !== null,
     receipt: true,
   };
   const slides = itemisedSlides.filter((slide) => shown[slide]);
   const content = slides.filter(
     (slide) =>
-      slide !== "cover" && slide !== "receipt" && !slide.startsWith("guess"),
+      slide !== "cover" && slide !== "receipt" && !guessQuestionOf[slide],
   );
   return content.length >= MIN_CONTENT_SLIDES ? slides : null;
 }
@@ -266,16 +280,39 @@ export const truthOf = (itemised: Itemised, question: ItemisedQuestion) =>
 export const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
   itemised.guesses.filter((guess) => guess.question === question);
 
-export function closestGuess(guesses: ItemisedGuess[], truth: number) {
-  let closest: ItemisedGuess | undefined;
-  for (const guess of guesses) {
-    if (guess.value === null) continue;
+export const LIVE_GUESSES_MS = 4000;
+export const GUESS_HEADROOM = 1.1;
+
+export const guessStart = (question: ItemisedQuestion) => {
+  const { max, step } = guessScales[question];
+  return Math.round((max * 0.3) / step) * step;
+};
+
+export interface PlacedGuess {
+  groupMemberId: number;
+  value: number;
+}
+
+export function placedGuesses(
+  itemised: Itemised,
+  question: ItemisedQuestion,
+): PlacedGuess[] | null {
+  const placed: PlacedGuess[] = [];
+  for (const { groupMemberId, value } of guessesFor(itemised, question)) {
+    if (value === null) return null;
+    placed.push({ groupMemberId, value });
+  }
+  return placed.sort((a, b) => a.value - b.value);
+}
+
+export function closestGuess(guesses: PlacedGuess[], truth: number) {
+  let closest: PlacedGuess | undefined;
+  for (const guess of guesses)
     if (
       !closest ||
-      Math.abs(guess.value - truth) < Math.abs((closest.value ?? 0) - truth)
+      Math.abs(guess.value - truth) < Math.abs(closest.value - truth)
     )
       closest = guess;
-  }
   return closest?.groupMemberId;
 }
 
@@ -301,6 +338,9 @@ export const choreMonths = ({
     );
   });
 
+export const choreShade = (count: number, busiest: number) =>
+  count === 0 ? 0.08 : 0.3 + (0.7 * count) / Math.max(1, busiest);
+
 const A_MONDAY = "2024-01-01";
 
 export const weekdayName = (
@@ -320,6 +360,7 @@ export const formatWholeCurrency = (
   new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
+    minimumFractionDigits: 0,
     maximumFractionDigits: 0,
   }).format(Math.round(cents / 100));
 
@@ -338,6 +379,20 @@ const sameItem = (a: string, b: string) =>
 
 export const bookendsMatch = ({ first, latest }: ItemsYear) =>
   first !== null && latest !== null && sameItem(first.name, latest.name);
+
+export const bookendWhen = (
+  { at, done }: { at: string; done: boolean },
+  t: Translate,
+  locale: Intl.LocalesArgument,
+) => {
+  const date = formatCalendarDate(at.slice(0, 10), locale, {
+    day: "numeric",
+    month: "long",
+  });
+  return done
+    ? `${date}, ${at.slice(11, 16)}`
+    : `${date}, ${t("itemised.bookends.open")}`;
+};
 
 export interface ReceiptLine {
   label: string;
@@ -365,6 +420,78 @@ export function describeWgType(
       return t("itemised.type.littleAndOften");
   }
 }
+
+const percent = (share: number, locale: Intl.LocalesArgument) =>
+  new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 0,
+  }).format(share);
+
+export function describeWgTypeBody(
+  type: WgType,
+  t: Translate,
+  locale: Intl.LocalesArgument,
+) {
+  switch (type.kind) {
+    case "crew":
+      return t("itemised.type.crewBody", {
+        percent: percent(type.share, locale),
+        day: weekdayName(type.weekday, locale),
+      });
+    case "nightOwls":
+      return t("itemised.type.nightOwlsBody", {
+        percent: percent(type.share, locale),
+      });
+    case "lastMinute":
+      return t("itemised.type.lastMinuteBody", { minutes: type.minutes });
+    case "littleAndOften":
+      return t("itemised.type.littleAndOftenBody");
+  }
+}
+
+export const RECEIPT_SITE = "www.flatsby.com";
+
+export const receiptPeriod = (
+  { from, to }: Pick<Itemised, "from" | "to">,
+  locale: Intl.LocalesArgument,
+) => {
+  const date = (day: string) =>
+    formatCalendarDate(day, locale, {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
+  return `${date(from)} – ${date(to)}`;
+};
+
+export const receiptHeading = (
+  itemised: Pick<Itemised, "from" | "to">,
+  t: Translate,
+  locale: Intl.LocalesArgument,
+) => `${t("itemised.receipt.title")} ${receiptPeriod(itemised, locale)}`;
+
+export const receiptBars = ({
+  year,
+  items,
+  spending,
+  chores,
+}: Pick<Itemised, "year" | "items" | "spending" | "chores">) =>
+  Array.from(
+    `${year}${items.total}${spending.total}${chores.total}`
+      .repeat(8)
+      .slice(0, 40),
+    (digit, index) => ({
+      key: index,
+      bar: (Number(digit) % 3) + 1,
+      gap: (Number(digit) % 2) + 1,
+    }),
+  );
+
+export const receiptPath = (input: { groupId: number; timeZone: string }) =>
+  `/api/itemised/receipt?${new URLSearchParams({
+    groupId: String(input.groupId),
+    timeZone: input.timeZone,
+  })}`;
 
 export function receiptLines(
   itemised: Itemised,
@@ -407,13 +534,14 @@ export function receiptLines(
       label: t("itemised.receipt.chores"),
       value: chores.total.toLocaleString(locale),
     });
-  if (items.longestOpen && hasLongestWait(itemised))
+  const wait = longestWait(itemised);
+  if (wait)
     lines.push(
       {
         label: t("itemised.receipt.longestWait"),
-        value: t("itemised.receipt.days", { count: longestWaitDays(itemised) }),
+        value: t("itemised.receipt.days", { count: wait.days }),
       },
-      { label: items.longestOpen.name, value: "", indent: true },
+      { label: wait.name, value: "", indent: true },
     );
   if (has("type"))
     lines.push({
