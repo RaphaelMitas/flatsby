@@ -3,6 +3,8 @@ import type { ItemisedQuestion } from "@flatsby/validators/itemised";
 
 import { cn } from "@flatsby/ui";
 
+import { EASE } from "./motion";
+
 export interface Story {
   groupId: number;
   groupName: string;
@@ -19,19 +21,24 @@ export function Kicker({ children }: { children: React.ReactNode }) {
 }
 
 export function Huge({
+  fit,
   className,
+  style,
   children,
 }: {
+  fit?: string;
   className?: string;
+  style?: React.CSSProperties;
   children: string;
 }) {
   return (
     <p
       className={cn(
         "font-extrabold tracking-tighter tabular-nums",
-        children.length > LONG_NUMBER ? "text-5xl" : "text-6xl",
+        (fit ?? children).length > LONG_NUMBER ? "text-5xl" : "text-6xl",
         className,
       )}
+      style={style}
     >
       {children}
     </p>
@@ -84,11 +91,13 @@ export function LegendRow({
 export function StoryButton({
   variant = "light",
   className,
+  style,
   ...props
 }: React.ComponentProps<"button"> & { variant?: "light" | "dark" }) {
   return (
     <button
       type="button"
+      style={{ transitionTimingFunction: EASE, ...style }}
       className={cn(
         "pointer-events-auto flex h-12 items-center justify-center gap-2 rounded-2xl font-semibold transition-opacity active:opacity-80 disabled:opacity-50",
         variant === "light"

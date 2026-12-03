@@ -30,6 +30,7 @@ import {
 import type { Story } from "./StoryParts";
 import { useTRPC } from "~/trpc/react";
 import { GuessSlide } from "./Guess";
+import { EASE, storyMotion } from "./motion";
 import { ReceiptSlide } from "./ReceiptSlide";
 import {
   AnthemSlide,
@@ -50,7 +51,8 @@ const storyTheme = {
   "--muted": "var(--color-zinc-800)",
   "--ring": "var(--color-zinc-400)",
   "--cat-detail": "var(--color-zinc-950)",
-} satisfies CSSProperties & Record<`--${string}`, string>;
+  ...storyMotion,
+} satisfies CSSProperties & Record<`--${string}`, string | number>;
 
 function storyOf(
   group: {
@@ -93,7 +95,7 @@ export function ItemisedStory({ groupId }: { groupId: number }) {
 
   return (
     <div
-      className="dark fixed inset-0 z-60 flex justify-center bg-black text-zinc-50 sm:py-8"
+      className="itemised-story dark fixed inset-0 z-60 flex justify-center bg-black text-zinc-50 sm:py-8"
       style={storyTheme}
     >
       <div className="relative h-full w-full max-w-full overflow-hidden bg-zinc-950 select-none sm:aspect-9/16 sm:w-auto sm:rounded-4xl">
@@ -200,6 +202,7 @@ function StoryPlayer({
               "h-0.5 flex-1 rounded-full transition-colors duration-300",
               position <= index ? "bg-zinc-50" : "bg-zinc-50/20",
             )}
+            style={{ transitionTimingFunction: EASE }}
           />
         ))}
       </div>
@@ -224,7 +227,7 @@ function StoryPlayer({
       )}
       <div
         key={slide}
-        className="animate-in fade-in slide-in-from-bottom-2 pointer-events-none absolute inset-x-6 top-16 bottom-7 z-10 flex flex-col duration-500"
+        className="pointer-events-none absolute inset-x-6 top-16 bottom-7 z-10 flex flex-col"
       >
         {question ? (
           <GuessSlide

@@ -1,6 +1,11 @@
 import type { Itemised, ItemisedQuestion } from "@flatsby/validators/itemised";
 import { useState } from "react";
 import { Alert, Text, View } from "react-native";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+} from "react-native-reanimated";
 import { Slider } from "@expo/ui/community/slider";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
@@ -22,7 +27,11 @@ import { useTheme } from "~/lib/ui/theme";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/utils/api";
 import { itemisedOptions } from "./itemisedQuery";
+import { after, Pop, pulse, Rise } from "./motion";
 import { Huge, Kicker, Mid, Sub } from "./StoryText";
+
+const TICK_SCALE = 1.04;
+const TICK_MS = 120;
 
 export function GuessSlide({
   groupId,
@@ -76,30 +85,49 @@ export function GuessSlide({
     t,
   );
 
+  const [present] = useState(() => new Set(lockedIn.others));
+  const reduced = useReducedMotion();
+  const tick = useSharedValue(1);
+  const tickStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: tick.get() }],
+  }));
+
+  const pick = (stepped: number) => {
+    if (stepped === picked) return;
+    setPicked(stepped);
+    if (!reduced) tick.set(pulse(TICK_SCALE, TICK_MS));
+  };
+
   const lockIn = () => {
     if (!settled()) return;
     guess.mutate({ groupId, year: itemised.year, question, value });
     onLockIn(value);
   };
 
+  const fresh = (groupMemberId: number) => !present.has(groupMemberId);
+
   return (
     <View className="flex-1">
-      <Kicker>{t("itemised.guess.kicker", position)}</Kicker>
-      <View className="mt-3.5">
+      <Rise delay={after(0)}>
+        <Kicker>{t("itemised.guess.kicker", position)}</Kicker>
+      </Rise>
+      <Rise delay={after(1)} className="mt-3.5">
         <Mid>{t(`itemised.guess.${question}`)}</Mid>
-      </View>
+      </Rise>
       <View className="flex-1 justify-center">
-        <View className="items-center">
-          <Huge>{format(mine?.value ?? value)}</Huge>
-        </View>
+        <Rise delay={after(2)} className="items-center">
+          <Animated.View style={tickStyle}>
+            <Huge>{format(mine?.value ?? value)}</Huge>
+          </Animated.View>
+        </Rise>
         {mine ? (
-          <View className="mt-6 items-center">
+          <Rise delay={after(3)} className="mt-6 items-center">
             <Sub>
               {t("itemised.guess.yours", { value: format(mine.value ?? 0) })}
             </Sub>
-          </View>
+          </Rise>
         ) : (
-          <View className="mt-6 gap-2">
+          <Rise delay={after(3)} className="mt-6 gap-2">
             <Slider
               accessibilityLabel={t(`itemised.guess.${question}`)}
               value={value}
@@ -110,9 +138,7 @@ export function GuessSlide({
               minimumTrackTintColor={tokens.foreground}
               maximumTrackTintColor={tokens.muted}
               thumbTintColor={tokens.foreground}
-              onValueChange={(moved) =>
-                setPicked(Math.round(moved / step) * step)
-              }
+              onValueChange={(moved) => pick(Math.round(moved / step) * step)}
             />
             <View className="flex-row justify-between">
               <Text className="text-muted-foreground text-xs">{format(0)}</Text>
@@ -120,17 +146,22 @@ export function GuessSlide({
                 {format(max)}
               </Text>
             </View>
-          </View>
+          </Rise>
         )}
       </View>
-      <View className="mb-4 flex-row items-center justify-between gap-3">
+      <Rise
+        delay={after(4)}
+        className="mb-4 flex-row items-center justify-between gap-3"
+      >
         <Text className="text-muted-foreground flex-1 text-sm">
           {lockedIn.text}
         </Text>
         <View className="flex-row">
           {lockedIn.others.map((groupMemberId, index) => (
-            <View
+            <Pop
               key={groupMemberId}
+              delay={0}
+              from={fresh(groupMemberId) ? 0.6 : 1}
               className={cn(
                 "border-background rounded-full border-2",
                 index > 0 && "-ml-2",
@@ -141,26 +172,28 @@ export function GuessSlide({
                 className="size-7"
                 textClassName="text-xs"
               />
-            </View>
+            </Pop>
           ))}
         </View>
-      </View>
-      {mine ? (
-        <Button
-          title={t("itemised.next")}
-          onPress={next}
-          className="h-12 rounded-xl"
-          textClassName="font-semibold"
-        />
-      ) : (
-        <Button
-          testID={`itemised-lock-in-${question}`}
-          title={t("itemised.guess.lockIn", { value: format(value) })}
-          onPress={lockIn}
-          className="h-12 rounded-xl"
-          textClassName="font-semibold"
-        />
-      )}
+      </Rise>
+      <Rise delay={after(5)}>
+        {mine ? (
+          <Button
+            title={t("itemised.next")}
+            onPress={next}
+            className="h-12 rounded-xl"
+            textClassName="font-semibold"
+          />
+        ) : (
+          <Button
+            testID={`itemised-lock-in-${question}`}
+            title={t("itemised.guess.lockIn", { value: format(value) })}
+            onPress={lockIn}
+            className="h-12 rounded-xl"
+            textClassName="font-semibold"
+          />
+        )}
+      </Rise>
     </View>
   );
 }

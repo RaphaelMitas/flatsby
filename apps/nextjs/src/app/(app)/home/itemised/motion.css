@@ -1,0 +1,58 @@
+@keyframes itemised-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--itemised-rise));
+  }
+}
+
+@keyframes itemised-drop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--itemised-rise) * -1));
+  }
+}
+
+@keyframes itemised-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes itemised-pop {
+  from {
+    opacity: 0;
+    transform: scale(var(--itemised-from, 0.6));
+  }
+}
+
+@keyframes itemised-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes itemised-peek {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes itemised-print {
+  from {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes itemised-pulse {
+  50% {
+    transform: scale(var(--itemised-peak));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .itemised-story,
+  .itemised-story * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

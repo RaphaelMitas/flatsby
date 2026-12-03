@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
-import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { cn } from "~/lib/utils";
 
@@ -14,15 +13,13 @@ export function Kicker({ children }: { children: ReactNode }) {
 
 export function Huge({ children }: { children: ReactNode }) {
   return (
-    <Animated.View entering={FadeInDown.duration(400)}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        className="text-foreground text-7xl font-extrabold tracking-tighter"
-      >
-        {children}
-      </Text>
-    </Animated.View>
+    <Text
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      className="text-foreground text-7xl font-extrabold tracking-tighter"
+    >
+      {children}
+    </Text>
   );
 }
 

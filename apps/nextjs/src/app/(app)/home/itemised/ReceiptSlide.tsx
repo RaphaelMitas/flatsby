@@ -12,6 +12,7 @@ import FlatsbyCat from "@flatsby/ui/custom/icons/FlatsbyCat";
 import { toast } from "@flatsby/ui/toast";
 import {
   itemisedInput,
+  MOTION,
   RECEIPT_SITE,
   receiptBars,
   receiptFileName,
@@ -21,6 +22,7 @@ import {
 } from "@flatsby/validators/itemised";
 
 import type { Story } from "./StoryParts";
+import { motion, Rise } from "./motion";
 import { Spacer, StoryButton } from "./StoryParts";
 import { useReportItemisedUse } from "./useItemised";
 
@@ -96,62 +98,66 @@ export function ReceiptSlide({
 
   return (
     <>
-      <div
-        className="animate-in fade-in slide-in-from-top-6 relative bg-stone-50 px-4 pt-4 pb-5 font-mono text-xs leading-relaxed text-stone-950 shadow-2xl duration-700"
-        style={paperTheme}
-      >
-        <FlatsbyCat animate={false} className="mx-auto h-8 text-stone-950" />
-        <p className="mt-1 text-center text-sm font-bold tracking-widest uppercase">
-          Flatsby
-        </p>
-        <p className="text-center uppercase">{story.subtitle}</p>
-        <p className="text-center uppercase">
-          {receiptHeading(itemised, t, locale)}
-        </p>
-        <Dash />
-        {receiptLines(itemised, slides, t, locale).map((line) => (
-          <Fragment key={`${line.label}-${line.value}`}>
-            {line.total && <Dash />}
-            <p
-              className={cn(
-                "flex justify-between gap-2 uppercase",
-                line.indent && "pl-4",
-                line.total && "text-sm font-bold",
-              )}
-            >
-              <span className="truncate">{line.label}</span>
-              <span className="shrink-0">{line.value}</span>
-            </p>
-          </Fragment>
-        ))}
-        <Dash />
-        <div className="mx-1.5 mt-2 mb-1 flex h-7">
-          {receiptBars(itemised).map(({ key, bar, gap }) => (
-            <Fragment key={key}>
-              <span className="bg-stone-950" style={{ flexGrow: bar }} />
-              <span style={{ flexGrow: gap }} />
+      <div className="-mx-6 overflow-hidden px-6 pb-8">
+        <div
+          className="relative bg-stone-50 px-4 pt-4 pb-5 font-mono text-xs leading-relaxed text-stone-950 shadow-2xl"
+          style={{ ...paperTheme, ...motion("print", 0, MOTION.print) }}
+        >
+          <FlatsbyCat animate={false} className="mx-auto h-8 text-stone-950" />
+          <p className="mt-1 text-center text-sm font-bold tracking-widest uppercase">
+            Flatsby
+          </p>
+          <p className="text-center uppercase">{story.subtitle}</p>
+          <p className="text-center uppercase">
+            {receiptHeading(itemised, t, locale)}
+          </p>
+          <Dash />
+          {receiptLines(itemised, slides, t, locale).map((line) => (
+            <Fragment key={`${line.label}-${line.value}`}>
+              {line.total && <Dash />}
+              <p
+                className={cn(
+                  "flex justify-between gap-2 uppercase",
+                  line.indent && "pl-4",
+                  line.total && "text-sm font-bold",
+                )}
+              >
+                <span className="truncate">{line.label}</span>
+                <span className="shrink-0">{line.value}</span>
+              </p>
             </Fragment>
           ))}
-        </div>
-        <p className="text-center uppercase">{t("itemised.receipt.thanks")}</p>
-        <p className="text-center">{RECEIPT_SITE}</p>
-        <svg
-          aria-hidden="true"
-          className="absolute inset-x-0 -bottom-2 h-2 w-full text-stone-50"
-        >
-          <pattern
-            id="receipt-edge"
-            width="12"
-            height="8"
-            patternUnits="userSpaceOnUse"
+          <Dash />
+          <div className="mx-1.5 mt-2 mb-1 flex h-7">
+            {receiptBars(itemised).map(({ key, bar, gap }) => (
+              <Fragment key={key}>
+                <span className="bg-stone-950" style={{ flexGrow: bar }} />
+                <span style={{ flexGrow: gap }} />
+              </Fragment>
+            ))}
+          </div>
+          <p className="text-center uppercase">
+            {t("itemised.receipt.thanks")}
+          </p>
+          <p className="text-center">{RECEIPT_SITE}</p>
+          <svg
+            aria-hidden="true"
+            className="absolute inset-x-0 -bottom-2 h-2 w-full text-stone-50"
           >
-            <path d="M0 0h12L6 8z" fill="currentColor" />
-          </pattern>
-          <rect width="100%" height="8" fill="url(#receipt-edge)" />
-        </svg>
+            <pattern
+              id="receipt-edge"
+              width="12"
+              height="8"
+              patternUnits="userSpaceOnUse"
+            >
+              <path d="M0 0h12L6 8z" fill="currentColor" />
+            </pattern>
+            <rect width="100%" height="8" fill="url(#receipt-edge)" />
+          </svg>
+        </div>
       </div>
       <Spacer />
-      <div className="grid grid-cols-2 gap-2.5">
+      <Rise delay={MOTION.print} className="grid grid-cols-2 gap-2.5">
         <StoryButton disabled={receipt.isPending} onClick={share}>
           <Share2 className="size-4" />
           {t("itemised.receipt.share")}
@@ -164,7 +170,7 @@ export function ReceiptSlide({
           <Download className="size-4" />
           {t("itemised.receipt.save")}
         </StoryButton>
-      </div>
+      </Rise>
     </>
   );
 }

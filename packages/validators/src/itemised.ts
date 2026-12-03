@@ -295,6 +295,18 @@ export const truthOf = (itemised: Itemised, question: ItemisedQuestion) =>
 const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
   itemised.guesses.filter((guess) => guess.question === question);
 
+export const MOTION = {
+  easing: [0.22, 1, 0.36, 1],
+  enter: 560,
+  stagger: 90,
+  rise: 18,
+  countUp: 1100,
+  grow: 900,
+  print: 1600,
+} as const;
+
+export const easeOutQuint = (progress: number) => 1 - (1 - progress) ** 5;
+
 export const LIVE_GUESSES_MS = 4000;
 export const WAIT_BAR_SHARES = { longest: 1, fastest: 0.03 };
 export const SLIDE_TAP_GUARD_MS = 400;

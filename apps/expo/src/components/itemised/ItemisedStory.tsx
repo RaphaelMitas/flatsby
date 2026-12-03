@@ -9,10 +9,8 @@ import {
   View,
 } from "react-native";
 import Animated, {
-  FadeIn,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
@@ -41,13 +39,16 @@ import {
   WaitSlide,
 } from "./ItemsSlides";
 import { MoneySlide } from "./MoneySlide";
+import { eased } from "./motion";
 import { ReceiptSlide } from "./ReceiptSlide";
+
+const PROGRESS_MS = 300;
 
 function ProgressBar({ filled }: { filled: boolean }) {
   const fill = useSharedValue(filled ? 1 : 0);
 
   useEffect(() => {
-    fill.set(withTiming(filled ? 1 : 0, { duration: 300 }));
+    fill.set(eased(filled ? 1 : 0, PROGRESS_MS));
   }, [filled, fill]);
 
   const style = useAnimatedStyle(() => ({
@@ -215,13 +216,9 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
             onPress={({ nativeEvent }) => tap(nativeEvent.pageX)}
             className="flex-1"
           >
-            <Animated.View
-              key={slide}
-              entering={FadeIn.duration(250)}
-              className="flex-1 px-6 pt-6 pb-4"
-            >
+            <View key={slide} className="flex-1 px-6 pt-6 pb-4">
               {content()}
-            </Animated.View>
+            </View>
           </Pressable>
         ) : (
           <View className="flex-1 items-center justify-center">

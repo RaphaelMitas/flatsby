@@ -5,8 +5,13 @@ import type {
   ReceiptLine,
 } from "@flatsby/validators/itemised";
 import type { ReactNode } from "react";
+import type { LayoutChangeEvent } from "react-native";
 import { Alert, Platform, Share, Text, View } from "react-native";
-import Animated, { FadeInUp } from "react-native-reanimated";
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+} from "react-native-reanimated";
 import { Path, Svg } from "react-native-svg";
 import { File, Paths } from "expo-file-system";
 import { useMutation } from "@tanstack/react-query";
@@ -14,6 +19,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import {
   itemisedInput,
+  MOTION,
   RECEIPT_SITE,
   receiptBars,
   receiptFileName,
@@ -31,6 +37,7 @@ import { cn } from "~/lib/utils";
 import { apiHeaders } from "~/utils/api";
 import { getBaseUrl } from "~/utils/base-url";
 import { useReportItemisedUse } from "./itemisedQuery";
+import { after, eased, Rise } from "./motion";
 
 const TEETH = 24;
 const TOOTH = 12;
@@ -137,65 +144,82 @@ export function ReceiptSlide({
       Alert.alert(t("common.error"), t("itemised.receipt.shareFailed")),
   });
 
+  const reduced = useReducedMotion();
+  const height = useSharedValue(0);
+  const printed = useSharedValue(reduced ? 1 : 0);
+  const print = useAnimatedStyle(() => ({
+    opacity: height.get() > 0 ? 1 : 0,
+    transform: [{ translateY: -(1 - printed.get()) * height.get() }],
+  }));
+  const measure = (event: LayoutChangeEvent) => {
+    if (height.get() > 0) return;
+    height.set(event.nativeEvent.layout.height);
+    if (!reduced) printed.set(eased(1, MOTION.print, after(1)));
+  };
+
   return (
     <View className="flex-1">
-      <Animated.View entering={FadeInUp.duration(500)}>
-        <View className="bg-foreground px-4 pt-3.5 pb-4">
-          <View className="items-center">
-            <FlatsbyCat
-              size={34}
-              color={tokens.background}
-              detail={tokens.foreground}
-            />
+      <View className="overflow-hidden">
+        <Animated.View onLayout={measure} style={print}>
+          <View className="bg-foreground px-4 pt-3.5 pb-4">
+            <View className="items-center">
+              <FlatsbyCat
+                size={34}
+                color={tokens.background}
+                detail={tokens.foreground}
+              />
+            </View>
+            <Text
+              className={cn(
+                MONO,
+                "text-center text-sm font-bold tracking-widest",
+              )}
+            >
+              Flatsby
+            </Text>
+            <Mono className="text-center">{receiptSubtitle(group, t)}</Mono>
+            <Mono className="text-center">{heading}</Mono>
+            <Dashes />
+            {lines
+              .filter(({ total }) => !total)
+              .map((line) => (
+                <Line key={`${line.label}-${line.value}`} {...line} />
+              ))}
+            <Dashes />
+            {lines
+              .filter(({ total }) => total)
+              .map((line) => (
+                <Line key={`${line.label}-${line.value}`} {...line} />
+              ))}
+            <Dashes />
+            <Barcode itemised={itemised} />
+            <Mono className="text-center">{t("itemised.receipt.thanks")}</Mono>
+            <Text className={cn(MONO, "text-center normal-case")}>
+              {RECEIPT_SITE}
+            </Text>
           </View>
-          <Text
-            className={cn(
-              MONO,
-              "text-center text-sm font-bold tracking-widest",
-            )}
+          <Svg
+            width="100%"
+            height={8}
+            viewBox={`0 0 ${TEETH * TOOTH} 8`}
+            preserveAspectRatio="none"
           >
-            Flatsby
-          </Text>
-          <Mono className="text-center">{receiptSubtitle(group, t)}</Mono>
-          <Mono className="text-center">{heading}</Mono>
-          <Dashes />
-          {lines
-            .filter(({ total }) => !total)
-            .map((line) => (
-              <Line key={`${line.label}-${line.value}`} {...line} />
-            ))}
-          <Dashes />
-          {lines
-            .filter(({ total }) => total)
-            .map((line) => (
-              <Line key={`${line.label}-${line.value}`} {...line} />
-            ))}
-          <Dashes />
-          <Barcode itemised={itemised} />
-          <Mono className="text-center">{t("itemised.receipt.thanks")}</Mono>
-          <Text className={cn(MONO, "text-center normal-case")}>
-            {RECEIPT_SITE}
-          </Text>
-        </View>
-        <Svg
-          width="100%"
-          height={8}
-          viewBox={`0 0 ${TEETH * TOOTH} 8`}
-          preserveAspectRatio="none"
-        >
-          <Path d={ZIGZAG} fill={tokens.foreground} />
-        </Svg>
-      </Animated.View>
+            <Path d={ZIGZAG} fill={tokens.foreground} />
+          </Svg>
+        </Animated.View>
+      </View>
       <View className="flex-1" />
-      <Button
-        testID="itemised-share"
-        title={t("itemised.receipt.share")}
-        icon={share.isPending ? "loader" : "share"}
-        disabled={share.isPending}
-        onPress={() => share.mutate()}
-        className="h-12 rounded-xl"
-        textClassName="font-semibold"
-      />
+      <Rise delay={after(1) + MOTION.print}>
+        <Button
+          testID="itemised-share"
+          title={t("itemised.receipt.share")}
+          icon={share.isPending ? "loader" : "share"}
+          disabled={share.isPending}
+          onPress={() => share.mutate()}
+          className="h-12 rounded-xl"
+          textClassName="font-semibold"
+        />
+      </Rise>
     </View>
   );
 }
