@@ -1,0 +1,216 @@
+import type { GroupWithAccess } from "@flatsby/api";
+import type {
+  ItemisedQuestion,
+  ItemisedSlide,
+} from "@flatsby/validators/itemised";
+import { useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import Animated, {
+  FadeIn,
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useTranslations } from "use-intl";
+
+import { slidesOf } from "@flatsby/validators/itemised";
+
+import { useCalendarPeople } from "~/components/calendar/CalendarPeople";
+import Icon from "~/lib/ui/custom/icons/Icon";
+import { SafeAreaView } from "~/lib/ui/safe-area";
+import { trpc } from "~/utils/api";
+import { useCloseScreen } from "~/utils/useCloseScreen";
+import { usageEvent } from "~/utils/useRefetchStaleOnFocus";
+import { ChoresSlide } from "./ChoresSlide";
+import { CoverCat, CoverSlide } from "./CoverSlide";
+import { GuessSlide } from "./GuessSlide";
+import { itemisedOptions } from "./itemisedQuery";
+import {
+  AnthemSlide,
+  BookendsSlide,
+  ItemsSlide,
+  TypeSlide,
+  WaitSlide,
+} from "./ItemsSlides";
+import { MoneySlide } from "./MoneySlide";
+import { ReceiptSlide } from "./ReceiptSlide";
+
+const isGuess = (slide: ItemisedSlide) => slide.startsWith("guess");
+
+function ProgressBar({ filled }: { filled: boolean }) {
+  const fill = useSharedValue(filled ? 1 : 0);
+
+  useEffect(() => {
+    fill.set(withTiming(filled ? 1 : 0, { duration: 300 }));
+  }, [filled, fill]);
+
+  const style = useAnimatedStyle(() => ({
+    transform: [{ scaleX: fill.get() }],
+  }));
+
+  return (
+    <View className="bg-foreground/20 h-1 flex-1 overflow-hidden rounded-sm">
+      <Animated.View
+        className="bg-foreground h-full"
+        style={[{ transformOrigin: "left" }, style]}
+      />
+    </View>
+  );
+}
+
+export function ItemisedStory({ group }: { group: GroupWithAccess }) {
+  const t = useTranslations();
+  const close = useCloseScreen();
+  const people = useCalendarPeople(group);
+  const { width } = useWindowDimensions();
+  const [index, setIndex] = useState(0);
+  const finished = useRef(false);
+  const { data, isPending } = useQuery(itemisedOptions(group.id));
+  const reportUse = useMutation(
+    trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
+  );
+  const itemised = data?.success ? data.data : null;
+  const slides = itemised ? (slidesOf(itemised) ?? []) : [];
+  const current = Math.min(index, slides.length - 1);
+  const slide = slides[current];
+
+  const go = (to: number) => {
+    const target = Math.min(Math.max(0, to), slides.length - 1);
+    if (slides[target] === "receipt" && !finished.current) {
+      finished.current = true;
+      reportUse.mutate({ groupId: group.id, action: "finished" });
+    }
+    setIndex(target);
+  };
+  const next = () => go(current + 1);
+
+  const guessSlides = slides.filter(isGuess);
+  const guess = (question: ItemisedQuestion) =>
+    itemised &&
+    slide && (
+      <GuessSlide
+        groupId={group.id}
+        itemised={itemised}
+        question={question}
+        current={guessSlides.indexOf(slide) + 1}
+        total={guessSlides.length}
+        people={people}
+        next={next}
+      />
+    );
+
+  const content = () => {
+    if (!itemised) return null;
+    switch (slide) {
+      case "cover":
+        return (
+          <CoverSlide groupName={group.name} year={itemised.year} next={next} />
+        );
+      case "guessItems":
+        return guess("items");
+      case "guessSpent":
+        return guess("spent");
+      case "guessChores":
+        return guess("chores");
+      case "items":
+        return <ItemsSlide itemised={itemised} people={people} />;
+      case "anthem":
+        return <AnthemSlide itemised={itemised} />;
+      case "type":
+        return <TypeSlide itemised={itemised} />;
+      case "wait":
+        return <WaitSlide itemised={itemised} slides={slides} />;
+      case "money":
+        return <MoneySlide itemised={itemised} people={people} />;
+      case "chores":
+        return <ChoresSlide itemised={itemised} people={people} />;
+      case "bookends":
+        return <BookendsSlide itemised={itemised} />;
+      case "receipt":
+        return (
+          <ReceiptSlide group={group} itemised={itemised} slides={slides} />
+        );
+      case undefined:
+        return null;
+    }
+  };
+
+  return (
+    <View className="bg-background flex-1 overflow-hidden">
+      {slide === "cover" && <CoverCat />}
+      <SafeAreaView edges={["top", "bottom"]}>
+        <View className="px-5">
+          <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t("itemised.progress", {
+              current: current + 1,
+              total: slides.length,
+            })}
+            accessibilityActions={[
+              { name: "increment", label: t("itemised.next") },
+              { name: "decrement", label: t("itemised.back") },
+            ]}
+            onAccessibilityAction={({ nativeEvent }) =>
+              go(
+                nativeEvent.actionName === "increment"
+                  ? current + 1
+                  : current - 1,
+              )
+            }
+            className="flex-row gap-1"
+          >
+            {slides.map((name, position) => (
+              <ProgressBar key={name} filled={position <= current} />
+            ))}
+          </View>
+          <View className="mt-3 flex-row items-center justify-between">
+            <View className="flex-row items-center gap-2">
+              <Icon name="flatsby" size={18} color="muted-foreground" />
+              <Text className="text-muted-foreground text-xs">Flatsby</Text>
+            </View>
+            <Pressable
+              testID="itemised-close"
+              accessibilityRole="button"
+              accessibilityLabel={t("itemised.close")}
+              hitSlop={12}
+              onPress={close}
+            >
+              <Icon name="x" size={20} color="muted-foreground" />
+            </Pressable>
+          </View>
+        </View>
+        {isPending ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator />
+          </View>
+        ) : (
+          <Pressable
+            testID="itemised-story"
+            accessible={false}
+            disabled={!slide || isGuess(slide)}
+            onPress={({ nativeEvent }) =>
+              go(nativeEvent.pageX < width / 3 ? current - 1 : current + 1)
+            }
+            className="flex-1"
+          >
+            <Animated.View
+              key={slide}
+              entering={FadeIn.duration(250)}
+              className="flex-1 px-6 pt-6 pb-4"
+            >
+              {content()}
+            </Animated.View>
+          </Pressable>
+        )}
+      </SafeAreaView>
+    </View>
+  );
+}

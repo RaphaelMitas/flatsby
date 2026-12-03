@@ -106,6 +106,20 @@ export const categoryFillColorMap: Record<CategoryColorKey, string> = {
   zinc: "bg-zinc-600 dark:bg-zinc-300",
 };
 
+export const categoryFillOnDarkColorMap: Record<CategoryColorKey, string> = {
+  primary: "bg-zinc-50",
+  orange: "bg-orange-300",
+  blue: "bg-blue-300",
+  cyan: "bg-cyan-300",
+  pink: "bg-pink-300",
+  purple: "bg-purple-300",
+  gray: "bg-gray-300",
+  red: "bg-red-300",
+  green: "bg-green-300",
+  yellow: "bg-yellow-300",
+  zinc: "bg-zinc-300",
+};
+
 export const categoryBorderColorMap: Record<CategoryColorKey, string> = {
   primary: "border-primary/40",
   orange: "border-orange-600 dark:border-orange-300",

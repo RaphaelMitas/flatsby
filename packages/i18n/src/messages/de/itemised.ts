@@ -19,9 +19,11 @@ export const itemised = {
     spent: "Wie viel habt ihr dieses Jahr zusammen ausgegeben?",
     chores: "Wie viele Aufgaben wurden dieses Jahr erledigt?",
     lockIn: "{value} tippen",
-    lockedIn: "{names} haben getippt",
+    lockedIn:
+      "{count, plural, one {{names} hat getippt} other {{names} haben getippt}}",
     nobodyYet: "Noch hat niemand getippt",
     yours: "Dein Tipp: {value}",
+    skip: "Überspringen",
     failed: "Dein Tipp wurde nicht gespeichert. Versuch es nochmal.",
   },
   reveal: {

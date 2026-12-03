@@ -113,6 +113,19 @@ export function ThemeProvider({
   );
 }
 
+export function DarkTheme({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  const tokens = paletteTokens(defaultPalette, "dark");
+
+  return (
+    <ThemeContext.Provider value={{ ...theme, colorMode: "dark", tokens }}>
+      <VariableContextProvider value={paletteVariables(tokens)}>
+        {children}
+      </VariableContextProvider>
+    </ThemeContext.Provider>
+  );
+}
+
 export function useTheme() {
   const context = useContext(ThemeContext);
   if (context === undefined) {

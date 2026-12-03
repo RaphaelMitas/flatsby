@@ -16,9 +16,11 @@ export const itemised = {
     spent: "How much did your WG spend together this year?",
     chores: "How many chores got done this year?",
     lockIn: "Lock in {value}",
-    lockedIn: "{names} locked in",
+    lockedIn:
+      "{count, plural, one {{names} locked in} other {{names} locked in}}",
     nobodyYet: "Nobody has locked in yet",
     yours: "You guessed {value}",
+    skip: "Skip",
     failed: "Your guess didn't save. Try again.",
   },
   reveal: {

@@ -228,7 +228,7 @@ export const longestWaitDays = ({
 }: Pick<Itemised, "items" | "to">) =>
   items.longestOpen ? daysBetween(items.longestOpen.since, to) - 1 : 0;
 
-const hasLongestWait = (itemised: Pick<Itemised, "items" | "to">) =>
+export const hasLongestWait = (itemised: Pick<Itemised, "items" | "to">) =>
   longestWaitDays(itemised) >= MIN_LONGEST_WAIT_DAYS;
 
 export function slidesOf(itemised: Itemised): ItemisedSlide[] | null {
@@ -311,6 +311,33 @@ export const weekdayName = (
   formatCalendarDate(addDays(A_MONDAY, weekdays.indexOf(weekday)), locale, {
     weekday: width,
   });
+
+export const formatWholeCurrency = (
+  cents: number,
+  currency: string,
+  locale: Intl.LocalesArgument,
+) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(Math.round(cents / 100));
+
+export const formatGuess = (
+  question: ItemisedQuestion,
+  value: number,
+  currency: string,
+  locale: Intl.LocalesArgument,
+) =>
+  question === "spent"
+    ? formatWholeCurrency(value, currency, locale)
+    : value.toLocaleString(locale);
+
+const sameItem = (a: string, b: string) =>
+  a.trim().toLowerCase() === b.trim().toLowerCase();
+
+export const bookendsMatch = ({ first, latest }: ItemsYear) =>
+  first !== null && latest !== null && sameItem(first.name, latest.name);
 
 export interface ReceiptLine {
   label: string;

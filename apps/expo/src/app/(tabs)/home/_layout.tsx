@@ -50,6 +50,13 @@ export default function HomeLayout() {
           }}
         />
         <Stack.Screen
+          name="itemised"
+          options={{
+            presentation: "fullScreenModal",
+            headerShown: false,
+          }}
+        />
+        <Stack.Screen
           name="pinboard/index"
           options={{
             title: t("pinboard.title"),
