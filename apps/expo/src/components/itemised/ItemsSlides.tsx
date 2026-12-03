@@ -1,4 +1,3 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import type { Itemised } from "@flatsby/validators/itemised";
 import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -12,27 +11,21 @@ import {
   describeWgType,
   describeWgTypeBody,
   fastestRescue,
+  heatShades,
   heatSlots,
   legendRows,
   longestWait,
+  shoppingFill,
   waffleDots,
   weekdayName,
   wgTypeOf,
 } from "@flatsby/validators/itemised";
 
 import type { StoryPeople } from "./GuessLine";
-import { getCategoryData } from "~/components/shoppingList/ShoppingListCategory";
 import Icon from "~/lib/ui/custom/icons/Icon";
-import { cn, useThemeColors } from "~/lib/utils";
+import { cn } from "~/lib/utils";
 import { GuessLine } from "./GuessLine";
 import { Big, Divider, Huge, Kicker, LegendRow, Mid, Sub } from "./StoryText";
-
-const shoppingFill = (category: CategoryId | "rest") =>
-  categoryFillOnDarkColorMap[
-    category === "rest"
-      ? "zinc"
-      : getCategoryData({ categoryId: category }).colorKey
-  ];
 
 export function ItemsSlide({
   itemised,
@@ -73,7 +66,7 @@ export function ItemsSlide({
             label={
               category === "rest"
                 ? t("itemised.items.rest")
-                : t(getCategoryData({ categoryId: category }).name)
+                : t(`shoppingCategories.names.${category}`)
             }
             value={count.toLocaleString(locale)}
           />
@@ -139,8 +132,7 @@ export function TypeSlide({ itemised }: { itemised: Itemised }) {
   const t = useTranslations();
   const locale = useLocale();
   const type = wgTypeOf(itemised.items);
-  const { heat } = itemised.items;
-  const peak = Math.max(1, ...heat.flat());
+  const shades = heatShades(itemised.items);
 
   return (
     <View>
@@ -172,10 +164,7 @@ export function TypeSlide({ itemised }: { itemised: Itemised }) {
               <View
                 key={day}
                 className="bg-foreground h-6 flex-1 rounded-md"
-                style={{
-                  opacity:
-                    0.08 + ((heat[dayIndex]?.[slotIndex] ?? 0) / peak) * 0.92,
-                }}
+                style={{ opacity: shades[slotIndex]?.[dayIndex] ?? 0 }}
               />
             ))}
           </View>
@@ -192,12 +181,14 @@ function WaitBlock({
   name,
   body,
   share,
+  fill,
 }: {
   icon: "hourglass" | "timer";
   kicker: string;
   name: string;
   body: string;
   share: number;
+  fill: string;
 }) {
   return (
     <Animated.View entering={FadeInDown.duration(400)} className="gap-1.5">
@@ -209,7 +200,7 @@ function WaitBlock({
       <Sub>{body}</Sub>
       <View className="bg-muted mt-2.5 h-1.5 overflow-hidden rounded-sm">
         <View
-          className="bg-foreground h-full"
+          className={cn("h-full", fill)}
           style={{ width: `${share * 100}%` }}
         />
       </View>
@@ -231,6 +222,7 @@ export function WaitSlide({ itemised }: { itemised: Itemised }) {
           name={longest.name}
           body={t("itemised.wait.longestBody", { count: longest.days })}
           share={1}
+          fill={categoryFillOnDarkColorMap.orange}
         />
       )}
       {fastest && (
@@ -243,6 +235,7 @@ export function WaitSlide({ itemised }: { itemised: Itemised }) {
             done: fastest.done,
           })}
           share={0.03}
+          fill={categoryFillOnDarkColorMap.purple}
         />
       )}
     </View>
@@ -258,7 +251,6 @@ function Bookend({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const { getColor } = useThemeColors();
 
   return (
     <View className="bg-muted/60 rounded-3xl p-4">
@@ -266,8 +258,10 @@ function Bookend({
       <View className="mt-2.5 flex-row items-center gap-3">
         {item.done ? (
           <View
-            className="size-6 items-center justify-center rounded-full"
-            style={{ backgroundColor: getColor("success") }}
+            className={cn(
+              "size-6 items-center justify-center rounded-full",
+              categoryFillOnDarkColorMap.green,
+            )}
           >
             <Icon name="check" size={14} color="background" />
           </View>

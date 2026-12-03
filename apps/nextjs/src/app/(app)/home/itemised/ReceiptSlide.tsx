@@ -102,10 +102,7 @@ export function ReceiptSlide({
         <p className="mt-1 text-center text-sm font-bold tracking-widest uppercase">
           Flatsby
         </p>
-        <p className="text-center uppercase">
-          {story.groupName} ·{" "}
-          {t("itemised.receipt.people", { count: story.memberCount })}
-        </p>
+        <p className="text-center uppercase">{story.subtitle}</p>
         <p className="text-center uppercase">
           {receiptHeading(itemised, t, locale)}
         </p>

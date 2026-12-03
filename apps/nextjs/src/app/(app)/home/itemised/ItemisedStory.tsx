@@ -1,6 +1,7 @@
 "use client";
 
 import type { Translate } from "@flatsby/i18n/message-key";
+import type { PersonMember } from "@flatsby/validators/expenses/formatting";
 import type { Itemised, ItemisedSlide } from "@flatsby/validators/itemised";
 import type { CSSProperties } from "react";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +17,8 @@ import { personLookup } from "@flatsby/validators/expenses/formatting";
 import {
   formatGuess,
   guessQuestionOf,
+  receiptSubtitle,
+  SLIDE_TAP_GUARD_MS,
   yourGuess,
 } from "@flatsby/validators/itemised";
 
@@ -47,7 +50,7 @@ function storyOf(
   group: {
     id: number;
     name: string;
-    groupMembers: Parameters<typeof personLookup>[0];
+    groupMembers: (PersonMember & { id: number; isActive: boolean })[];
     thisGroupMember: { id: number };
   },
   currency: string,
@@ -55,13 +58,12 @@ function storyOf(
   locale: string,
 ): Story {
   const me = group.thisGroupMember.id;
-  const person = personLookup(group.groupMembers, me, t);
   return {
     groupId: group.id,
     groupName: group.name,
-    memberCount: group.groupMembers.length,
+    subtitle: receiptSubtitle(group, t),
     me,
-    nameOf: (groupMemberId) => person(groupMemberId).name.split(" ")[0] ?? "",
+    person: personLookup(group.groupMembers, me, t),
     format: (question, value) => formatGuess(question, value, currency, locale),
   };
 }
@@ -130,6 +132,7 @@ function StoryPlayer({
   const router = useRouter();
   const reportUse = useReportItemisedUse(story.groupId);
   const finished = useRef(false);
+  const changedAt = useRef(0);
   const [index, setIndex] = useState(0);
   const slide = slides[index] ?? "cover";
 
@@ -139,7 +142,13 @@ function StoryPlayer({
       finished.current = true;
       reportUse("finished");
     }
+    changedAt.current = performance.now();
     setIndex(next);
+  };
+
+  const tap = (to: number) => () => {
+    if (performance.now() - changedAt.current < SLIDE_TAP_GUARD_MS) return;
+    go(to);
   };
 
   const question = guessQuestionOf[slide];
@@ -187,15 +196,15 @@ function StoryPlayer({
             type="button"
             tabIndex={-1}
             aria-label={t("itemised.back")}
-            onClick={() => go(index - 1)}
-            className="absolute inset-y-0 left-0 z-0 w-1/3 cursor-w-resize"
+            onClick={tap(index - 1)}
+            className="absolute inset-y-0 left-0 z-0 w-1/3 cursor-w-resize outline-none"
           />
           <button
             type="button"
             tabIndex={-1}
             aria-label={t("itemised.next")}
-            onClick={next}
-            className="absolute inset-y-0 right-0 z-0 w-2/3 cursor-e-resize"
+            onClick={tap(index + 1)}
+            className="absolute inset-y-0 right-0 z-0 w-2/3 cursor-e-resize outline-none"
           />
         </>
       )}

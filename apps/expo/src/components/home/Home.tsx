@@ -17,7 +17,7 @@ import {
 } from "@flatsby/validators/calendar";
 import { categoryFillColorMap } from "@flatsby/validators/expenses/category-colors";
 import { formatCurrencyFromCents } from "@flatsby/validators/expenses/formatting";
-import { slidesOf } from "@flatsby/validators/itemised";
+import { itemisedYearOn, slidesOf } from "@flatsby/validators/itemised";
 
 import type { CatPose } from "./HomeCat";
 import type { IconProps } from "~/lib/ui/custom/icons/Icon";
@@ -269,7 +269,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
           <HomeCat pose={pose} onPress={() => say(t(`home.cat.${pose}`))} />
           <InviteFlatmatesCard groupId={group.id} />
           <AnalyticsPrompt />
-          {itemised && slidesOf(itemised) && (
+          {itemised?.year === itemisedYearOn(today) && slidesOf(itemised) && (
             <LinkRow
               testID="home-card-itemised"
               icon="receipt"

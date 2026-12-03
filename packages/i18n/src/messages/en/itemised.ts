@@ -24,7 +24,6 @@ export const itemised = {
   reveal: {
     closest: "{name} was closest. Bragging rights only.",
     youClosest: "You were closest. Bragging rights only.",
-    you: "You",
   },
   items: {
     kicker: "You ticked off",

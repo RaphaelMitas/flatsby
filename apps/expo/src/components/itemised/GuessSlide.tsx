@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { itemisedGuessMutation } from "@flatsby/api/itemisedCache";
 import {
+  firstName,
   formatGuess,
   guessesFor,
   guessScales,
@@ -21,7 +22,6 @@ import { Button } from "~/lib/ui/button";
 import { useTheme } from "~/lib/ui/theme";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/utils/api";
-import { firstNameOf } from "./GuessLine";
 import { itemisedOptions } from "./itemisedQuery";
 import { Huge, Kicker, Mid, Sub } from "./StoryText";
 
@@ -114,7 +114,9 @@ export function GuessSlide({
             : t("itemised.guess.lockedIn", {
                 count: others.length,
                 names: others
-                  .map((groupMemberId) => firstNameOf(people, groupMemberId))
+                  .map((groupMemberId) =>
+                    firstName(people.person(groupMemberId).name),
+                  )
                   .join(", "),
               })}
         </Text>

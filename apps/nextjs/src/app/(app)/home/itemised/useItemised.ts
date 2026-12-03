@@ -7,6 +7,7 @@ import {
   useQuery,
 } from "@tanstack/react-query";
 
+import { keepShownYear } from "@flatsby/api/itemisedCache";
 import { deviceTimeZone } from "@flatsby/validators/calendar";
 import { LIVE_GUESSES_MS, slidesOf } from "@flatsby/validators/itemised";
 
@@ -26,6 +27,7 @@ export function useItemised(groupId: number, refetchInterval?: number) {
       today ? itemisedInput(groupId) : skipToken,
     ),
     refetchInterval,
+    structuralSharing: keepShownYear,
   });
   const itemised = data?.success ? data.data : null;
   return {

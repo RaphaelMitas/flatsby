@@ -1,3 +1,4 @@
+import type { PersonLookup } from "@flatsby/validators/expenses/formatting";
 import type { ItemisedQuestion } from "@flatsby/validators/itemised";
 
 import { cn } from "@flatsby/ui";
@@ -5,9 +6,9 @@ import { cn } from "@flatsby/ui";
 export interface Story {
   groupId: number;
   groupName: string;
-  memberCount: number;
+  subtitle: string;
   me: number;
-  nameOf: (groupMemberId: number) => string;
+  person: PersonLookup;
   format: (question: ItemisedQuestion, value: number) => string;
 }
 

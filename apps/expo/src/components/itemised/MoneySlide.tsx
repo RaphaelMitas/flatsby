@@ -3,9 +3,11 @@ import { Text, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
-import { expenseCategoryGroupColorKeys } from "@flatsby/validators/expenses/categories";
-import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
-import { formatWholeCurrency, legendRows } from "@flatsby/validators/itemised";
+import {
+  expenseFill,
+  formatWholeCurrency,
+  legendRows,
+} from "@flatsby/validators/itemised";
 
 import type { StoryPeople } from "./GuessLine";
 import Icon from "~/lib/ui/custom/icons/Icon";
@@ -25,23 +27,15 @@ export function MoneySlide({
   const { total, categories, settlements, yourShare } = itemised.spending;
   const money = (cents: number) =>
     formatWholeCurrency(cents, itemised.currency, locale);
-  const segments = legendRows(categories).map(({ category, total: cents }) =>
-    category === "rest"
-      ? {
-          category,
-          label: t("itemised.money.rest"),
-          fill: categoryFillOnDarkColorMap.zinc,
-          cents,
-        }
-      : {
-          category,
-          label: t(`expenseCategories.groups.${category}`),
-          fill: categoryFillOnDarkColorMap[
-            expenseCategoryGroupColorKeys[category]
-          ],
-          cents,
-        },
-  );
+  const segments = legendRows(categories).map(({ category, total: cents }) => ({
+    category,
+    label:
+      category === "rest"
+        ? t("itemised.money.rest")
+        : t(`expenseCategories.groups.${category}`),
+    fill: expenseFill(category),
+    cents,
+  }));
 
   return (
     <View className="flex-1">

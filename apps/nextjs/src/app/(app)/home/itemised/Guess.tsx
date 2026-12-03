@@ -11,16 +11,15 @@ import { useTranslations } from "next-intl";
 
 import { itemisedGuessMutation } from "@flatsby/api/itemisedCache";
 import { cn } from "@flatsby/ui";
-import { initials } from "@flatsby/ui/lib/initials";
 import { Slider } from "@flatsby/ui/slider";
 import { toast } from "@flatsby/ui/toast";
+import { UserAvatar } from "@flatsby/ui/user-avatar";
 import {
-  closestGuess,
-  GUESS_HEADROOM,
+  firstName,
   guessesFor,
+  guessLine,
   guessScales,
   guessStart,
-  placedGuesses,
   truthOf,
   yourGuess,
 } from "@flatsby/validators/itemised";
@@ -56,7 +55,10 @@ export function GuessSlide({
         queryClient,
         trpc.itemised.get.queryKey(itemisedInput(story.groupId)),
         story.me,
-        { onFailure: () => toast.error(t("itemised.guess.failed")) },
+        {
+          onFailure: (message) =>
+            toast.error(message ?? t("itemised.guess.failed")),
+        },
       ),
     ),
   );
@@ -127,7 +129,11 @@ function LockedIn({
   guesses: ItemisedGuess[];
 }) {
   const t = useTranslations();
-  const names = guesses.map((guess) => story.nameOf(guess.groupMemberId));
+  const people = guesses.map((guess) => ({
+    id: guess.groupMemberId,
+    ...story.person(guess.groupMemberId),
+  }));
+  const names = people.map((person) => firstName(person.name));
 
   return (
     <div className="mb-4 flex items-center justify-between gap-3 text-sm text-zinc-400">
@@ -140,13 +146,13 @@ function LockedIn({
           : t("itemised.guess.nobodyYet")}
       </span>
       <span className="flex shrink-0">
-        {guesses.map((guess) => (
-          <span
-            key={guess.groupMemberId}
-            className="animate-in zoom-in-50 -ml-1.5 grid size-7 place-items-center rounded-full border-2 border-zinc-950 bg-zinc-800 text-xs font-semibold text-zinc-50 first:ml-0"
-          >
-            {initials(story.nameOf(guess.groupMemberId), 1)}
-          </span>
+        {people.map(({ id, ...person }) => (
+          <UserAvatar
+            key={id}
+            {...person}
+            size="sm"
+            className="animate-in zoom-in-50 -ml-1.5 size-7 border-2 border-zinc-950 font-semibold text-zinc-50 first:ml-0"
+          />
         ))}
       </span>
     </div>
@@ -163,52 +169,50 @@ export function GuessResult({
   question: ItemisedQuestion;
 }) {
   const t = useTranslations();
-  const truth = truthOf(itemised, question);
-  const placed = placedGuesses(itemised, question);
-  if (!placed || placed.length === 0) return null;
+  const line = guessLine(itemised, question);
+  if (!line) return null;
 
-  const top =
-    Math.max(truth, ...placed.map((guess) => guess.value)) * GUESS_HEADROOM;
-  const at = (value: number) => ({ left: `${(value / top) * 100}%` });
-  const closest = closestGuess(placed, truth);
+  const at = (fraction: number) => ({ left: `${fraction * 100}%` });
 
   return (
     <div className="animate-in fade-in mt-6 duration-500">
       <div className="relative h-18">
         <span className="absolute inset-x-0 top-7 h-px bg-zinc-800" />
-        {placed.map((guess, rank) => (
-          <Fragment key={guess.groupMemberId}>
+        {line.marks.map(({ groupMemberId, at: fraction, row }) => (
+          <Fragment key={groupMemberId}>
             <span
               className="absolute top-5 h-3.5 w-px bg-zinc-400"
-              style={at(guess.value)}
+              style={at(fraction)}
             />
             <span
               className={cn(
                 "absolute -translate-x-1/2 text-xs whitespace-nowrap text-zinc-400",
-                rank % 2 ? "top-14" : "top-10",
+                row === 1 ? "top-14" : "top-10",
               )}
-              style={at(guess.value)}
+              style={at(fraction)}
             >
-              {story.nameOf(guess.groupMemberId)}
+              {firstName(story.person(groupMemberId).name)}
             </span>
           </Fragment>
         ))}
         <span
           className="animate-in fade-in slide-in-from-top-2 absolute top-2 h-7 w-0.5 bg-zinc-50 duration-700"
-          style={at(truth)}
+          style={at(line.truth)}
         />
         <span
           className="absolute -top-2 -translate-x-1/2 text-xs font-bold whitespace-nowrap tabular-nums"
-          style={at(truth)}
+          style={at(line.truth)}
         >
-          {story.format(question, truth)}
+          {story.format(question, truthOf(itemised, question))}
         </span>
       </div>
-      {closest !== undefined && (
+      {line.closest !== undefined && (
         <p className="mt-1 text-sm text-zinc-400">
-          {closest === story.me
+          {line.closest === story.me
             ? t("itemised.reveal.youClosest")
-            : t("itemised.reveal.closest", { name: story.nameOf(closest) })}
+            : t("itemised.reveal.closest", {
+                name: firstName(story.person(line.closest).name),
+              })}
         </p>
       )}
     </div>

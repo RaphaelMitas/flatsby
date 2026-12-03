@@ -2,6 +2,8 @@ import type { Translate } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
 import type { Weekday } from "./calendar";
+import type { CategoryId } from "./categories";
+import type { ExpenseCategoryGroup } from "./expenses/categories";
 import {
   addDays,
   daysBetween,
@@ -11,8 +13,12 @@ import {
   ianaTimeZoneSchema,
   weekdays,
 } from "./calendar";
-import { categoryIdSchema } from "./categories";
-import { expenseCategoryGroups } from "./expenses/categories";
+import { categoryIdSchema, shoppingCategoryColorKeys } from "./categories";
+import {
+  expenseCategoryGroupColorKeys,
+  expenseCategoryGroups,
+} from "./expenses/categories";
+import { categoryFillOnDarkColorMap } from "./expenses/category-colors";
 import { formatCurrencyFromCents } from "./expenses/formatting";
 import { sum } from "./home";
 
@@ -281,6 +287,7 @@ export const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
   itemised.guesses.filter((guess) => guess.question === question);
 
 export const LIVE_GUESSES_MS = 4000;
+export const SLIDE_TAP_GUARD_MS = 400;
 export const GUESS_HEADROOM = 1.1;
 
 export const guessStart = (question: ItemisedQuestion) => {
@@ -305,6 +312,29 @@ export function placedGuesses(
   return placed.sort((a, b) => a.value - b.value);
 }
 
+const CROWDED_LABELS = 0.25;
+
+export function guessLine(itemised: Itemised, question: ItemisedQuestion) {
+  const guesses = placedGuesses(itemised, question);
+  if (!guesses || guesses.length === 0) return null;
+  const truth = truthOf(itemised, question);
+  const top =
+    Math.max(truth, ...guesses.map(({ value }) => value)) * GUESS_HEADROOM;
+  const at = (value: number) => (top === 0 ? 0 : value / top);
+  const marks: { groupMemberId: number; at: number; row: 0 | 1 }[] = [];
+  for (const { groupMemberId, value } of guesses) {
+    const previous = marks.at(-1);
+    const crowded =
+      previous !== undefined &&
+      previous.row === 0 &&
+      at(value) - previous.at < CROWDED_LABELS;
+    marks.push({ groupMemberId, at: at(value), row: crowded ? 1 : 0 });
+  }
+  return { truth: at(truth), closest: closestGuess(guesses, truth), marks };
+}
+
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+
 export function closestGuess(guesses: PlacedGuess[], truth: number) {
   let closest: PlacedGuess | undefined;
   for (const guess of guesses)
@@ -325,21 +355,42 @@ export const yourGuess = (
     (guess) => guess.groupMemberId === groupMemberId,
   );
 
-export const choreMonths = ({
+export function choreMonths({
   year,
   chores,
-}: Pick<Itemised, "year" | "chores">) =>
-  Array.from({ length: 12 }, (_, index) => {
+}: Pick<Itemised, "year" | "chores">) {
+  const busiest = Math.max(1, ...Object.values(chores.days));
+  return Array.from({ length: 12 }, (_, index) => {
     const month = `${year}-${String(index + 1).padStart(2, "0")}`;
-    return Array.from(
-      { length: daysInMonth(month) },
-      (_, day) =>
-        chores.days[`${month}-${String(day + 1).padStart(2, "0")}`] ?? 0,
-    );
+    const length = daysInMonth(month);
+    return {
+      month,
+      days: Array.from({ length: 31 }, (_, day) => {
+        if (day >= length) return null;
+        const count =
+          chores.days[`${month}-${String(day + 1).padStart(2, "0")}`] ?? 0;
+        return count === 0 ? 0.08 : 0.3 + (0.7 * count) / busiest;
+      }),
+    };
   });
+}
 
-export const choreShade = (count: number, busiest: number) =>
-  count === 0 ? 0.08 : 0.3 + (0.7 * count) / Math.max(1, busiest);
+export const heatShades = ({ heat }: Pick<ItemsYear, "heat">) => {
+  const peak = Math.max(1, ...heat.flat());
+  return heatSlots.map((_, slot) =>
+    heat.map((day) => 0.08 + ((day[slot] ?? 0) / peak) * 0.92),
+  );
+};
+
+export const shoppingFill = (category: CategoryId | "rest") =>
+  categoryFillOnDarkColorMap[
+    category === "rest" ? "zinc" : shoppingCategoryColorKeys[category]
+  ];
+
+export const expenseFill = (category: ExpenseCategoryGroup | "rest") =>
+  categoryFillOnDarkColorMap[
+    category === "rest" ? "zinc" : expenseCategoryGroupColorKeys[category]
+  ];
 
 const A_MONDAY = "2024-01-01";
 
@@ -463,6 +514,17 @@ export const receiptPeriod = (
     });
   return `${date(from)} – ${date(to)}`;
 };
+
+export const receiptSubtitle = (
+  {
+    name,
+    groupMembers,
+  }: { name: string; groupMembers: { isActive: boolean }[] },
+  t: Translate,
+) =>
+  `${name} · ${t("itemised.receipt.people", {
+    count: groupMembers.filter((member) => member.isActive).length,
+  })}`;
 
 export const receiptHeading = (
   itemised: Pick<Itemised, "from" | "to">,

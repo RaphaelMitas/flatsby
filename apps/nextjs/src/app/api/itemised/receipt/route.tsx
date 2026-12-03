@@ -11,6 +11,7 @@ import {
   receiptBars,
   receiptHeading,
   receiptLines,
+  receiptSubtitle,
   slidesOf,
 } from "@flatsby/validators/itemised";
 
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest) {
           marginBottom: 72,
         }}
       >
-        {t("itemised.title", { year: String(itemised.year) })}
+        {t("itemised.title", { year: itemised.year })}
       </div>
       <div
         style={{
@@ -107,7 +108,7 @@ export async function GET(request: NextRequest) {
           Flatsby
         </div>
         <div style={{ ...center, wordBreak: "break-word" }}>
-          {`${group.data.name} · ${t("itemised.receipt.people", { count: group.data.groupMembers.length })}`}
+          {receiptSubtitle(group.data, t)}
         </div>
         <div style={center}>{receiptHeading(itemised, t, locale)}</div>
         <div style={dash} />

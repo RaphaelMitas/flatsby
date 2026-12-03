@@ -27,7 +27,6 @@ export const itemised = {
   reveal: {
     closest: "{name} lag am nächsten. Nur für die Ehre.",
     youClosest: "Du lagst am nächsten. Nur für die Ehre.",
-    you: "Du",
   },
   items: {
     kicker: "Ihr habt abgehakt",

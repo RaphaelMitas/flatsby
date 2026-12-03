@@ -19,6 +19,7 @@ import {
   receiptHeading,
   receiptLines,
   receiptPath,
+  receiptSubtitle,
   receiptText,
 } from "@flatsby/validators/itemised";
 
@@ -114,9 +115,6 @@ export function ReceiptSlide({
   const locale = useLocale();
   const { tokens } = useTheme();
   const lines = receiptLines(itemised, slides, t, locale);
-  const people = t("itemised.receipt.people", {
-    count: group.groupMembers.filter(({ isActive }) => isActive).length,
-  });
   const heading = receiptHeading(itemised, t, locale);
   const reportUse = useMutation(
     trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
@@ -158,9 +156,7 @@ export function ReceiptSlide({
           >
             Flatsby
           </Text>
-          <Mono className="text-center">
-            {[group.name, people].join(" · ")}
-          </Mono>
+          <Mono className="text-center">{receiptSubtitle(group, t)}</Mono>
           <Mono className="text-center">{heading}</Mono>
           <Dashes />
           {lines

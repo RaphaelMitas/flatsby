@@ -3,7 +3,7 @@ import type {
   ItemisedQuestion,
   ItemisedSlide,
 } from "@flatsby/validators/itemised";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
@@ -21,7 +21,12 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
 import { personLookup } from "@flatsby/validators/expenses/formatting";
-import { guessQuestionOf, slidesOf } from "@flatsby/validators/itemised";
+import {
+  guessQuestionOf,
+  SLIDE_TAP_GUARD_MS,
+  slidesOf,
+  yourGuess,
+} from "@flatsby/validators/itemised";
 
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { SafeAreaView } from "~/lib/ui/safe-area";
@@ -75,14 +80,27 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   const { width } = useWindowDimensions();
   const [index, setIndex] = useState(0);
   const finished = useRef(false);
+  const changedAt = useRef(0);
   const { data, isPending } = useQuery(itemisedOptions(group.id));
   const reportUse = useMutation(
     trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
   );
   const itemised = data?.success ? data.data : null;
-  const slides = itemised ? (slidesOf(itemised) ?? []) : [];
+  const shown = itemised ? slidesOf(itemised) : null;
+  const slides = shown ?? [];
   const current = Math.min(index, slides.length - 1);
   const slide = slides[current];
+  const question = slide ? guessQuestionOf[slide] : undefined;
+  const unguessed =
+    itemised !== null &&
+    question !== undefined &&
+    yourGuess(itemised, question, people.meId) === undefined;
+  const nothingToShow = !isPending && shown === null;
+  const closeEmpty = useEffectEvent(close);
+
+  useEffect(() => {
+    if (nothingToShow) closeEmpty();
+  }, [nothingToShow]);
 
   const go = (to: number) => {
     const target = Math.min(Math.max(0, to), slides.length - 1);
@@ -90,9 +108,14 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
       finished.current = true;
       reportUse.mutate({ groupId: group.id, action: "finished" });
     }
+    changedAt.current = Date.now();
     setIndex(target);
   };
   const next = () => go(current + 1);
+  const tap = (pageX: number) => {
+    if (Date.now() - changedAt.current < SLIDE_TAP_GUARD_MS) return;
+    go(pageX < width / 3 ? current - 1 : current + 1);
+  };
 
   const guessSlides = slides.filter(isGuess);
   const guess = (question: ItemisedQuestion) =>
@@ -145,6 +168,13 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
     }
   };
 
+  if (!slide)
+    return (
+      <View className="bg-background flex-1 items-center justify-center">
+        {isPending && <ActivityIndicator />}
+      </View>
+    );
+
   return (
     <View className="bg-background flex-1 overflow-hidden">
       {slide === "cover" && <CoverCat />}
@@ -161,13 +191,10 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
               { name: "increment", label: t("itemised.next") },
               { name: "decrement", label: t("itemised.back") },
             ]}
-            onAccessibilityAction={({ nativeEvent }) =>
-              go(
-                nativeEvent.actionName === "increment"
-                  ? current + 1
-                  : current - 1,
-              )
-            }
+            onAccessibilityAction={({ nativeEvent }) => {
+              if (nativeEvent.actionName === "decrement") go(current - 1);
+              else if (!unguessed) go(current + 1);
+            }}
             className="flex-row gap-1"
           >
             {slides.map((name, position) => (
@@ -190,29 +217,21 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
             </Pressable>
           </View>
         </View>
-        {isPending ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator />
-          </View>
-        ) : (
-          <Pressable
-            testID="itemised-story"
-            accessible={false}
-            disabled={!slide || isGuess(slide)}
-            onPress={({ nativeEvent }) =>
-              go(nativeEvent.pageX < width / 3 ? current - 1 : current + 1)
-            }
-            className="flex-1"
+        <Pressable
+          testID="itemised-story"
+          accessible={false}
+          disabled={isGuess(slide)}
+          onPress={({ nativeEvent }) => tap(nativeEvent.pageX)}
+          className="flex-1"
+        >
+          <Animated.View
+            key={slide}
+            entering={FadeIn.duration(250)}
+            className="flex-1 px-6 pt-6 pb-4"
           >
-            <Animated.View
-              key={slide}
-              entering={FadeIn.duration(250)}
-              className="flex-1 px-6 pt-6 pb-4"
-            >
-              {content()}
-            </Animated.View>
-          </Pressable>
-        )}
+            {content()}
+          </Animated.View>
+        </Pressable>
       </SafeAreaView>
     </View>
   );

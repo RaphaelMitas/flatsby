@@ -1,6 +1,5 @@
 "use client";
 
-import type { CategoryId } from "@flatsby/validators/categories";
 import type { Itemised } from "@flatsby/validators/itemised";
 import type { LucideIcon } from "lucide-react";
 import { Check, Hourglass, Lock, Timer } from "lucide-react";
@@ -9,21 +8,21 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@flatsby/ui";
 import { getCategoryData } from "@flatsby/ui/categories/categories";
 import { formatCalendarDate, weekdays } from "@flatsby/validators/calendar";
-import { shoppingCategoryColorKeys } from "@flatsby/validators/categories";
-import { expenseCategoryGroupColorKeys } from "@flatsby/validators/expenses/categories";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
 import {
   bookendsMatch,
   bookendWhen,
   choreMonths,
-  choreShade,
   describeWgType,
   describeWgTypeBody,
+  expenseFill,
   fastestRescue,
   formatWholeCurrency,
+  heatShades,
   heatSlots,
   legendRows,
   longestWait,
+  shoppingFill,
   waffleDots,
   weekdayName,
   wgTypeOf,
@@ -41,13 +40,6 @@ import {
   Title,
 } from "./StoryParts";
 
-const REST_DOT = categoryFillOnDarkColorMap.zinc;
-
-const shoppingDot = (category: CategoryId | "rest") =>
-  category === "rest"
-    ? REST_DOT
-    : categoryFillOnDarkColorMap[shoppingCategoryColorKeys[category]];
-
 interface SlideProps {
   story: Story;
   itemised: Itemised;
@@ -63,7 +55,7 @@ export function CoverSlide({
     <>
       <Kicker>{story.groupName}</Kicker>
       <h1 className="mt-5 text-6xl leading-none font-extrabold tracking-tighter">
-        {t("itemised.title", { year: String(itemised.year) })}
+        {t("itemised.title", { year: itemised.year })}
       </h1>
       <p className="mt-5 max-w-64 text-sm text-zinc-400">
         {t("itemised.coverBody")}
@@ -93,7 +85,7 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
         {waffleDots(items.categories, items.total).map(({ key, category }) => (
           <span
             key={key}
-            className={cn("size-1.5 rounded-xs", shoppingDot(category))}
+            className={cn("size-1.5 rounded-xs", shoppingFill(category))}
           />
         ))}
       </div>
@@ -101,7 +93,7 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
         {legendRows(items.categories).map(({ category, total }) => (
           <LegendRow
             key={category}
-            dot={shoppingDot(category)}
+            dot={shoppingFill(category)}
             label={
               category === "rest"
                 ? t("itemised.items.rest")
@@ -111,7 +103,6 @@ export function ItemsSlide({ story, itemised }: SlideProps) {
           />
         ))}
       </div>
-      <Spacer />
       <GuessResult story={story} itemised={itemised} question="items" />
     </>
   );
@@ -159,9 +150,8 @@ export function AnthemSlide({ itemised }: SlideProps) {
 export function TypeSlide({ itemised }: SlideProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { heat } = itemised.items;
   const type = wgTypeOf(itemised.items);
-  const peak = Math.max(1, ...heat.flat());
+  const shades = heatShades(itemised.items);
 
   return (
     <>
@@ -185,10 +175,7 @@ export function TypeSlide({ itemised }: SlideProps) {
               <span
                 key={day}
                 className="h-7 flex-1 rounded-md bg-zinc-50"
-                style={{
-                  opacity:
-                    0.08 + ((heat[dayIndex]?.[slotIndex] ?? 0) / peak) * 0.92,
-                }}
+                style={{ opacity: shades[slotIndex]?.[dayIndex] ?? 0 }}
               />
             ))}
           </div>
@@ -273,17 +260,16 @@ export function MoneySlide({ story, itemised }: SlideProps) {
   const locale = useLocale();
   const { spending, currency } = itemised;
   const money = (cents: number) => formatWholeCurrency(cents, currency, locale);
-  const segments = legendRows(spending.categories).map(({ category, total }) =>
-    category === "rest"
-      ? { key: category, total, name: t("itemised.money.rest"), fill: REST_DOT }
-      : {
-          key: category,
-          total,
-          name: t(`expenseCategories.groups.${category}`),
-          fill: categoryFillOnDarkColorMap[
-            expenseCategoryGroupColorKeys[category]
-          ],
-        },
+  const segments = legendRows(spending.categories).map(
+    ({ category, total }) => ({
+      key: category,
+      total,
+      name:
+        category === "rest"
+          ? t("itemised.money.rest")
+          : t(`expenseCategories.groups.${category}`),
+      fill: expenseFill(category),
+    }),
   );
 
   return (
@@ -334,19 +320,11 @@ export function MoneySlide({ story, itemised }: SlideProps) {
 export function ChoresSlide({ story, itemised }: SlideProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const { chores, year } = itemised;
-  const months = choreMonths(itemised);
-  const peak = Math.max(...months.flat());
-  const grid = months.map((days, month) => {
-    const monthKey = `${year}-${String(month + 1).padStart(2, "0")}`;
-    return {
-      monthKey,
-      cells: Array.from({ length: 31 }, (_, day) => ({
-        id: `${monthKey}-${day + 1}`,
-        done: days[day],
-      })),
-    };
-  });
+  const { chores } = itemised;
+  const grid = choreMonths(itemised).map(({ month, days }) => ({
+    month,
+    cells: days.map((opacity, day) => ({ id: `${month}-${day + 1}`, opacity })),
+  }));
 
   return (
     <>
@@ -356,23 +334,21 @@ export function ChoresSlide({ story, itemised }: SlideProps) {
         {t("itemised.chores.body", { count: chores.total })}
       </p>
       <div className="mt-5 flex flex-col gap-0.5">
-        {grid.map(({ monthKey, cells }) => (
-          <div key={monthKey} className="flex items-center gap-0.5">
+        {grid.map(({ month, cells }) => (
+          <div key={month} className="flex items-center gap-0.5">
             <span className="w-3 shrink-0 text-xs leading-2.5 font-semibold text-zinc-400">
-              {formatCalendarDate(`${monthKey}-01`, locale, {
+              {formatCalendarDate(`${month}-01`, locale, {
                 month: "narrow",
               })}
             </span>
-            {cells.map(({ id, done }) => (
+            {cells.map(({ id, opacity }) => (
               <span
                 key={id}
                 className={cn(
                   "h-2.5 flex-1 rounded-xs",
-                  done !== undefined && categoryFillOnDarkColorMap.green,
+                  opacity !== null && categoryFillOnDarkColorMap.green,
                 )}
-                style={{
-                  opacity: done === undefined ? 0 : choreShade(done, peak),
-                }}
+                style={{ opacity: opacity ?? 0 }}
               />
             ))}
           </div>
@@ -387,7 +363,6 @@ export function ChoresSlide({ story, itemised }: SlideProps) {
           />
         ))}
       </div>
-      <Spacer />
       <GuessResult story={story} itemised={itemised} question="chores" />
     </>
   );
@@ -439,7 +414,7 @@ export function BookendsSlide({ itemised }: SlideProps) {
     <>
       <Bookend
         kicker={t("itemised.bookends.first", {
-          year: String(itemised.year),
+          year: itemised.year,
         })}
         item={first}
       />
