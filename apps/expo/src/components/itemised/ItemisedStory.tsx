@@ -14,7 +14,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
 import { personLookup } from "@flatsby/validators/expenses/formatting";
@@ -28,13 +28,11 @@ import {
 
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { SafeAreaView } from "~/lib/ui/safe-area";
-import { trpc } from "~/utils/api";
 import { useCloseScreen } from "~/utils/useCloseScreen";
-import { usageEvent } from "~/utils/useRefetchStaleOnFocus";
 import { ChoresSlide } from "./ChoresSlide";
 import { CoverCat, CoverSlide } from "./CoverSlide";
 import { GuessSlide } from "./GuessSlide";
-import { itemisedOptions } from "./itemisedQuery";
+import { itemisedOptions, useReportItemisedUse } from "./itemisedQuery";
 import {
   AnthemSlide,
   BookendsSlide,
@@ -81,9 +79,7 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   const finished = useRef(false);
   const changedAt = useRef(0);
   const { data, isPending } = useQuery(itemisedOptions(group.id));
-  const reportUse = useMutation(
-    trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
-  );
+  const reportUse = useReportItemisedUse(group.id);
   const itemised = data?.success ? data.data : null;
   const shown = itemised ? slidesOf(itemised) : null;
   const slides = shown ?? [];
@@ -106,7 +102,7 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
     const target = Math.min(Math.max(0, to), slides.length - 1);
     if (slides[target] === "receipt" && !finished.current) {
       finished.current = true;
-      reportUse.mutate({ groupId: group.id, action: "finished" });
+      reportUse("finished");
     }
     changedAt.current = Date.now();
     setIndex(target);

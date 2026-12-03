@@ -6,7 +6,11 @@ import { Check, Hourglass, Lock, Timer } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
-import { formatCalendarDate, weekdays } from "@flatsby/validators/calendar";
+import {
+  formatCalendarDate,
+  weekdayName,
+  weekdays,
+} from "@flatsby/validators/calendar";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
 import { formatWholeCurrency } from "@flatsby/validators/expenses/formatting";
 import {
@@ -23,7 +27,7 @@ import {
   shoppingFill,
   spendingLegend,
   waffleDots,
-  weekdayName,
+  WAIT_BAR_SHARES,
   wgTypeOf,
 } from "@flatsby/validators/itemised";
 
@@ -38,9 +42,6 @@ import {
   StoryButton,
   Title,
 } from "./StoryParts";
-
-const LONGEST_SHARE = 1;
-const FASTEST_SHARE = 0.03;
 
 interface SlideProps {
   story: Story;
@@ -236,7 +237,7 @@ export function WaitSlide({ itemised }: SlideProps) {
           name={longest.name}
           body={t("itemised.wait.longestBody", { count: longest.days })}
           fill={categoryFillOnDarkColorMap.orange}
-          share={LONGEST_SHARE}
+          share={WAIT_BAR_SHARES.longest}
         />
       )}
       <Spacer />
@@ -250,7 +251,7 @@ export function WaitSlide({ itemised }: SlideProps) {
             done: fastest.done,
           })}
           fill={categoryFillOnDarkColorMap.purple}
-          share={FASTEST_SHARE}
+          share={WAIT_BAR_SHARES.fastest}
         />
       )}
       <Spacer />

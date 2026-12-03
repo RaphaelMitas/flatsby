@@ -6,12 +6,12 @@ import type { CategoryId } from "./categories";
 import type { ExpenseCategoryGroup } from "./expenses/categories";
 import type { PersonLookup } from "./expenses/formatting";
 import {
-  addDays,
   daysBetween,
   daysInMonth,
   DEFAULT_TIME_ZONE,
   formatCalendarDate,
   ianaTimeZoneSchema,
+  weekdayName,
   weekdays,
 } from "./calendar";
 import { categoryIdSchema, shoppingCategoryColorKeys } from "./categories";
@@ -26,8 +26,8 @@ import {
 } from "./expenses/formatting";
 import { sum } from "./home";
 
-export const itemisedQuestions = ["items", "spent", "chores"] as const;
-export const itemisedQuestionSchema = z.enum(itemisedQuestions);
+const itemisedQuestions = ["items", "spent", "chores"] as const;
+const itemisedQuestionSchema = z.enum(itemisedQuestions);
 export type ItemisedQuestion = z.infer<typeof itemisedQuestionSchema>;
 
 export const guessScales: Record<
@@ -110,7 +110,7 @@ const itemisedGuessSchema = z.object({
   groupMemberId: z.number(),
   value: z.number().nullable(),
 });
-export type ItemisedGuess = z.infer<typeof itemisedGuessSchema>;
+type ItemisedGuess = z.infer<typeof itemisedGuessSchema>;
 
 export const itemisedSchema = itemisedSnapshotSchema.extend({
   year: z.number(),
@@ -151,7 +151,7 @@ export function heatOf(
 
 const LEGEND_ROWS = 3;
 
-export const legendRows = <Category extends string>(
+const legendRows = <Category extends string>(
   rows: { category: Category; total: number }[],
   shown = LEGEND_ROWS,
 ): { category: Category | "rest"; total: number }[] =>
@@ -165,7 +165,7 @@ export const legendRows = <Category extends string>(
       ]
     : rows;
 
-export const MAX_DOTS = 720;
+const MAX_DOTS = 720;
 
 export const waffleDots = <Category extends string>(
   rows: { category: Category; total: number }[],
@@ -287,10 +287,11 @@ export const truthOf = (itemised: Itemised, question: ItemisedQuestion) =>
       ? itemised.spending.total
       : itemised.chores.total;
 
-export const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
+const guessesFor = (itemised: Itemised, question: ItemisedQuestion) =>
   itemised.guesses.filter((guess) => guess.question === question);
 
 export const LIVE_GUESSES_MS = 4000;
+export const WAIT_BAR_SHARES = { longest: 1, fastest: 0.03 };
 export const SLIDE_TAP_GUARD_MS = 400;
 const GUESS_HEADROOM = 1.1;
 
@@ -484,21 +485,10 @@ export const shoppingFill = (category: CategoryId | "rest") =>
     category === "rest" ? "zinc" : shoppingCategoryColorKeys[category]
   ];
 
-export const expenseFill = (category: ExpenseCategoryGroup | "rest") =>
+const expenseFill = (category: ExpenseCategoryGroup | "rest") =>
   categoryFillOnDarkColorMap[
     category === "rest" ? "zinc" : expenseCategoryGroupColorKeys[category]
   ];
-
-const A_MONDAY = "2024-01-01";
-
-export const weekdayName = (
-  weekday: Weekday,
-  locale: Intl.LocalesArgument,
-  width: "long" | "short" = "long",
-) =>
-  formatCalendarDate(addDays(A_MONDAY, weekdays.indexOf(weekday)), locale, {
-    weekday: width,
-  });
 
 export const formatGuess = (
   question: ItemisedQuestion,
@@ -545,7 +535,7 @@ export function describeWgType(
   switch (type.kind) {
     case "crew":
       return t("itemised.type.crew", {
-        day: weekdayName(type.weekday, locale),
+        day: weekdayName(type.weekday, locale, "long"),
         slot: t(`itemised.type.slots.${type.slot}`),
       });
     case "nightOwls":
@@ -572,7 +562,7 @@ export function describeWgTypeBody(
     case "crew":
       return t("itemised.type.crewBody", {
         percent: percent(type.share, locale),
-        day: weekdayName(type.weekday, locale),
+        day: weekdayName(type.weekday, locale, "long"),
       });
     case "nightOwls":
       return t("itemised.type.nightOwlsBody", {

@@ -28,9 +28,9 @@ import { Button } from "~/lib/ui/button";
 import FlatsbyCat from "~/lib/ui/custom/icons/FlatsbyCat";
 import { useTheme } from "~/lib/ui/theme";
 import { cn } from "~/lib/utils";
-import { apiHeaders, trpc } from "~/utils/api";
+import { apiHeaders } from "~/utils/api";
 import { getBaseUrl } from "~/utils/base-url";
-import { usageEvent } from "~/utils/useRefetchStaleOnFocus";
+import { useReportItemisedUse } from "./itemisedQuery";
 
 const TEETH = 24;
 const TOOTH = 12;
@@ -117,9 +117,7 @@ export function ReceiptSlide({
   const { tokens } = useTheme();
   const lines = receiptLines(itemised, slides, t, locale);
   const heading = receiptHeading(itemised, t, locale);
-  const reportUse = useMutation(
-    trpc.itemised.reportUse.mutationOptions({ meta: usageEvent }),
-  );
+  const reportUse = useReportItemisedUse(group.id);
   const share = useMutation({
     mutationFn: () =>
       shareReceipt(
@@ -133,7 +131,7 @@ export function ReceiptSlide({
       ),
     onSuccess: ({ action }) => {
       if (Platform.OS === "ios" && action === Share.sharedAction)
-        reportUse.mutate({ groupId: group.id, action: "shared" });
+        reportUse("shared");
     },
     onError: () =>
       Alert.alert(t("common.error"), t("itemised.receipt.shareFailed")),

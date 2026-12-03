@@ -3,7 +3,7 @@ import { Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useLocale, useTranslations } from "use-intl";
 
-import { weekdays } from "@flatsby/validators/calendar";
+import { weekdayName, weekdays } from "@flatsby/validators/calendar";
 import { categoryFillOnDarkColorMap } from "@flatsby/validators/expenses/category-colors";
 import {
   bookendsMatch,
@@ -17,7 +17,7 @@ import {
   longestWait,
   shoppingFill,
   waffleDots,
-  weekdayName,
+  WAIT_BAR_SHARES,
   wgTypeOf,
 } from "@flatsby/validators/itemised";
 
@@ -220,7 +220,7 @@ export function WaitSlide({ itemised }: { itemised: Itemised }) {
             kicker={t("itemised.wait.longest")}
             name={longest.name}
             body={t("itemised.wait.longestBody", { count: longest.days })}
-            share={1}
+            share={WAIT_BAR_SHARES.longest}
             fill={categoryFillOnDarkColorMap.orange}
           />
           <View className="flex-1" />
@@ -236,7 +236,7 @@ export function WaitSlide({ itemised }: { itemised: Itemised }) {
               added: fastest.added,
               done: fastest.done,
             })}
-            share={0.03}
+            share={WAIT_BAR_SHARES.fastest}
             fill={categoryFillOnDarkColorMap.purple}
           />
           <View className="flex-1" />

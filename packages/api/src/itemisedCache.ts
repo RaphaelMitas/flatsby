@@ -6,36 +6,51 @@ import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { replaceEqualDeep } from "@tanstack/react-query";
 
 import type { OptimisticOptions } from "./resultMutation";
-import { optimisticMutation } from "./resultMutation";
+import { patchResultQuery, resultMutation } from "./resultMutation";
 
-export const withGuess =
-  (groupMemberId: number) =>
-  ({ question, value }: ItemisedGuessInput) =>
-  (itemised: Itemised | null): Itemised | null =>
-    itemised && {
-      ...itemised,
-      guesses: [
-        ...itemised.guesses.filter(
-          (guess) =>
-            guess.question !== question ||
-            guess.groupMemberId !== groupMemberId,
-        ),
-        { question, groupMemberId, value },
-      ],
-    };
+const patchGuesses = (
+  queryClient: QueryClient,
+  itemisedKey: QueryKey,
+  groupMemberId: number,
+  { question, value }: ItemisedGuessInput,
+  keep: boolean,
+) =>
+  patchResultQuery<Itemised | null>(
+    queryClient,
+    itemisedKey,
+    (itemised) =>
+      itemised && {
+        ...itemised,
+        guesses: [
+          ...itemised.guesses.filter(
+            (guess) =>
+              guess.question !== question ||
+              guess.groupMemberId !== groupMemberId,
+          ),
+          ...(keep ? [{ question, groupMemberId, value }] : []),
+        ],
+      },
+  );
 
 export const itemisedGuessMutation = <TData>(
   queryClient: QueryClient,
   itemisedKey: QueryKey,
   groupMemberId: number,
-  options: OptimisticOptions<TData, ItemisedGuessInput>,
+  { onFailure, onSuccess }: OptimisticOptions<TData, ItemisedGuessInput>,
 ) =>
-  optimisticMutation(
-    queryClient,
-    itemisedKey,
-    withGuess(groupMemberId),
-    options,
-  );
+  resultMutation({
+    onMutate: async (input: ItemisedGuessInput) => {
+      await queryClient.cancelQueries({ queryKey: itemisedKey });
+      patchGuesses(queryClient, itemisedKey, groupMemberId, input, true);
+      return input;
+    },
+    rollback: (input: ItemisedGuessInput) =>
+      patchGuesses(queryClient, itemisedKey, groupMemberId, input, false),
+    onFailure,
+    onSuccess,
+    onSettled: () =>
+      void queryClient.invalidateQueries({ queryKey: itemisedKey }),
+  });
 
 const isShownYear = (result: unknown) =>
   typeof result === "object" &&
