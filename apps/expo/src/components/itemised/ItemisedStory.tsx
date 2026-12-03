@@ -14,6 +14,7 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
@@ -27,7 +28,6 @@ import {
 } from "@flatsby/validators/itemised";
 
 import Icon from "~/lib/ui/custom/icons/Icon";
-import { SafeAreaView } from "~/lib/ui/safe-area";
 import { useCloseScreen } from "~/utils/useCloseScreen";
 import { ChoresSlide } from "./ChoresSlide";
 import { CoverCat, CoverSlide } from "./CoverSlide";
@@ -67,6 +67,7 @@ function ProgressBar({ filled }: { filled: boolean }) {
 export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   const t = useTranslations();
   const close = useCloseScreen();
+  const insets = useSafeAreaInsets();
   const people = {
     meId: group.thisGroupMember.id,
     person: personLookup(group.groupMembers, group.thisGroupMember.id, t),
@@ -162,7 +163,10 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
   return (
     <View className="bg-background flex-1 overflow-hidden">
       {slide === "cover" && <CoverCat />}
-      <SafeAreaView edges={["top", "bottom"]}>
+      <View
+        className="flex-1"
+        style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+      >
         <View className="px-5">
           {slide && (
             <View
@@ -224,7 +228,7 @@ export function ItemisedStory({ group }: { group: GroupWithAccess }) {
             {isPending && <ActivityIndicator />}
           </View>
         )}
-      </SafeAreaView>
+      </View>
     </View>
   );
 }
