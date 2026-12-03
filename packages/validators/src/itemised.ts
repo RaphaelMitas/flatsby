@@ -9,6 +9,7 @@ import {
   daysBetween,
   daysInMonth,
   DEFAULT_TIME_ZONE,
+  deviceTimeZone,
   formatCalendarDate,
   ianaTimeZoneSchema,
   weekdayName,
@@ -42,6 +43,11 @@ export const guessScales: Record<
 export const itemisedInputSchema = z.object({
   groupId: z.number(),
   timeZone: ianaTimeZoneSchema.catch(DEFAULT_TIME_ZONE),
+});
+
+export const itemisedInput = (groupId: number) => ({
+  groupId,
+  timeZone: deviceTimeZone(),
 });
 
 export const itemisedGuessInputSchema = z.object({
@@ -110,7 +116,6 @@ const itemisedGuessSchema = z.object({
   groupMemberId: z.number(),
   value: z.number().nullable(),
 });
-type ItemisedGuess = z.infer<typeof itemisedGuessSchema>;
 
 export const itemisedSchema = itemisedSnapshotSchema.extend({
   year: z.number(),

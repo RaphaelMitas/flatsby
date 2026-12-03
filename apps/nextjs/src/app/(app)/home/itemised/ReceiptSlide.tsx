@@ -11,6 +11,7 @@ import { cn } from "@flatsby/ui";
 import FlatsbyCat from "@flatsby/ui/custom/icons/FlatsbyCat";
 import { toast } from "@flatsby/ui/toast";
 import {
+  itemisedInput,
   RECEIPT_SITE,
   receiptBars,
   receiptFileName,
@@ -21,7 +22,7 @@ import {
 
 import type { Story } from "./StoryParts";
 import { Spacer, StoryButton } from "./StoryParts";
-import { itemisedInput, useReportItemisedUse } from "./useItemised";
+import { useReportItemisedUse } from "./useItemised";
 
 const paperTheme = {
   colorScheme: "light",

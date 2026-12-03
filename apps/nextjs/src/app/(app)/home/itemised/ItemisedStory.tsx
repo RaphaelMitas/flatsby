@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { redirect, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
@@ -78,12 +78,13 @@ export function ItemisedStory({ groupId }: { groupId: number }) {
   const t = useTranslations();
   const locale = useLocale();
   const trpc = useTRPC();
-  const { loaded, itemised, slides } = useItemised(groupId);
-  const { data: group } = useQuery(
+  const { isPending, itemised, slides } = useItemised(groupId);
+  const { data: group, isPending: groupPending } = useQuery(
     trpc.group.getGroup.queryOptions({ id: groupId }),
   );
 
-  if (loaded && !slides) redirect("/home");
+  if ((!isPending && !slides) || (!groupPending && !group?.success))
+    redirect("/home");
 
   const story =
     group?.success && itemised
@@ -99,7 +100,10 @@ export function ItemisedStory({ groupId }: { groupId: number }) {
         {story && itemised && slides ? (
           <StoryPlayer story={story} itemised={itemised} slides={slides} />
         ) : (
-          <TopBar />
+          <>
+            <TopBar />
+            <LoaderCircle className="absolute inset-0 m-auto size-6 animate-spin text-zinc-500" />
+          </>
         )}
       </div>
     </div>

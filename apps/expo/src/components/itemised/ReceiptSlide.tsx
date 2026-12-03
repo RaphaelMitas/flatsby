@@ -12,8 +12,8 @@ import { File, Paths } from "expo-file-system";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
-import { deviceTimeZone } from "@flatsby/validators/calendar";
 import {
+  itemisedInput,
   RECEIPT_SITE,
   receiptBars,
   receiptFileName,
@@ -42,7 +42,7 @@ const ZIGZAG = `M0 0 ${Array.from(
 async function shareReceipt(groupId: number, year: number, text: string) {
   if (Platform.OS === "android") return Share.share({ message: text });
   const file = await File.downloadFileAsync(
-    `${getBaseUrl()}${receiptPath({ groupId, timeZone: deviceTimeZone() })}`,
+    `${getBaseUrl()}${receiptPath(itemisedInput(groupId))}`,
     new File(Paths.cache, receiptFileName(year)),
     { headers: Object.fromEntries(await apiHeaders()), idempotent: true },
   );

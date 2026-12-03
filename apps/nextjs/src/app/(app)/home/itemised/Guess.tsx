@@ -17,6 +17,7 @@ import {
   guessLine,
   guessScales,
   guessStart,
+  itemisedInput,
   lockedInText,
   truthOf,
   yourGuess,
@@ -25,7 +26,7 @@ import {
 import type { Story } from "./StoryParts";
 import { useTRPC } from "~/trpc/react";
 import { Huge, Kicker, Spacer, StoryButton } from "./StoryParts";
-import { itemisedInput, useLiveGuesses } from "./useItemised";
+import { useLiveGuesses } from "./useItemised";
 
 export function GuessSlide({
   story,
