@@ -17,8 +17,10 @@ import {
 } from "@flatsby/validators/calendar";
 import { categoryFillColorMap } from "@flatsby/validators/expenses/category-colors";
 import { formatCurrencyFromCents } from "@flatsby/validators/expenses/formatting";
+import { itemisedOnHome } from "@flatsby/validators/itemised";
 
 import type { CatPose } from "./HomeCat";
+import type { IconProps } from "~/lib/ui/custom/icons/Icon";
 import { AnalyticsPrompt } from "~/components/analytics/AnalyticsPrompt";
 import { fromPickerTime } from "~/components/calendar/calendarDates";
 import {
@@ -27,6 +29,8 @@ import {
 } from "~/components/calendar/calendarRangeOptions";
 import { GroupsDashboard } from "~/components/groupDashboard/GroupsDashboard";
 import { GroupGate } from "~/components/GroupGate";
+import { ItemisedCard } from "~/components/itemised/ItemisedCard";
+import { itemisedOptions } from "~/components/itemised/itemisedQuery";
 import { GroupSwitcher } from "~/components/switcher/GroupSwitcher";
 import { SwitcherButton } from "~/components/switcher/Switcher";
 import { AppScrollView } from "~/lib/components/keyboard-aware-scroll-view";
@@ -104,6 +108,35 @@ function useSpeech() {
   return [speech, say] as const;
 }
 
+function LinkRow({
+  testID,
+  icon,
+  label,
+  onPress,
+}: {
+  testID: string;
+  icon: IconProps["name"];
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      onPress={onPress}
+      className="bg-card border-border flex-row items-center gap-3 rounded-2xl border py-2 pr-4 pl-2 active:opacity-70"
+    >
+      <View className="bg-muted h-8 w-8 items-center justify-center rounded-full">
+        <Icon name={icon} size={16} color="foreground" />
+      </View>
+      <Text className="text-foreground flex-1 text-base font-semibold">
+        {label}
+      </Text>
+      <Icon name="chevron-right" size={16} color="muted-foreground" />
+    </Pressable>
+  );
+}
+
 function HomeScreen({ group }: { group: GroupWithAccess }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -131,6 +164,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
       timeZone: deviceTimeZone(),
     }),
   );
+  const { data: itemisedData } = useQuery(itemisedOptions(group.id));
   const opened = useMutation(
     trpc.stats.homeCardOpened.mutationOptions({ meta: usageEvent }),
   );
@@ -150,6 +184,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
     lists.find(({ id }) => id === selectedShoppingListId) ?? lists[0];
   const openCount = lastList?.uncheckedItemLength ?? 0;
   const pace = paceData?.success ? paceData.data : undefined;
+  const itemised = itemisedData?.success ? itemisedData.data : null;
   const [startedEmpty] = useState(pace === undefined);
 
   const { data: countsData } = useQuery({
@@ -173,6 +208,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
         trpc.shoppingList.getCategoryCounts.pathFilter(),
       ),
       queryClient.invalidateQueries(trpc.stats.getHomePace.pathFilter()),
+      queryClient.invalidateQueries(trpc.itemised.get.pathFilter()),
     ]);
 
   const openShopping = () => {
@@ -234,23 +270,24 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
           <HomeCat pose={pose} onPress={() => say(t(`home.cat.${pose}`))} />
           <InviteFlatmatesCard groupId={group.id} />
           <AnalyticsPrompt />
-          <Pressable
+          {itemised && itemisedOnHome(itemised, today) && (
+            <ItemisedCard
+              itemised={itemised}
+              onPress={() => {
+                count("itemised");
+                router.push("/itemised");
+              }}
+            />
+          )}
+          <LinkRow
             testID="home-card-pinboard"
-            accessibilityRole="button"
+            icon="pin"
+            label={t("pinboard.title")}
             onPress={() => {
               count("pinboard");
               router.navigate("/(tabs)/home/pinboard");
             }}
-            className="bg-card border-border flex-row items-center gap-3 rounded-2xl border py-2 pr-4 pl-2 active:opacity-70"
-          >
-            <View className="bg-muted h-8 w-8 items-center justify-center rounded-full">
-              <Icon name="pin" size={16} color="foreground" />
-            </View>
-            <Text className="text-foreground flex-1 text-base font-semibold">
-              {t("pinboard.title")}
-            </Text>
-            <Icon name="chevron-right" size={16} color="muted-foreground" />
-          </Pressable>
+          />
           <HomeCard
             testID="home-card-expenses"
             title={t("navigation.expenses")}

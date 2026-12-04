@@ -148,6 +148,10 @@ const StackLayout = () => {
           }}
         />
         <Stack.Screen name="join/[code]" options={{ presentation: "modal" }} />
+        <Stack.Screen
+          name="itemised"
+          options={{ presentation: "fullScreenModal", headerShown: false }}
+        />
       </Stack>
       <CacheRefreshPill />
     </View>

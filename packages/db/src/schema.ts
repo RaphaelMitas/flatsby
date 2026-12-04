@@ -4,6 +4,10 @@ import type {
   Recurrence,
 } from "@flatsby/validators/calendar";
 import type { CurrencyCode } from "@flatsby/validators/expenses/types";
+import type {
+  ItemisedQuestion,
+  ItemisedSnapshot,
+} from "@flatsby/validators/itemised";
 import type { PinIcon, PinWifi } from "@flatsby/validators/pinboard";
 import { relations, sql } from "drizzle-orm";
 import {
@@ -469,6 +473,43 @@ export const pins = createTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("pin_group_idx").on(table.groupId)],
+);
+
+export const itemisedYears = createTable(
+  "itemised_year",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    data: jsonb("data").$type<ItemisedSnapshot>().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.groupId, table.year] })],
+);
+
+export const itemisedGuesses = createTable(
+  "itemised_guess",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    year: integer("year").notNull(),
+    groupMemberId: integer("group_member_id")
+      .notNull()
+      .references(() => groupMembers.id, { onDelete: "cascade" }),
+    question: varchar("question", { length: 16 })
+      .$type<ItemisedQuestion>()
+      .notNull(),
+    value: integer("value").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.groupMemberId, table.year, table.question],
+    }),
+    index("itemised_guess_group_year_idx").on(table.groupId, table.year),
+  ],
 );
 
 export const calendarItems = createTable(

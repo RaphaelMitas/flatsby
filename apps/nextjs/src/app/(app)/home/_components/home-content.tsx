@@ -9,6 +9,7 @@ import { CalendarCard } from "./calendar-card";
 import { ExpensesCard } from "./expenses-card";
 import { GroupHeader } from "./group-header";
 import { InviteFlatmatesCard } from "./invite-flatmates-card";
+import { ItemisedCard } from "./itemised-card";
 import { PinboardCard } from "./pinboard-card";
 import { ShoppingCard } from "./shopping-card";
 
@@ -27,6 +28,7 @@ export function HomeContent() {
 
       {groupId !== undefined && (
         <div className="flex flex-col gap-4">
+          <ItemisedCard groupId={groupId} />
           <div>
             {!season.HomeBackdrop && (
               <PeekingCat variant="home" className="mr-8 ml-auto h-8 w-16" />

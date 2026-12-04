@@ -40,6 +40,10 @@
       "types": "./dist/groupMembersCache.d.ts",
       "default": "./src/groupMembersCache.ts"
     },
+    "./itemisedCache": {
+      "types": "./dist/itemisedCache.d.ts",
+      "default": "./src/itemisedCache.ts"
+    },
     "./pinboardCache": {
       "types": "./dist/pinboardCache.d.ts",
       "default": "./src/pinboardCache.ts"

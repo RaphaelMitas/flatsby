@@ -42,6 +42,18 @@ export function formatCurrencyFromCents({
   });
 }
 
+export const formatWholeCurrency = (
+  cents: number,
+  currency: string,
+  locale: Intl.LocalesArgument,
+) =>
+  new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Math.round(centsToDecimal(cents)));
+
 export const formatWholeAmountFromCents = (
   cents: number,
   locale: Intl.LocalesArgument,

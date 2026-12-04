@@ -105,7 +105,7 @@ export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
   }
 }
 
-async function getHeaders({ opList }: { opList: readonly Operation[] }) {
+export async function apiHeaders() {
   const headers = new Map<string, string>();
   headers.set("x-trpc-source", "expo-react");
   headers.set("Accept-Language", languageTags().join(","));
@@ -116,14 +116,19 @@ async function getHeaders({ opList }: { opList: readonly Operation[] }) {
   headers.set("x-app-version", Application.nativeApplicationVersion ?? "");
   headers.set("x-app-build", Application.nativeBuildVersion ?? "");
   headers.set("x-expo-update-id", Updates.updateId ?? "");
-  if (opList.some((op) => op.type === "mutation")) {
-    const sessionId = consentedSessionId();
-    if (sessionId) headers.set("x-posthog-session-id", sessionId);
-  }
 
   const cookies = await authClient.getCookie();
   if (cookies) {
     headers.set("Cookie", cookies);
+  }
+  return headers;
+}
+
+async function getHeaders({ opList }: { opList: readonly Operation[] }) {
+  const headers = await apiHeaders();
+  if (opList.some((op) => op.type === "mutation")) {
+    const sessionId = consentedSessionId();
+    if (sessionId) headers.set("x-posthog-session-id", sessionId);
   }
   return headers;
 }

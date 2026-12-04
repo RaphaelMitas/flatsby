@@ -1,4 +1,3 @@
-import type { SQLWrapper } from "@flatsby/db";
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
@@ -11,8 +10,6 @@ import {
   gte,
   isNotNull,
   isNull,
-  lt,
-  ne,
   sql,
 } from "@flatsby/db";
 import {
@@ -23,7 +20,7 @@ import {
   shoppingListItems,
   shoppingLists,
 } from "@flatsby/db/schema";
-import { addDays, localDateIn } from "@flatsby/validators/calendar";
+import { localDateIn } from "@flatsby/validators/calendar";
 import {
   homeCardOpenedSchema,
   homePaceInputSchema,
@@ -48,6 +45,14 @@ import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
 import { fail, getApiResultZod } from "../errors";
 import { captureUserEvent } from "../lib/posthog";
+import {
+  boughtIn,
+  firstColumn,
+  ledgerAmount,
+  ledgerCurrency,
+  localDay,
+  spentIn,
+} from "../statsSql";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 
 function thirtyDaysAgo(): Date {
@@ -56,39 +61,6 @@ function thirtyDaysAgo(): Date {
   date.setHours(0, 0, 0, 0);
   return date;
 }
-
-interface Days {
-  from: string;
-  to: string;
-}
-
-const ledgerAmount = sql<number>`coalesce(${expenses.convertedAmountInCents}, ${expenses.amountInCents})`;
-const ledgerCurrency = sql<string>`coalesce(${expenses.convertedCurrency}, ${expenses.currency})`;
-
-const localDay = (column: SQLWrapper, timeZone: string) =>
-  sql<string>`to_char(${column} at time zone 'UTC' at time zone ${timeZone}, 'YYYY-MM-DD')`;
-const firstColumn = sql`1`;
-
-const aroundDays = (column: SQLWrapper, { from, to }: Days) =>
-  and(
-    gte(column, new Date(addDays(from, -1))),
-    lt(column, new Date(addDays(to, 2))),
-  );
-
-const spentIn = (groupId: number, currency: string, days: Days) =>
-  and(
-    eq(expenses.groupId, groupId),
-    aroundDays(expenses.expenseDate, days),
-    eq(ledgerCurrency, currency),
-    ne(expenses.splitMethod, "settlement"),
-  );
-
-const boughtIn = (groupId: number, days: Days) =>
-  and(
-    eq(shoppingLists.groupId, groupId),
-    eq(shoppingListItems.completed, true),
-    aroundDays(shoppingListItems.completedAt, days),
-  );
 
 const homeStatsInputSchema = z.object({
   groupId: z.number(),

@@ -39,6 +39,7 @@ export const homeCardOpenedSchema = z.object({
     "turn",
     "statistics",
     "pinboard",
+    "itemised",
   ]),
 });
 export type HomeCardName = z.infer<typeof homeCardOpenedSchema>["card"];

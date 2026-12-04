@@ -54,6 +54,7 @@ export const errors = {
   fieldRequired: "{field} ist erforderlich",
   invalidName: "Bitte gib einen gültigen Namen ein",
   monthNotShown: "Dieser Monat wird nicht mehr angezeigt",
+  itemisedNotReady: "Euer Jahresbon ist noch nicht fertig",
   databaseFailed: "Datenbankvorgang fehlgeschlagen",
   serviceUnavailable: "Externer Dienst ({service}) ist gerade nicht erreichbar",
   unexpected:

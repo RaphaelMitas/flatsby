@@ -1,6 +1,7 @@
 "use client";
 
 import type { HomeCardName, Pace } from "@flatsby/validators/home";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -68,6 +69,40 @@ export function HomeCard({
       >
         {children}
       </TitledCard>
+    </Link>
+  );
+}
+
+export function HomeRow({
+  href,
+  testId,
+  icon: Icon,
+  onOpen,
+  className,
+  children,
+}: {
+  href: string;
+  testId: string;
+  icon: LucideIcon;
+  onOpen: () => void;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      onClick={onOpen}
+      className={cn(
+        "bg-card hover:border-foreground/30 flex items-center gap-3 rounded-2xl border py-2 pr-4 pl-2 font-semibold transition-colors",
+        className,
+      )}
+    >
+      <span className="bg-muted grid size-8 place-items-center rounded-full">
+        <Icon className="size-4" />
+      </span>
+      <span className="flex-1">{children}</span>
+      <ChevronRight className="text-muted-foreground size-4" />
     </Link>
   );
 }
