@@ -742,17 +742,15 @@ export const receiptText = (
   title: string,
   lines: ReceiptLine[],
   footer: string,
-  width = 32,
 ) =>
   [
     title,
-    "-".repeat(width),
-    ...lines.map(({ label, value, indent }) => {
-      const left = `${indent ? "  " : ""}${label}`.toUpperCase();
-      const right = value.toUpperCase();
-      const gap = Math.max(1, width - left.length - right.length);
-      return `${left}${" ".repeat(gap)}${right}`;
-    }),
-    "-".repeat(width),
+    "",
+    ...lines.map(({ label, value, indent }) =>
+      indent
+        ? `· ${[label, value].filter(Boolean).join(" ")}`
+        : `${label}: ${value}`,
+    ),
+    "",
     footer,
   ].join("\n");

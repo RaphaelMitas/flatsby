@@ -275,7 +275,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
               itemised={itemised}
               onPress={() => {
                 count("itemised");
-                router.push("/(tabs)/home/itemised");
+                router.push("/itemised");
               }}
             />
           )}

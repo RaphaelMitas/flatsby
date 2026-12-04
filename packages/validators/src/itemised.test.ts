@@ -214,13 +214,24 @@ describe("receipt", () => {
     expect(labels.at(-1)).toBe("Total 1 year");
   });
 
-  it("lines up the amounts on the right for a text share", () => {
+  it("reads in any font when shared as text", () => {
     const text = receiptText(
-      "FLATSBY",
-      [{ label: "Chores done", value: "247" }],
-      "flatsby.com",
-      20,
+      "Sunset Villa",
+      [
+        { label: "Things ticked off", value: "609" },
+        { label: "Hafermilch", value: "72×", indent: true },
+        { label: "Backpapier", value: "", indent: true },
+      ],
+      "www.flatsby.com",
     );
-    expect(text.split("\n")[2]).toBe("CHORES DONE      247");
+    expect(text.split("\n")).toEqual([
+      "Sunset Villa",
+      "",
+      "Things ticked off: 609",
+      "· Hafermilch 72×",
+      "· Backpapier",
+      "",
+      "www.flatsby.com",
+    ]);
   });
 });
