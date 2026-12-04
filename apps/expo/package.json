@@ -80,7 +80,7 @@
     "react-native": "0.88.0",
     "react-native-css": "3.1.0-rc.0",
     "react-native-gesture-handler": "~3.4.0",
-    "react-native-keyboard-controller": "1.24.0",
+    "react-native-keyboard-controller": "1.23.1",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.10.1",
     "react-native-screens": "~4.30.0",
