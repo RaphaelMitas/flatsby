@@ -472,6 +472,34 @@ export const heatShades = ({ heat }: Pick<ItemsYear, "heat">) => {
   );
 };
 
+export const CARD_DOTS = { columns: 8, rows: 5 } as const;
+
+export function cardDots({
+  categories,
+  total,
+}: Pick<ItemsYear, "categories" | "total">) {
+  const count = CARD_DOTS.columns * CARD_DOTS.rows;
+  if (total === 0) return [];
+  const shares = categories.map(({ category, total: part }) => ({
+    category,
+    exact: (part / total) * count,
+  }));
+  const dots = shares.map(({ category, exact }) => ({
+    category,
+    count: Math.floor(exact),
+    remainder: exact - Math.floor(exact),
+  }));
+  let missing = count - sum(dots.map((dot) => dot.count));
+  for (const dot of [...dots].sort((a, b) => b.remainder - a.remainder)) {
+    if (missing === 0) break;
+    dot.count += 1;
+    missing -= 1;
+  }
+  return dots.flatMap(({ category, count: n }) =>
+    Array.from({ length: n }, () => category),
+  );
+}
+
 export const itemLegend = (items: ItemsYear, t: Translate) =>
   legendRows(items.categories).map(({ category, total }) => ({
     key: category,

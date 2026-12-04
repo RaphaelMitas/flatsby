@@ -1,5 +1,6 @@
 export const itemised = {
   card: "{year}, itemised",
+  cardBody: "Your year together, line by line. Guess first.",
   title: "{year}, itemised.",
   start: "Start",
   next: "Next",

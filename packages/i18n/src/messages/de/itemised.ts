@@ -2,6 +2,7 @@ import type { Messages } from "../../messages";
 
 export const itemised = {
   card: "Jahresbon {year}",
+  cardBody: "Euer Jahr zusammen, Posten für Posten. Erst raten.",
   title: "Jahresbon {year}.",
   start: "Los",
   next: "Weiter",

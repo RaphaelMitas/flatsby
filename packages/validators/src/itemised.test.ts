@@ -4,6 +4,7 @@ import { translatorFor } from "@flatsby/i18n/translator";
 
 import type { Itemised, ItemsYear } from "./itemised";
 import {
+  cardDots,
   guessLine,
   heatOf,
   itemisedPeriod,
@@ -181,6 +182,23 @@ describe("guesses", () => {
         "items",
       ),
     ).toBeNull();
+  });
+});
+
+describe("cardDots", () => {
+  it("splits forty dots by each category's share of the year", () => {
+    const dots = cardDots({
+      total: 100,
+      categories: [
+        { category: "dairy", total: 50 },
+        { category: "produce", total: 33 },
+        { category: "household", total: 17 },
+      ],
+    });
+    expect(dots).toHaveLength(40);
+    expect(dots.filter((dot) => dot === "dairy")).toHaveLength(20);
+    expect(dots.filter((dot) => dot === "produce")).toHaveLength(13);
+    expect(dots.filter((dot) => dot === "household")).toHaveLength(7);
   });
 });
 

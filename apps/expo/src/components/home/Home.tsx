@@ -29,6 +29,7 @@ import {
 } from "~/components/calendar/calendarRangeOptions";
 import { GroupsDashboard } from "~/components/groupDashboard/GroupsDashboard";
 import { GroupGate } from "~/components/GroupGate";
+import { ItemisedCard } from "~/components/itemised/ItemisedCard";
 import { itemisedOptions } from "~/components/itemised/itemisedQuery";
 import { GroupSwitcher } from "~/components/switcher/GroupSwitcher";
 import { SwitcherButton } from "~/components/switcher/Switcher";
@@ -270,10 +271,8 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
           <InviteFlatmatesCard groupId={group.id} />
           <AnalyticsPrompt />
           {itemised && itemisedOnHome(itemised, today) && (
-            <LinkRow
-              testID="home-card-itemised"
-              icon="receipt"
-              label={t("itemised.card", { year: itemised.year })}
+            <ItemisedCard
+              itemised={itemised}
               onPress={() => {
                 count("itemised");
                 router.push("/(tabs)/home/itemised");

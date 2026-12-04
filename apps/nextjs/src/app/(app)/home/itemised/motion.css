@@ -50,8 +50,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .itemised-story,
-  .itemised-story * {
+  .itemised-motion,
+  .itemised-motion * {
     animation: none !important;
     transition: none !important;
   }

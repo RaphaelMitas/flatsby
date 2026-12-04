@@ -95,7 +95,7 @@ export function ItemisedStory({ groupId }: { groupId: number }) {
 
   return (
     <div
-      className="itemised-story dark fixed inset-0 z-60 flex justify-center bg-black text-zinc-50 sm:py-8"
+      className="itemised-motion dark fixed inset-0 z-60 flex justify-center bg-black text-zinc-50 sm:py-8"
       style={storyTheme}
     >
       <div className="relative h-full w-full max-w-full overflow-hidden bg-zinc-950 select-none sm:aspect-9/16 sm:w-auto sm:rounded-4xl">
