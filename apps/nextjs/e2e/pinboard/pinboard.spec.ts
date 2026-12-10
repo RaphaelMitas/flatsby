@@ -20,6 +20,7 @@ test.describe("Pinboard", () => {
     const key = 'hafer;flocken:"42"';
 
     await authPage.goto("/home");
+    await expect(authPage.getByTestId("invite-flatmates-card")).toBeVisible();
     await authPage.getByTestId("home-card-pinboard").click();
     await expect(empty).toBeVisible();
 

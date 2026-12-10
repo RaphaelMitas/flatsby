@@ -1,20 +1,19 @@
-import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
 import type { CreateShoppingListItemFormValues } from "@flatsby/validators/shopping-list";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useTranslations } from "use-intl";
 
 import { useShoppingListSuggestions } from "@flatsby/api/hooks/useShoppingListSuggestions";
+import { AI_AUTO_SELECT } from "@flatsby/validators/categories";
 import { createShoppingListItemFormSchema } from "@flatsby/validators/shopping-list";
 
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { Badge } from "~/lib/ui/badge";
 import { Button } from "~/lib/ui/button";
 import { Input } from "~/lib/ui/input";
 import { trpc } from "~/utils/api";
-import { CategoryPicker, getCategoryData } from "./ShoppingListCategory";
+import { CategoryPicker } from "./ShoppingListCategory";
 
 interface ShoppingListItemAddFormProps {
   onSubmit: (values: CreateShoppingListItemFormValues) => void;
@@ -27,8 +26,8 @@ export const ShoppingListItemAddForm = ({
 }: ShoppingListItemAddFormProps) => {
   const t = useTranslations("shoppingList.item");
   const [name, setName] = useState("");
-  const [categoryId, setCategoryId] =
-    useState<CategoryIdWithAiAutoSelect>("ai-auto-select");
+  const [categoryId, setCategoryId] = useState<string>(AI_AUTO_SELECT);
+  const { get } = useCategories("shopping");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { suggestionItems, showSuggestions } = useShoppingListSuggestions(
@@ -48,7 +47,7 @@ export const ShoppingListItemAddForm = ({
       });
       onSubmit(values);
       setName("");
-      setCategoryId("ai-auto-select");
+      setCategoryId(AI_AUTO_SELECT);
     } catch (error) {
       console.error("Form validation error:", error);
     } finally {
@@ -58,7 +57,7 @@ export const ShoppingListItemAddForm = ({
 
   const handleSuggestionPress = (item: {
     name: string;
-    categoryId: CategoryId;
+    categoryId: string;
   }) => {
     setName(item.name);
     setCategoryId(item.categoryId);
@@ -80,7 +79,9 @@ export const ShoppingListItemAddForm = ({
               variant="outline"
               label={item.name}
               size="lg"
-              icon={getCategoryData({ categoryId: item.categoryId }).icon}
+              icon={
+                <CategoryLookIcon category={get(item.categoryId)} size={20} />
+              }
               onPress={() => handleSuggestionPress(item)}
             />
           ))}

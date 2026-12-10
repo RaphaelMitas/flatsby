@@ -21,6 +21,7 @@ import {
   shoppingLists,
 } from "@flatsby/db/schema";
 import { localDateIn } from "@flatsby/validators/calendar";
+import { foldCategoryValue } from "@flatsby/validators/group-categories";
 import {
   homeCardOpenedSchema,
   homePaceInputSchema,
@@ -40,6 +41,7 @@ import {
   statisticsWindow,
 } from "@flatsby/validators/statistics";
 
+import { knownCategoryKeys } from "../effect/categories";
 import { getGroupWithAccess } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -163,6 +165,16 @@ export const statsRouter = createTRPCRouter({
             eq(calendarItems.groupId, input.groupId),
             eq(calendarItems.kind, "task"),
           );
+          const shoppingKeys = yield* knownCategoryKeys(
+            ctx.headers,
+            input.groupId,
+            "shopping",
+          );
+          const expenseKeys = yield* knownCategoryKeys(
+            ctx.headers,
+            input.groupId,
+            "expense",
+          );
           return yield* database.query("fetch statistics", async (db) => {
             const [spending, converted, items, onList, chores, choreColors] =
               await Promise.all([
@@ -271,11 +283,27 @@ export const statsRouter = createTRPCRouter({
               from: period.from,
               to: period.to,
               spending: spendingStatistics(
-                [...spending, ...convertedShares(converted, member.id)],
+                [...spending, ...convertedShares(converted, member.id)].map(
+                  (row) => ({
+                    ...row,
+                    subcategory: foldCategoryValue(
+                      "expense",
+                      row.subcategory,
+                      expenseKeys,
+                    ),
+                  }),
+                ),
                 period,
               ),
               shopping: shoppingStatistics(
-                items,
+                items.map((row) => ({
+                  ...row,
+                  category: foldCategoryValue(
+                    "shopping",
+                    row.category,
+                    shoppingKeys,
+                  ),
+                })),
                 period,
                 onList[0] ?? { items: 0, medianDays: null },
               ),

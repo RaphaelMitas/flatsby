@@ -2,10 +2,7 @@ import { z } from "zod/v4";
 
 import { msg } from "@flatsby/i18n/message-key";
 
-import {
-  categoryIdSchema,
-  categorysIdWithAiAutoSelectSchema,
-} from "./categories";
+import { categoryKeySchema } from "./categories";
 
 export const shoppingListNameSchema = z
   .string()
@@ -89,7 +86,7 @@ export const shoppingListItemNameSchema = z
 export const shoppingListItemSchema = z.object({
   id: z.number(),
   name: shoppingListItemNameSchema,
-  categoryId: categorysIdWithAiAutoSelectSchema,
+  categoryId: categoryKeySchema,
   createdAt: z.date(),
   completed: z.boolean(),
   createdByGroupMemberId: z.number().nullable(),
@@ -145,5 +142,5 @@ export const suggestItemsSchema = z.object({
 export const suggestItemsOutputSchema = z.object({
   name: shoppingListItemNameSchema,
   frequency: z.number(),
-  categoryId: categoryIdSchema,
+  categoryId: categoryKeySchema,
 });

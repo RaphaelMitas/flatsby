@@ -1,6 +1,5 @@
 import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { useExpenseFilters } from "@flatsby/api/hooks/useExpenseFilters";
-import type { ExpenseCategoryGroup } from "@flatsby/validators/expenses/categories";
 import type {
   FilterMember,
   MemberRole,
@@ -13,10 +12,6 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
 import { localDate } from "@flatsby/validators/calendar";
-import {
-  expenseCategoryGroups,
-  groupIconSubcategory,
-} from "@flatsby/validators/expenses/categories";
 import { memberPerson } from "@flatsby/validators/expenses/formatting";
 import {
   datePresets,
@@ -28,6 +23,9 @@ import {
 } from "@flatsby/validators/expenses/list-filter";
 
 import type { DayRangeDraft } from "./DayRangeGrid";
+import type { CategoryLook } from "~/components/categories/useCategories";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { Button } from "~/lib/ui/button";
 import { Chip } from "~/lib/ui/chip";
 import Icon from "~/lib/ui/custom/icons/Icon";
@@ -38,7 +36,6 @@ import { cn } from "~/lib/utils";
 import { trpc } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
 import { DayRangeGrid, draftRange, nextDraft } from "./DayRangeGrid";
-import { getExpenseCategoryData } from "./ExpenseCategoryConfig";
 import { MemberAvatar } from "./MemberAvatar";
 
 const SNAP_POINTS = ["60%", "90%"];
@@ -69,6 +66,7 @@ export function ExpenseFilterBar({
   const [draft, setDraft] = useState<DayRangeDraft>();
   const today = localDate();
   const { choice } = filters;
+  const { categories, look, get } = useCategories("expense");
 
   const { data: formerData } = useQuery(
     trpc.expense.getFormerMembers.queryOptions({ groupId }),
@@ -80,6 +78,7 @@ export function ExpenseFilterBar({
     today,
     locale,
     t,
+    (group) => get(group).label,
   );
 
   const focus = (next: boolean) => {
@@ -304,13 +303,15 @@ export function ExpenseFilterBar({
                 >
                   {t("expenses.filter.all")}
                 </Option>
-                {expenseCategoryGroups.map((group) => (
+                {categories.map((category) => (
                   <CategoryOption
-                    key={group}
-                    group={group}
-                    selected={choice.category === group}
+                    key={category.key}
+                    category={look(category)}
+                    selected={choice.category === category.key}
                     onPress={() =>
-                      chooseAndClose(() => filters.choose({ category: group }))
+                      chooseAndClose(() =>
+                        filters.choose({ category: category.key }),
+                      )
                     }
                   />
                 ))}
@@ -465,21 +466,17 @@ function Option({
 }
 
 function CategoryOption({
-  group,
+  category,
   selected,
   onPress,
 }: {
-  group: ExpenseCategoryGroup;
+  category: CategoryLook;
   selected: boolean;
   onPress: () => void;
 }) {
-  const t = useTranslations();
-  const category = getExpenseCategoryData({
-    subcategoryId: groupIconSubcategory(group),
-  });
   return (
     <Option
-      testID={`expense-filter-category-${group}`}
+      testID={`expense-filter-category-${category.key}`}
       selected={selected}
       icon={
         <View
@@ -488,12 +485,12 @@ function CategoryOption({
             category.bgColor,
           )}
         >
-          {category.icon}
+          <CategoryLookIcon category={category} size={14} />
         </View>
       }
       onPress={onPress}
     >
-      {t(`expenseCategories.groups.${group}`)}
+      {category.label}
     </Option>
   );
 }

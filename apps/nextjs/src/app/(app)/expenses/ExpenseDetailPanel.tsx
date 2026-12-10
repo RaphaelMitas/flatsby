@@ -6,7 +6,7 @@ import {
   useQueryClient,
   useSuspenseQuery,
 } from "@tanstack/react-query";
-import { Receipt } from "lucide-react";
+import { ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
@@ -141,7 +141,7 @@ export function ExpenseDetailPanel({
 
   return (
     <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center">
-      <Receipt className="text-muted-foreground h-16 w-16" />
+      <ReceiptText className="text-muted-foreground h-16 w-16" />
       <div>
         <p className="text-lg font-semibold">{t("expenses.selectExpense")}</p>
         <p className="text-muted-foreground text-sm">

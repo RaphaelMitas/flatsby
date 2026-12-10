@@ -12,6 +12,10 @@
       "types": "./dist/calendarCache.d.ts",
       "default": "./src/calendarCache.ts"
     },
+    "./categoryCache": {
+      "types": "./dist/categoryCache.d.ts",
+      "default": "./src/categoryCache.ts"
+    },
     "./expenseListCache": {
       "types": "./dist/expenseListCache.d.ts",
       "default": "./src/expenseListCache.ts"
@@ -23,6 +27,10 @@
     "./hooks/useExpenseFilters": {
       "types": "./dist/hooks/useExpenseFilters.d.ts",
       "default": "./src/hooks/useExpenseFilters.ts"
+    },
+    "./hooks/useResolvedCategories": {
+      "types": "./dist/hooks/useResolvedCategories.d.ts",
+      "default": "./src/hooks/useResolvedCategories.ts"
     },
     "./hooks/useShoppingListSuggestions": {
       "types": "./dist/hooks/useShoppingListSuggestions.d.ts",

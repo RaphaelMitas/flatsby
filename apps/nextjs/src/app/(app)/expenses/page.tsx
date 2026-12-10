@@ -7,6 +7,7 @@ import {
   getCurrentGroupId,
   HydrateClient,
   prefetch,
+  prefetchCategories,
   trpc,
 } from "~/trpc/server";
 import { ExpensesSplitView } from "./ExpensesSplitView";
@@ -28,6 +29,7 @@ export default async function ExpensesPage(props: {
   );
   prefetch(trpc.group.getGroup.queryOptions({ id: groupId }));
   prefetch(trpc.expense.getDebtSummary.queryOptions({ groupId }));
+  await prefetchCategories(groupId);
 
   if (searchParams.selected) {
     const expenseId = parseInt(searchParams.selected, 10);

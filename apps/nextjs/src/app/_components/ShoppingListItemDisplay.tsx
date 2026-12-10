@@ -1,28 +1,21 @@
-"use client";
-
-import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
-import { useTranslations } from "next-intl";
+import type { CategoryPresentation } from "@flatsby/ui/categories/category-presentation";
 
 import { cn } from "@flatsby/ui";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Checkbox } from "@flatsby/ui/checkbox";
 
 interface ShoppingListItemDisplayProps {
   name: string;
   completed: boolean;
-  categoryId: CategoryIdWithAiAutoSelect | null;
+  category?: CategoryPresentation;
   showCheckbox?: boolean;
 }
 
 export const ShoppingListItemDisplay = ({
   name,
   completed,
-  categoryId,
+  category,
   showCheckbox = true,
 }: ShoppingListItemDisplayProps) => {
-  const t = useTranslations();
-  const categoryData = categoryId ? getCategoryData(categoryId) : undefined;
-
   return (
     <div className="bg-muted flex w-full items-center rounded-lg pr-4">
       {showCheckbox && (
@@ -48,15 +41,15 @@ export const ShoppingListItemDisplay = ({
         >
           {name}
         </div>
-        {categoryData && (
+        {category && (
           <div
             className={cn(
               "line-clamp-2 flex items-center gap-2 text-xs",
-              categoryData.colorClasses.base,
+              category.classes.text,
             )}
           >
-            <categoryData.icon size={20} />
-            <span>{t(categoryData.name)}</span>
+            <category.Icon size={20} />
+            <span>{category.label}</span>
           </div>
         )}
       </div>

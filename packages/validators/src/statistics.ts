@@ -1,7 +1,6 @@
 import { z } from "zod/v4";
 
 import type { CalendarColor } from "./calendar";
-import type { CategoryId } from "./categories";
 import type { ConvertibleExpense } from "./expenses/conversion";
 import type { Pace, PacePoint } from "./home";
 import {
@@ -14,11 +13,8 @@ import {
   monthOf,
   shiftMonth,
 } from "./calendar";
-import { categoryIdSchema, isCategoryId, topCategories } from "./categories";
-import {
-  expenseCategoryGroups,
-  getSubcategoryGroup,
-} from "./expenses/categories";
+import { topCategories } from "./categories";
+import { getSubcategoryGroup } from "./expenses/categories";
 import { inLedgerCurrency } from "./expenses/conversion";
 import { directionOf, monthPace, paceSchema, sum } from "./home";
 
@@ -54,7 +50,7 @@ export const statisticsSchema = z.object({
     pace: paceSchema.extend({ household: z.array(z.number()) }).nullable(),
     categories: z.array(
       z.object({
-        category: z.enum(expenseCategoryGroups),
+        category: z.string(),
         ...spendingTotalsSchema,
       }),
     ),
@@ -67,12 +63,10 @@ export const statisticsSchema = z.object({
       z.object({
         month: monthSchema,
         ...totalSchema,
-        categories: z.partialRecord(categoryIdSchema, z.number()),
+        categories: z.record(z.string(), z.number()),
       }),
     ),
-    categories: z.array(
-      z.object({ category: categoryIdSchema, ...totalSchema }),
-    ),
+    categories: z.array(z.object({ category: z.string(), ...totalSchema })),
     daysOnList: z.number().nullable(),
   }),
   chores: z.object({
@@ -239,6 +233,15 @@ export const convertedShares = (
       )?.amountInCents ?? 0,
   }));
 
+const byCategoryGroup = (rows: SpendingDay[]) => {
+  const groups = new Map<string, SpendingDay[]>();
+  for (const row of rows) {
+    const group = getSubcategoryGroup(row.subcategory);
+    groups.set(group, [...(groups.get(group) ?? []), row]);
+  }
+  return groups;
+};
+
 export function spendingStatistics(
   days: SpendingDay[],
   period: StatisticsPeriod,
@@ -258,15 +261,8 @@ export function spendingStatistics(
         period.to,
       ).current,
     },
-    categories: expenseCategoryGroups
-      .map((category) => ({
-        category,
-        ...spendingTotals(
-          inRange.filter(
-            ({ subcategory }) => getSubcategoryGroup(subcategory) === category,
-          ),
-        ),
-      }))
+    categories: [...byCategoryGroup(inRange)]
+      .map(([category, rows]) => ({ category, ...spendingTotals(rows) }))
       .filter(({ share }) => share > 0)
       .sort((a, b) => b.share - a.share || b.household - a.household),
     months: byMonth(shown, period.today, spendingTotals),
@@ -294,10 +290,10 @@ interface CategoryTotal {
 }
 
 const categoryCounts = (rows: CategoryTotal[]) => {
-  const counts: Partial<Record<CategoryId, number>> = {};
+  const counts: Record<string, number> = {};
   for (const { category, total } of rows) {
-    const id = category && isCategoryId(category) ? category : "other";
-    counts[id] = (counts[id] ?? 0) + total;
+    const key = category ?? "other";
+    counts[key] = (counts[key] ?? 0) + total;
   }
   return counts;
 };

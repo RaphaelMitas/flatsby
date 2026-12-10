@@ -13,7 +13,7 @@ const CLASSIFICATION_PROVIDER_OPTIONS = {
   gateway: { only: ["typesafe-ai"], zeroDataRetention: true },
 };
 
-interface ClassifyOptions<K extends string> {
+export interface ClassifyOptions<K extends string> {
   user: CreditUser;
   feature: TracingFeature;
   instructions: string;

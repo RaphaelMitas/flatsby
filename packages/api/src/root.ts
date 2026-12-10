@@ -1,5 +1,6 @@
 import { authRouter } from "./router/auth";
 import { calendarRouter } from "./router/calendarRouter";
+import { categoryRouter } from "./router/categoryRouter";
 import { expenseRouter } from "./router/expenseRouter";
 import { groupRouter } from "./router/groupRouter";
 import { inviteRouter } from "./router/inviteRouter";
@@ -14,6 +15,7 @@ import { createTRPCRouter } from "./trpc";
 export const appRouter = createTRPCRouter({
   auth: authRouter,
   calendar: calendarRouter,
+  category: categoryRouter,
   group: groupRouter,
   invite: inviteRouter,
   itemised: itemisedRouter,

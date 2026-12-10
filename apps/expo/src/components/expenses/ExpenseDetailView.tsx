@@ -18,6 +18,8 @@ import {
   memberPerson,
 } from "@flatsby/validators/expenses/formatting";
 
+import { CategoryBadge } from "~/components/categories/CategoryBadge";
+import { useCategories } from "~/components/categories/useCategories";
 import { AppScrollView } from "~/lib/components/keyboard-aware-scroll-view";
 import { Badge } from "~/lib/ui/badge";
 import { Button } from "~/lib/ui/button";
@@ -28,14 +30,12 @@ import {
   CardHeader,
   CardTitle,
 } from "~/lib/ui/card";
-import { CategoryBadge } from "~/lib/ui/category-badge";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { ErrorMessage } from "~/lib/ui/error-message";
 import { Separator } from "~/lib/ui/separator";
 import { trpc } from "~/utils/api";
 import { useCloseScreen } from "~/utils/useCloseScreen";
 import DeleteConfirmationModal from "../DeleteConfirmationModal";
-import { getExpenseCategoryData } from "./ExpenseCategoryConfig";
 import { MemberAvatar } from "./MemberAvatar";
 import { RateInfoButton } from "./RateInfoButton";
 import { useInvalidateExpenses } from "./useInvalidateExpenses";
@@ -53,6 +53,7 @@ export function ExpenseDetailView({
   const close = useCloseScreen();
   const t = useTranslations();
   const locale = useLocale();
+  const { getExpense } = useCategories("expense");
   const trpcClient = trpc;
   const queryClient = useQueryClient();
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -239,9 +240,8 @@ export function ExpenseDetailView({
                 {t("common.category")}
               </Text>
               <CategoryBadge
-                category={getExpenseCategoryData({
-                  subcategoryId: expense.subcategory,
-                })}
+                category={getExpense(expense.subcategory)}
+                iconSize={14}
                 className="self-start"
               />
             </View>

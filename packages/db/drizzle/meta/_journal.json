@@ -127,6 +127,13 @@
       "when": 1796324248039,
       "tag": "0017_itemised",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796884666327,
+      "tag": "0018_group_categories",
+      "breakpoints": true
     }
   ]
 }

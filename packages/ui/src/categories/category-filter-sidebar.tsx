@@ -1,31 +1,29 @@
 "use client";
 
-import type { CategoryId } from "@flatsby/validators/categories";
 import { useTranslations } from "use-intl";
 
+import type { CategoryPresentation } from "./category-presentation";
 import { cn } from "..";
 import { Badge } from "../badge";
 import { Button } from "../button";
 import { ScrollArea } from "../scroll-area";
-import { categoryMapping, getCategoryColorClasses } from "./categories";
 
 interface CategoryFilterSidebarProps {
+  categories: CategoryPresentation[];
   counts: Record<string, number>;
   total: number | undefined;
-  selectedCategory: CategoryId | null;
-  onSelectCategory: (categoryId: CategoryId | null) => void;
+  selectedCategory: string | null;
+  onSelectCategory: (categoryKey: string | null) => void;
 }
 
 export function CategoryFilterSidebar({
+  categories,
   counts,
   total,
   selectedCategory,
   onSelectCategory,
 }: CategoryFilterSidebarProps) {
   const t = useTranslations();
-  const availableCategories = categoryMapping.filter(
-    (category) => category.id !== "ai-auto-select",
-  );
 
   if (total === 0) {
     return null;
@@ -52,31 +50,29 @@ export function CategoryFilterSidebar({
             )}
           </Button>
 
-          {availableCategories.map((category) => {
-            const Icon = category.icon;
-            const count = counts[category.id] ?? 0;
-            const isSelected = selectedCategory === category.id;
-            const colorClasses = getCategoryColorClasses(category.id);
+          {categories.map((category) => {
+            const count = counts[category.key] ?? 0;
+            const isSelected = selectedCategory === category.key;
 
             return (
               <Button
-                key={category.id}
+                key={category.key}
                 variant={isSelected ? "default" : "ghost"}
                 size="sm"
-                onClick={() => onSelectCategory(category.id as CategoryId)}
+                onClick={() => onSelectCategory(category.key)}
                 className="w-full justify-between"
-                data-testid={`category-filter-${category.id}`}
+                data-testid={`category-filter-${category.key}`}
               >
                 <span className="flex items-center gap-2">
-                  <Icon
+                  <category.Icon
                     className={cn(
                       "h-4 w-4",
                       isSelected
                         ? "text-primary-foreground"
-                        : colorClasses.base,
+                        : category.classes.text,
                     )}
                   />
-                  {t(category.name)}
+                  {category.label}
                 </span>
                 {count > 0 && (
                   <Badge variant={isSelected ? "secondary" : "outline"}>
