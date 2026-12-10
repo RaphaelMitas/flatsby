@@ -31,10 +31,7 @@ import { neverAnswered } from "./trpcFailure";
 type CreateInput = z.infer<typeof createShoppingListItemSchema>;
 type UpdateInput = z.infer<typeof updateShoppingListItemSchema>;
 type DeleteInput = z.infer<typeof deleteShoppingListItemSchema>;
-type ClaimInput = z.infer<typeof claimShoppingListItemSchema> & {
-  groupId: number;
-  shoppingListId: number;
-};
+type ClaimInput = z.infer<typeof claimShoppingListItemSchema>;
 
 interface ShoppingListQueueOptions {
   queryClient: QueryClient;

@@ -50,11 +50,7 @@ export function ShoppingItemDetailsDialog({
 }: ShoppingItemDetailsDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent
-        aria-describedby={undefined}
-        data-testid={`shopping-list-item-details-${props.item.id}`}
-        className="max-w-md gap-0"
-      >
+      <DialogContent aria-describedby={undefined} className="max-w-md gap-0">
         <ItemDetails {...props} close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -192,7 +188,6 @@ function ItemDetails({
                 variant="outline"
                 size="lg"
                 className="mt-5 w-full"
-                data-testid={`shopping-list-item-details-unclaim-${item.id}`}
                 onClick={() => assign(null)}
               >
                 <Undo2 />

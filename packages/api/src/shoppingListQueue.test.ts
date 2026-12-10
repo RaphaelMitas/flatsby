@@ -173,8 +173,6 @@ describe("shoppingListQueue", () => {
     void new MutationObserver(queryClient, queue.claim).mutate({
       id: added.id,
       groupMemberId: 5,
-      groupId: 1,
-      shoppingListId: 7,
     });
     await vi.waitFor(() =>
       expect(cachedItems(queryClient)?.[0]?.claimedByGroupMemberId).toBe(5),

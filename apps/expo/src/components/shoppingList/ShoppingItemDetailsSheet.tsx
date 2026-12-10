@@ -33,8 +33,6 @@ import { editItemHref } from "./ShoppingListUtils";
 interface ShoppingItemDetailsSheetProps {
   sheetRef: RefObject<BottomSheetModal | null>;
   item: ShoppingListItem | undefined;
-  groupId: number;
-  shoppingListId: number;
   groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   onDelete: (item: ShoppingListItem) => void;
@@ -43,8 +41,6 @@ interface ShoppingItemDetailsSheetProps {
 export function ShoppingItemDetailsSheet({
   sheetRef,
   item,
-  groupId,
-  shoppingListId,
   groupMembers,
   currentMemberId,
   onDelete,
@@ -65,13 +61,7 @@ export function ShoppingItemDetailsSheet({
   };
 
   const assign = (groupMemberId: number | null) => {
-    if (item)
-      claimMutation.mutate({
-        id: item.id,
-        groupMemberId,
-        groupId,
-        shoppingListId,
-      });
+    if (item) claimMutation.mutate({ id: item.id, groupMemberId });
     sheetRef.current?.dismiss();
   };
 
@@ -135,7 +125,7 @@ function ItemDetails({
   const claimable = canClaim(item, currentMemberId);
 
   return (
-    <View testID="shopping-list-item-details">
+    <View>
       <View className="flex-row items-center gap-3">
         <Icon
           name={categoryData.iconName}
@@ -188,7 +178,6 @@ function ItemDetails({
       {claimable &&
         (claimer?.mine ? (
           <Button
-            testID="shopping-list-item-details-unclaim"
             title={t("shoppingList.item.unclaim")}
             variant="outline"
             icon="undo-2"
@@ -246,14 +235,13 @@ function ClaimerPicker({
   const people = meFirst(groupMembers, currentMemberId);
 
   return (
-    <View testID="shopping-list-item-claimer-picker">
+    <View>
       <Text className="text-foreground mb-2 text-lg font-semibold">
         {t("shoppingList.item.whoIsGettingItTitle", { name: item.name })}
       </Text>
       {people.map((member) => (
         <PickerRow
           key={member.id}
-          testID={`shopping-list-item-claimer-${member.user.name}`}
           selected={item.claimedByGroupMemberId === member.id}
           onPress={() => onPick(member.id)}
         >
@@ -292,7 +280,7 @@ function PickerRow({
   last,
   children,
 }: {
-  testID: string;
+  testID?: string;
   selected: boolean;
   onPress: () => void;
   last?: boolean;

@@ -311,8 +311,6 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
                   item.id === shoppingListMutations.realId(detailsItemId),
               )
         }
-        groupId={groupId}
-        shoppingListId={shoppingListId}
         groupMembers={groupMembers}
         currentMemberId={currentMemberId}
         onDelete={setDeleting}
