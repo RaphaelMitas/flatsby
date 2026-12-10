@@ -72,6 +72,10 @@ test.describe("Category Settings", () => {
 
     await openCategorySettings(authPage, "shopping");
     await authPage.getByTestId(`category-row-${key}`).click();
+    await authPage.getByTestId("category-save").click();
+    await expect(authPage.getByTestId("category-save")).toBeHidden();
+
+    await authPage.getByTestId(`category-row-${key}`).click();
     await authPage.getByTestId("category-hidden-switch").click();
     await saveCategory(authPage);
     await expect(

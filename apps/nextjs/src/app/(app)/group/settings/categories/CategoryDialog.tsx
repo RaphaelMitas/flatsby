@@ -37,6 +37,7 @@ import {
   MAX_CATEGORY_NAME_LENGTH,
   resetCategoryInput,
   saveCategorySchema,
+  shownCategoryLook,
 } from "@flatsby/validators/group-categories";
 
 export function CategoryDialog({
@@ -53,16 +54,13 @@ export function CategoryDialog({
   const t = useTranslations();
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
   const { isDirty } = form.formState;
-  const [name, icon, color] = useWatch({
-    control: form.control,
-    name: ["name", "icon", "color"],
-  });
+  const shown = shownCategoryLook(
+    useWatch({ control: form.control }),
+    category,
+  );
   const defaultLabel = category?.defaultName ? t(category.defaultName) : null;
-  const shownName = name === undefined ? category?.name : name;
-  const shownIcon = icon ?? category?.icon;
-  const shownColor = color ?? category?.color;
-  const PreviewIcon = shownIcon && categoryIconComponents[shownIcon];
-  const preview = shownColor && categoryClasses(shownColor);
+  const PreviewIcon = shown.icon && categoryIconComponents[shown.icon];
+  const preview = shown.color && categoryClasses(shown.color);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -95,10 +93,10 @@ export function CategoryDialog({
               <span
                 className={cn(
                   "line-clamp-1 font-semibold",
-                  !shownName && !defaultLabel && "text-muted-foreground",
+                  !shown.name && !defaultLabel && "text-muted-foreground",
                 )}
               >
-                {shownName ||
+                {shown.name ||
                   defaultLabel ||
                   t("categorySettings.form.namePlaceholder")}
               </span>
@@ -115,7 +113,7 @@ export function CategoryDialog({
                       ref={field.ref}
                       name={field.name}
                       onBlur={field.onBlur}
-                      value={shownName ?? ""}
+                      value={shown.name ?? ""}
                       onChange={(event) =>
                         field.onChange(event.target.value || null)
                       }
@@ -143,7 +141,7 @@ export function CategoryDialog({
                       <div className="flex flex-wrap gap-1.5">
                         {categoryIcons.map((name) => {
                           const Glyph = categoryIconComponents[name];
-                          const selected = shownIcon === name;
+                          const selected = shown.icon === name;
                           return (
                             <button
                               key={name}
@@ -179,7 +177,7 @@ export function CategoryDialog({
                   <FormLabel>{t("categorySettings.form.color")}</FormLabel>
                   <div className="flex flex-wrap gap-2">
                     {pickableCategoryColors.map((key) => {
-                      const selected = shownColor === key;
+                      const selected = shown.color === key;
                       return (
                         <button
                           key={key}
@@ -221,7 +219,7 @@ export function CategoryDialog({
                     <FormControl>
                       <Switch
                         data-testid="category-hidden-switch"
-                        checked={field.value ?? category?.hidden ?? false}
+                        checked={shown.hidden}
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>

@@ -86,6 +86,19 @@ tags:
     direction: DOWN
 - assertVisible: "Your categories"
 
+# Opening it and saving without a change goes straight back
+- tapOn: "Maestro Pets"
+- scrollUntilVisible:
+    element:
+      id: "category-save"
+    direction: DOWN
+- tapOn:
+    id: "category-save"
+- extendedWaitUntil:
+    visible:
+      id: "category-kind-shopping"
+    timeout: 15000
+
 # File an item under it
 - runFlow:
     file: ../../subflows/tap-tab.yaml

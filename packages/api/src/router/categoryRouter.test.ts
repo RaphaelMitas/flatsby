@@ -179,6 +179,17 @@ describe("category", () => {
     });
   });
 
+  it("refuses a first save of a custom category that lacks name, icon or colour", async () => {
+    asMember();
+    otherCustomRows(0, 0);
+    const { groupId, kind, key } = drogerie;
+
+    await expect(
+      caller.save({ groupId, kind, key, color: "red" }),
+    ).resolves.toMatchObject({ success: false });
+    expect(fakeDb.insert).not.toHaveBeenCalled();
+  });
+
   it("refuses a hidden custom category once the set holds 200 rows", async () => {
     asMember();
     otherCustomRows(200, 0);

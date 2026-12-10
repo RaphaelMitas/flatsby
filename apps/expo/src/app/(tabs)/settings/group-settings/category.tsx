@@ -26,6 +26,7 @@ import {
   newCategoryInput,
   resetCategoryInput,
   saveCategorySchema,
+  shownCategoryLook,
 } from "@flatsby/validators/group-categories";
 
 import { useCategories } from "~/components/categories/useCategories";
@@ -69,10 +70,10 @@ function CategoryForm({
 
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
   const { isDirty } = form.formState;
-  const icon = useWatch({ control: form.control, name: "icon" });
-  const color = useWatch({ control: form.control, name: "color" });
-  const shownIcon = icon ?? category?.icon;
-  const shownColor = color ?? category?.color;
+  const shown = shownCategoryLook(
+    useWatch({ control: form.control }),
+    category,
+  );
 
   const leave = (input?: SaveCategoryInput) => {
     if (input) save.mutate(input);
@@ -97,10 +98,7 @@ function CategoryForm({
             <>
               <Input
                 testID="category-name-input"
-                value={
-                  (field.value === undefined ? category?.name : field.value) ??
-                  ""
-                }
+                value={shown.name ?? ""}
                 onChangeText={(text) =>
                   field.onChange(text === "" ? null : text)
                 }
@@ -130,8 +128,8 @@ function CategoryForm({
               render={({ field }) => (
                 <>
                   <IconGrid
-                    selected={shownIcon}
-                    color={shownColor}
+                    selected={shown.icon}
+                    color={shown.color}
                     onPick={field.onChange}
                   />
                   <FormMessage />
@@ -154,14 +152,14 @@ function CategoryForm({
                     testID={`category-color-${key}`}
                     accessibilityRole="button"
                     accessibilityLabel={t(`categorySettings.colors.${key}`)}
-                    accessibilityState={{ selected: shownColor === key }}
+                    accessibilityState={{ selected: shown.color === key }}
                     onPress={() => field.onChange(key)}
                     className={cn(
                       "h-10 w-10 items-center justify-center rounded-full",
                       categoryFillColorMap[key],
                     )}
                   >
-                    {shownColor === key && (
+                    {shown.color === key && (
                       <Icon
                         name="check"
                         size={18}
@@ -190,7 +188,7 @@ function CategoryForm({
                 </View>
                 <Switch
                   testID="category-hidden-switch"
-                  checked={field.value ?? category?.hidden ?? false}
+                  checked={shown.hidden}
                   onCheckedChange={field.onChange}
                 />
               </View>

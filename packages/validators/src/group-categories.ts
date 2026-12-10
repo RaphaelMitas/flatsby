@@ -116,9 +116,6 @@ export const saveCategorySchema = z
   })
   .superRefine((input, ctx) => {
     const custom = isCustomCategoryKey(input.key);
-    if (Object.keys(savedCategoryLook(input)).length === 0) {
-      ctx.addIssue({ code: "custom", path: ["key"] });
-    }
     if (!custom && !builtinCategory(input.kind, input.key)) {
       ctx.addIssue({ code: "custom", path: ["key"] });
     }
@@ -286,6 +283,16 @@ export const editCategoryInput = (
   groupId: number,
   { kind, key }: ResolvedCategory,
 ): SaveCategoryInput => ({ groupId, kind, key });
+
+export const shownCategoryLook = (
+  { name, icon, color, hidden }: Partial<SaveCategoryInput>,
+  category: ResolvedCategory | undefined,
+) => ({
+  name: name === undefined ? category?.name : name,
+  icon: icon === undefined ? category?.icon : icon,
+  color: color === undefined ? category?.color : color,
+  hidden: hidden ?? category?.hidden ?? false,
+});
 
 export const resetCategoryInput = (
   groupId: number,

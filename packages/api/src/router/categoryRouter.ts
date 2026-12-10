@@ -36,7 +36,11 @@ export const categoryRouter = createTRPCRouter({
     ),
 
   save: protectedProcedure
-    .input(saveCategorySchema)
+    .input(
+      saveCategorySchema.refine(
+        (input) => Object.keys(savedCategoryLook(input)).length > 0,
+      ),
+    )
     .output(getApiResultZod(categoryRowSchema))
     .mutation(({ ctx, input }) =>
       runResult(
@@ -65,6 +69,10 @@ export const categoryRouter = createTRPCRouter({
                   );
                 const others = custom.filter((row) => row.key !== key);
                 const stored = custom.find((row) => row.key === key);
+                if (!stored && !(look.name && look.icon && look.color))
+                  return Errors.validation(
+                    "categorySettings.validation.nameRequired",
+                  );
                 const hidden = look.hidden ?? stored?.hidden ?? false;
                 const isFull =
                   others.length >= MAX_CUSTOM_CATEGORY_ROWS ||
