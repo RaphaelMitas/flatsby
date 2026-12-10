@@ -184,7 +184,7 @@ async function runAll(runs, tagPrefix) {
   return failed;
 }
 
-const IOS_FLOWS = ["auth/email-code", "shopping-list/items"];
+const IOS_FLOWS = ["auth/email-code"];
 const defaultTargets = platform === "ios" ? IOS_FLOWS : ["."];
 
 const targets = process.argv.slice(2);

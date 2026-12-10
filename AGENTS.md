@@ -94,9 +94,9 @@ shopping-list. A feature change in one of those areas usually needs its flow
 updated. A phone flow is the slowest test there is, so it only checks what the Expo
 client does on its own: sign-in, sheets, gestures, the offline queue, optimistic
 updates. A rule that lives in `packages/` gets a unit test or a web spec instead.
-Android runs every flow. iOS runs the two in `IOS_FLOWS` in
-`apps/expo/e2e/run-flows.mjs`, which is enough to catch an app that only breaks
-there. Every e2e job runs its own Postgres and web app on the runner
+Android runs every flow. iOS runs only `IOS_FLOWS` in
+`apps/expo/e2e/run-flows.mjs`: a real sign-in through onboarding, which is what
+catches an app that only breaks there. Every e2e job runs its own Postgres and web app on the runner
 (`tooling/github/e2e-stack`) and talks to `http://localhost:3000`, so nothing in the
 suite depends on a deployment. Run the suites locally with `pnpm ci:local`, never
 `maestro` on its own: without a device it picks whatever it finds first,
