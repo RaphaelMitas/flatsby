@@ -4,7 +4,7 @@ import { classify } from "../utils/classify";
 import { shoppingList } from "./shoppingListRouter";
 import { testContext, testUser } from "./testContext";
 
-const { fakeDb, set, activeMembers } = vi.hoisted(() => {
+const { fakeDb, set, activeMembers, captureUserEvent } = vi.hoisted(() => {
   const activeMembers = vi.fn(async () => [{ id: 1, isActive: true }]);
   const set = vi.fn((_values: Record<string, unknown>) => ({
     where: () =>
@@ -15,6 +15,7 @@ const { fakeDb, set, activeMembers } = vi.hoisted(() => {
   return {
     set,
     activeMembers,
+    captureUserEvent: vi.fn(),
     fakeDb: {
       select: () => ({ from: () => ({ where: activeMembers }) }),
       query: {
@@ -29,6 +30,7 @@ const { fakeDb, set, activeMembers } = vi.hoisted(() => {
 
 vi.mock("@flatsby/db/client", () => ({ db: fakeDb }));
 vi.mock("../utils/classify", () => ({ classify: vi.fn(async () => "other") }));
+vi.mock("../lib/posthog", () => ({ captureUserEvent }));
 
 const claim = (groupMemberId: number | null) =>
   shoppingList
@@ -84,6 +86,27 @@ describe("shoppingList item claims", () => {
 
     await expect(claim(null)).resolves.toMatchObject({ success: true });
     expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: null });
+  });
+
+  it("reports whether a claim was yours, someone else's, or a release", async () => {
+    const claimActions = () =>
+      captureUserEvent.mock.calls
+        .map(([event]) => event)
+        .filter((event) => event.event === "shopping_item_claim_changed")
+        .map((event) => [
+          event.additionalProperties.action,
+          event.additionalProperties.groupId,
+        ]);
+    await claim(1);
+    activeMembers.mockResolvedValueOnce([{ id: 5, isActive: true }]);
+    await claim(5);
+    await claim(null);
+
+    expect(claimActions()).toEqual([
+      ["claim", 3],
+      ["assign", 3],
+      ["release", 3],
+    ]);
   });
 
   it("refuses to assign someone who is not an active member of the item's group", async () => {

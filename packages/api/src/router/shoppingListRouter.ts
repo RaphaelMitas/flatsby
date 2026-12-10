@@ -527,23 +527,38 @@ export const shoppingList = createTRPCRouter({
       runResult(
         ctx,
         Effect.gen(function* () {
-          const { item } = yield* getShoppingListItemWithAccess(input.id);
+          const { item, member } = yield* getShoppingListItemWithAccess(
+            input.id,
+          );
           if (input.groupMemberId !== null)
             yield* requireActiveMembers(item.shoppingList.group.id, [
               input.groupMemberId,
             ]);
           const database = yield* Database;
-          yield* database.query("claim shopping list item", (db) =>
-            db
-              .update(shoppingListItems)
-              .set({ claimedByGroupMemberId: input.groupMemberId })
-              .where(
-                and(
-                  eq(shoppingListItems.id, input.id),
-                  eq(shoppingListItems.completed, false),
-                ),
-              ),
+          const updated = yield* database.query(
+            "claim shopping list item",
+            (db) =>
+              db
+                .update(shoppingListItems)
+                .set({ claimedByGroupMemberId: input.groupMemberId })
+                .where(
+                  and(
+                    eq(shoppingListItems.id, input.id),
+                    eq(shoppingListItems.completed, false),
+                  ),
+                )
+                .returning({ id: shoppingListItems.id }),
           );
+          if (updated.length > 0)
+            captureUserEvent({
+              user: ctx.session.user,
+              event: "shopping_item_claim_changed",
+              headers: ctx.headers,
+              additionalProperties: {
+                groupId: item.shoppingList.group.id,
+                action: claimAction(input.groupMemberId, member.id),
+              },
+            });
           return input.id;
         }),
       ),
@@ -643,3 +658,8 @@ const categoryFor = (
         }),
       )
     : Effect.succeed(categoryId);
+
+const claimAction = (groupMemberId: number | null, currentMemberId: number) => {
+  if (groupMemberId === null) return "release";
+  return groupMemberId === currentMemberId ? "claim" : "assign";
+};
