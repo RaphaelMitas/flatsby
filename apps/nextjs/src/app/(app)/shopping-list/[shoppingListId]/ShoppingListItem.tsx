@@ -248,7 +248,7 @@ const ShoppingListItem = ({
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
                         claimer.mine
-                          ? "bg-primary text-primary-foreground"
+                          ? "bg-primary text-primary-foreground md:group-hover:bg-background md:group-hover:text-foreground"
                           : "bg-background text-muted-foreground",
                       )}
                     >
