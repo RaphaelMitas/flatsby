@@ -4,7 +4,8 @@ import { classify } from "../utils/classify";
 import { shoppingList } from "./shoppingListRouter";
 import { testContext, testUser } from "./testContext";
 
-const { fakeDb, set } = vi.hoisted(() => {
+const { fakeDb, set, activeMembers } = vi.hoisted(() => {
+  const activeMembers = vi.fn(async () => [{ id: 1, isActive: true }]);
   const set = vi.fn((_values: Record<string, unknown>) => ({
     where: () =>
       Object.assign(Promise.resolve([]), {
@@ -13,7 +14,9 @@ const { fakeDb, set } = vi.hoisted(() => {
   }));
   return {
     set,
+    activeMembers,
     fakeDb: {
+      select: () => ({ from: () => ({ where: activeMembers }) }),
       query: {
         shoppingListItems: { findFirst: vi.fn() },
         shoppingLists: { findFirst: vi.fn() },
@@ -27,10 +30,10 @@ const { fakeDb, set } = vi.hoisted(() => {
 vi.mock("@flatsby/db/client", () => ({ db: fakeDb }));
 vi.mock("../utils/classify", () => ({ classify: vi.fn(async () => "other") }));
 
-const claim = (claimed: boolean) =>
+const claim = (groupMemberId: number | null) =>
   shoppingList
     .createCaller(testContext(testUser))
-    .claimShoppingListItem({ id: 4, claimed });
+    .claimShoppingListItem({ id: 4, groupMemberId });
 
 const update = (input: { categoryId: "ai-auto-select"; completed: boolean }) =>
   shoppingList
@@ -74,12 +77,20 @@ describe("shoppingList.updateShoppingListItem", () => {
 });
 
 describe("shoppingList item claims", () => {
-  it("claims and releases as the calling member", async () => {
-    await expect(claim(true)).resolves.toMatchObject({ success: true });
-    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: 1 });
+  it("assigns any active member of the item's group, and releases", async () => {
+    activeMembers.mockResolvedValueOnce([{ id: 5, isActive: true }]);
+    await expect(claim(5)).resolves.toMatchObject({ success: true });
+    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: 5 });
 
-    await expect(claim(false)).resolves.toMatchObject({ success: true });
+    await expect(claim(null)).resolves.toMatchObject({ success: true });
     expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: null });
+  });
+
+  it("refuses to assign someone who is not an active member of the item's group", async () => {
+    activeMembers.mockResolvedValueOnce([]);
+
+    await expect(claim(8)).resolves.toMatchObject({ success: false });
+    expect(set).not.toHaveBeenCalled();
   });
 
   it("refuses a claim on an item in a group the caller is not in", async () => {
@@ -90,7 +101,7 @@ describe("shoppingList item claims", () => {
       shoppingList: { group: { id: 9, groupMembers: [] } },
     });
 
-    await expect(claim(true)).resolves.toMatchObject({ success: false });
+    await expect(claim(1)).resolves.toMatchObject({ success: false });
     expect(set).not.toHaveBeenCalled();
   });
 

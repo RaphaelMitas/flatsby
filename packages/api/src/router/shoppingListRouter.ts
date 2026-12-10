@@ -5,7 +5,7 @@ import type {
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, count, desc, eq, ilike, isNull, sql } from "@flatsby/db";
+import { and, count, desc, eq, ilike, sql } from "@flatsby/db";
 import {
   groups,
   shoppingListItems,
@@ -33,7 +33,7 @@ import {
 } from "@flatsby/validators/shopping-list";
 
 import type { CreditUser } from "../utils/credits";
-import { requireMember } from "../effect/groups";
+import { requireActiveMembers, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
 import {
@@ -527,21 +527,20 @@ export const shoppingList = createTRPCRouter({
       runResult(
         ctx,
         Effect.gen(function* () {
-          const { member } = yield* getShoppingListItemWithAccess(input.id);
+          const { item } = yield* getShoppingListItemWithAccess(input.id);
+          if (input.groupMemberId !== null)
+            yield* requireActiveMembers(item.shoppingList.group.id, [
+              input.groupMemberId,
+            ]);
           const database = yield* Database;
           yield* database.query("claim shopping list item", (db) =>
             db
               .update(shoppingListItems)
-              .set({ claimedByGroupMemberId: input.claimed ? member.id : null })
+              .set({ claimedByGroupMemberId: input.groupMemberId })
               .where(
                 and(
                   eq(shoppingListItems.id, input.id),
-                  input.claimed
-                    ? and(
-                        eq(shoppingListItems.completed, false),
-                        isNull(shoppingListItems.claimedByGroupMemberId),
-                      )
-                    : eq(shoppingListItems.claimedByGroupMemberId, member.id),
+                  eq(shoppingListItems.completed, false),
                 ),
               ),
           );

@@ -1,3 +1,4 @@
+import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type {
   CategoryId,
   CategoryIdWithAiAutoSelect,
@@ -23,6 +24,7 @@ import { shoppingListMutations, trpc } from "~/utils/api";
 import { holdWhileMutating, useLivePolling } from "~/utils/live-query";
 import { CategoryFilterPills } from "./CategoryFilter/CategoryFilterPills";
 import { CategoryFilterSidebar } from "./CategoryFilter/CategoryFilterSidebar";
+import { ShoppingItemDetailsSheet } from "./ShoppingItemDetailsSheet";
 import ShoppingListItem from "./ShoppingListItem";
 import { ShoppingListItemAddForm } from "./ShoppingListItemAddForm";
 import {
@@ -47,6 +49,8 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(
     null,
   );
+  const detailsRef = useRef<BottomSheetModal>(null);
+  const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
 
   const { data: shoppingListData } = useSuspenseQuery(
     trpc.shoppingList.getShoppingList.queryOptions({ groupId, shoppingListId }),
@@ -106,6 +110,12 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       ) ?? [];
 
   const { uncheckedSections, checkedSections } = groupShoppingList(allItems);
+  const groupMembers = shoppingList?.group.groupMembers ?? [];
+
+  const openDetails = (itemId: number) => {
+    setDetailsItemId(itemId);
+    detailsRef.current?.present();
+  };
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
@@ -205,9 +215,10 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
               groupId={groupId}
               shoppingListId={shoppingListId}
               item={item.item}
-              groupMembers={shoppingList?.group.groupMembers ?? []}
+              groupMembers={groupMembers}
               currentMemberId={currentMemberId}
               selectedCategory={selectedCategory}
+              onOpenDetails={openDetails}
             />
           </View>
         );
@@ -284,6 +295,14 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
           </AppKeyboardStickyView>
         </View>
       </View>
+      <ShoppingItemDetailsSheet
+        sheetRef={detailsRef}
+        item={allItems.find((item) => item.id === detailsItemId)}
+        groupId={groupId}
+        shoppingListId={shoppingListId}
+        groupMembers={groupMembers}
+        currentMemberId={currentMemberId}
+      />
     </BottomSheetPickerProvider>
   );
 };

@@ -48,9 +48,14 @@ tags:
     file: ../../subflows/tap-until.yaml
     env:
       TARGET_ID: "shopping-list-item-Apples"
-      MARKER_ID: "shopping-list-item-details-unclaim"
+      MARKER_ID: "shopping-list-item-details-claimer"
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "shopping-list-item-details-claimer"
+      MARKER_ID: "shopping-list-item-claimer-nobody"
 - tapOn:
-    id: "shopping-list-item-details-unclaim"
+    id: "shopping-list-item-claimer-nobody"
 - extendedWaitUntil:
     notVisible:
       id: "shopping-list-item-Apples-claimed"

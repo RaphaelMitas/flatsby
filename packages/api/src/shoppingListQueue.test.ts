@@ -146,7 +146,7 @@ describe("shoppingListQueue", () => {
     after.queryClient.unmount();
   });
 
-  it("claims an item added offline once it exists, showing the claim right away", async () => {
+  it("assigns an item added offline once it exists, showing the claimer right away", async () => {
     onlineManager.setOnline(false);
     const calls: string[] = [];
     const { queryClient, queue } = setup({
@@ -154,8 +154,8 @@ describe("shoppingListQueue", () => {
         calls.push("create");
         return ok(42);
       }),
-      claim: vi.fn(async ({ id, claimed }) => {
-        calls.push(`claim ${id} ${claimed}`);
+      claim: vi.fn(async ({ id, groupMemberId }) => {
+        calls.push(`claim ${id} for ${groupMemberId}`);
         return ok(id);
       }),
     });
@@ -172,18 +172,18 @@ describe("shoppingListQueue", () => {
     if (!added) throw new Error("no optimistic item");
     void new MutationObserver(queryClient, queue.claim).mutate({
       id: added.id,
-      claimed: true,
+      groupMemberId: 5,
       groupId: 1,
       shoppingListId: 7,
     });
     await vi.waitFor(() =>
-      expect(cachedItems(queryClient)?.[0]?.claimedByGroupMemberId).toBe(3),
+      expect(cachedItems(queryClient)?.[0]?.claimedByGroupMemberId).toBe(5),
     );
 
     onlineManager.setOnline(true);
     await settled(queryClient);
 
-    expect(calls).toEqual(["create", "claim 42 true"]);
+    expect(calls).toEqual(["create", "claim 42 for 5"]);
     queryClient.unmount();
   });
 

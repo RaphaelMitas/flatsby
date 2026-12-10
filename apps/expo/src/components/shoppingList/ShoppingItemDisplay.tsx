@@ -90,9 +90,11 @@ export function ShoppingItemDisplay({
         {categoryData && (
           <View className="flex-row items-center gap-2">
             {categoryData.icon}
-            <Text className={cn("text-xs font-medium", categoryData.color)}>
-              {t(categoryData.name)}
-            </Text>
+            {!claimer && (
+              <Text className={cn("text-xs font-medium", categoryData.color)}>
+                {t(categoryData.name)}
+              </Text>
+            )}
           </View>
         )}
       </CardContent>

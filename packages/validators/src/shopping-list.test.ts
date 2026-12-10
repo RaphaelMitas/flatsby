@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canToggleClaim, itemClaimer } from "./shopping-list";
+import { claimerName, itemClaimer } from "./shopping-list";
 
 const members = [
   { id: 1, user: { name: "anna" } },
@@ -23,13 +23,27 @@ describe("itemClaimer", () => {
     ).toBeNull();
   });
 
-  it("keeps a claim by a member that is not loaded yet, so nobody can claim over it", () => {
+  it("keeps a claim by a member that is not loaded yet as someone", () => {
     const claimer = itemClaimer(
       { completed: false, claimedByGroupMemberId: 9 },
       members,
       1,
     );
     expect(claimer).toEqual({ name: null, initial: "?", mine: false });
-    expect(canToggleClaim({ completed: false }, claimer, 1)).toBe(false);
+  });
+});
+
+describe("claimerName", () => {
+  const t = (key: string) => key;
+
+  it("says you for your own claim and the full name for others", () => {
+    const anna = { name: "Anna Keller", initial: "A", mine: false };
+    expect(claimerName(anna, t)).toBe("Anna Keller");
+    expect(claimerName({ ...anna, mine: true }, t)).toBe(
+      "shoppingList.item.you",
+    );
+    expect(claimerName({ ...anna, name: null }, t)).toBe(
+      "shoppingList.item.someone",
+    );
   });
 });

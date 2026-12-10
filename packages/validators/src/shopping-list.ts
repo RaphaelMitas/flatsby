@@ -1,3 +1,4 @@
+import type { Translate } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
 import { msg } from "@flatsby/i18n/message-key";
@@ -6,6 +7,7 @@ import {
   categoryIdSchema,
   categorysIdWithAiAutoSelectSchema,
 } from "./categories";
+import { formatDateShort } from "./dates";
 import { initials } from "./initials";
 
 export const shoppingListNameSchema = z
@@ -124,7 +126,7 @@ export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
 
 export const claimShoppingListItemSchema = shoppingListItemSchema
   .pick({ id: true })
-  .extend({ claimed: z.boolean() });
+  .extend({ groupMemberId: z.number().nullable() });
 
 export const createShoppingListItemFormSchema = shoppingListItemSchema.pick({
   name: true,
@@ -176,11 +178,47 @@ export const itemClaimer = (
   };
 };
 
-export const canToggleClaim = (
+export const canClaim = (
   item: Pick<ShoppingListItem, "completed">,
-  claimer: ItemClaimer | null,
   currentMemberId: number | undefined,
-) =>
-  !item.completed &&
-  currentMemberId !== undefined &&
-  (claimer === null || claimer.mine);
+) => !item.completed && currentMemberId !== undefined;
+
+export const claimerName = (claimer: ItemClaimer, t: Translate) => {
+  if (claimer.mine) return t("shoppingList.item.you");
+  return claimer.name ?? t("shoppingList.item.someone");
+};
+
+export const claimedByLabel = (claimer: ItemClaimer, t: Translate) => {
+  if (claimer.mine) return t("shoppingList.item.claimedByYou");
+  if (claimer.name === null) return t("shoppingList.item.claimedBySomeone");
+  return t("shoppingList.item.claimedBy", { name: claimer.name });
+};
+
+export const itemHistory = (
+  item: Pick<
+    ShoppingListItem,
+    | "createdAt"
+    | "createdByGroupMemberId"
+    | "completed"
+    | "completedAt"
+    | "completedByGroupMemberId"
+  >,
+  groupMembers: { id: number; user: { name: string } }[],
+  t: Translate,
+  locale: Intl.LocalesArgument,
+) => {
+  const byOn = (memberId: number | null, date: Date) =>
+    t("shoppingList.item.byOn", {
+      name:
+        groupMembers.find((m) => m.id === memberId)?.user.name ??
+        t("shoppingList.item.unknownMember"),
+      date: formatDateShort(date, locale),
+    });
+  return {
+    added: byOn(item.createdByGroupMemberId, item.createdAt),
+    done:
+      item.completed && item.completedAt
+        ? byOn(item.completedByGroupMemberId, item.completedAt)
+        : null,
+  };
+};

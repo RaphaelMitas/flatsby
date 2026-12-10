@@ -199,7 +199,7 @@ export const shoppingListQueue = ({
       patchItems(items(), (data) =>
         claimShoppingListItemInCache(data, {
           id: realId(input.id),
-          claimedByGroupMemberId: input.claimed ? currentMemberId(input) : null,
+          claimedByGroupMemberId: input.groupMemberId,
         }),
       ),
     onSettled,

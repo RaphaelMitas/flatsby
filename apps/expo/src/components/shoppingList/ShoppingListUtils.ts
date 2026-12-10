@@ -1,5 +1,6 @@
 import type { CategoryId } from "@flatsby/validators/categories";
 import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
+import type { Href } from "expo-router";
 import superjson from "superjson";
 
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
@@ -107,3 +108,16 @@ export const groupShoppingList = (
     checkedSections: groupItemsByDate(checkedItems, "completedAt"),
   };
 };
+
+export const editItemHref = (
+  item: Pick<ShoppingListItem, "id" | "name" | "categoryId" | "completed">,
+) =>
+  ({
+    pathname: "/shoppingList/edit-item",
+    params: {
+      itemId: item.id.toString(),
+      name: item.name,
+      categoryId: item.categoryId,
+      completed: item.completed.toString(),
+    },
+  }) satisfies Href;
