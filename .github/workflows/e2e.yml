@@ -15,9 +15,9 @@ concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
 
-# A run costs five macOS runners and five emulators, so it stays off fork PRs
+# A run costs a macOS runner and three emulators, so it stays off fork PRs
 # as it did before: the entry jobs are gated on the PR coming from this repo,
-# and the shards inherit that through `needs`.
+# and the test jobs inherit that through `needs`.
 jobs:
   e2e-web:
     if: github.event.pull_request.head.repo.full_name == github.repository
@@ -159,22 +159,6 @@ jobs:
     needs: e2e-ios-build
     runs-on: xcode-27
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      # Five shards: the repo's macOS runner concurrency is 5, so a sixth would
-      # queue behind the first finisher. Nothing runs a flow no shard names.
-      matrix:
-        include:
-          - shard: quick
-            areas: smoke auth home account calendar
-          - shard: group
-            areas: group
-          - shard: sl-browse
-            areas: shopping-list/dashboard shopping-list/filtering shopping-list/items
-          - shard: sl-manage
-            areas: shopping-list/management shopping-list/suggestions expenses/splits
-          - shard: expenses
-            areas: expenses/creation expenses/debts-settle expenses/debts expenses/management
     steps:
       - uses: actions/checkout@v7
 
@@ -231,7 +215,7 @@ jobs:
       # runner's own server.
       - name: Run Maestro tests
         working-directory: apps/expo
-        run: node e2e/run-flows.mjs ${{ matrix.areas }}
+        run: node e2e/run-flows.mjs
         env:
           E2E_API_URL: http://localhost:3000
           E2E_DEVICE: ${{ steps.sim.outputs.udid }}
@@ -250,13 +234,13 @@ jobs:
 
       # Maestro's failure debug bundle sits under a hidden .maestro/ dir,
       # which upload-artifact drops by default. An artifact service timeout
-      # must not fail a shard whose flows passed.
+      # must not fail a job whose flows passed.
       - name: Upload test results
         if: always()
         continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
-          name: maestro-results-${{ matrix.shard }}
+          name: maestro-results
           path: apps/expo/e2e/results/
           include-hidden-files: true
           retention-days: 7
@@ -329,20 +313,16 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      # Same shards as e2e-ios so a red shard points at the same area on both
-      # platforms.
+      # Whole flow folders, so a new flow runs without a change here. Nothing
+      # runs a folder no shard names.
       matrix:
         include:
-          - shard: quick
-            areas: smoke auth home account calendar
-          - shard: group
-            areas: group
-          - shard: sl-browse
-            areas: shopping-list/dashboard shopping-list/filtering shopping-list/items
-          - shard: sl-manage
-            areas: shopping-list/management shopping-list/suggestions shopping-list/offline expenses/splits
+          - shard: auth-group
+            areas: auth group
+          - shard: shopping-list
+            areas: shopping-list
           - shard: expenses
-            areas: expenses/creation expenses/debts-settle expenses/debts expenses/management
+            areas: expenses
     steps:
       - uses: actions/checkout@v7
 

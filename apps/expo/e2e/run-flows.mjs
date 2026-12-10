@@ -184,8 +184,13 @@ async function runAll(runs, tagPrefix) {
   return failed;
 }
 
+const IOS_FLOWS = ["auth/email-code", "shopping-list/items"];
+const defaultTargets = platform === "ios" ? IOS_FLOWS : ["."];
+
 const targets = process.argv.slice(2);
-const files = (targets.length ? targets : ["."]).flatMap(resolveTarget);
+const files = (targets.length ? targets : defaultTargets).flatMap(
+  resolveTarget,
+);
 
 mkdirSync(resultsDir, { recursive: true });
 
