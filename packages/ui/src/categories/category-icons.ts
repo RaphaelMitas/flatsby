@@ -1,7 +1,6 @@
 import type { CategoryIcon } from "@flatsby/validators/category-icons";
 import type { LucideIcon } from "lucide-react";
 import {
-  Apple,
   AppWindow,
   Armchair,
   Baby,
@@ -143,7 +142,6 @@ import {
 
 export const categoryIconComponents = {
   carrot: Carrot,
-  apple: Apple,
   banana: Banana,
   cherry: Cherry,
   grape: Grape,

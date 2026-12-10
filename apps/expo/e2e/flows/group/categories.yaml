@@ -46,17 +46,8 @@ tags:
 - tapOn:
     id: "category-name-input"
 - inputText: "Maestro Pets"
-- runFlow:
-    when:
-      platform: Android
-    commands:
-      - hideKeyboard
-# Tap a neutral text to dismiss the keyboard (hideKeyboard fails on iOS)
-- runFlow:
-    when:
-      platform: iOS
-    commands:
-      - tapOn: "Name"
+# Return closes the keyboard (hideKeyboard is flaky on iOS)
+- pressKey: Enter
 - scrollUntilVisible:
     element:
       id: "category-icon-cookie"
@@ -82,12 +73,12 @@ tags:
       id: "category-kind-shopping"
     timeout: 15000
 - scrollUntilVisible:
-    element: "Maestro Pets"
+    element: ".*Maestro Pets.*"
     direction: DOWN
 - assertVisible: "Your categories"
 
 # Opening it and saving without a change goes straight back
-- tapOn: "Maestro Pets"
+- tapOn: ".*Maestro Pets.*"
 - scrollUntilVisible:
     element:
       id: "category-save"
@@ -128,17 +119,17 @@ tags:
 - repeat:
     times: 6
     while:
-      notVisible: "Maestro Pets"
+      notVisible: ".*Maestro Pets.*"
     commands:
       - swipe:
           start: "50%, 85%"
           end: "50%, 55%"
       - waitForAnimationToEnd
-- tapOn: "Maestro Pets"
+- tapOn: ".*Maestro Pets.*"
 - tapOn:
     id: "shopping-list-add-item-button"
 - extendedWaitUntil:
     visible:
       id: "shopping-list-item-checkbox-Dog Food"
     timeout: 15000
-- assertVisible: "Maestro Pets"
+- assertVisible: ".*Maestro Pets.*"

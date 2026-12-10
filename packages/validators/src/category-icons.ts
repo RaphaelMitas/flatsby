@@ -2,7 +2,6 @@ import { z } from "zod/v4";
 
 export const categoryIcons = [
   "carrot",
-  "apple",
   "banana",
   "cherry",
   "grape",
