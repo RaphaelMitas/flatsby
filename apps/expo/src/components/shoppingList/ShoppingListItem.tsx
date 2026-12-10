@@ -142,7 +142,7 @@ const ShoppingListItem = ({
           <ShoppingItemDisplay
             name={item.name}
             completed={item.completed}
-            categoryId={item.categoryId}
+            category={category}
             onCheckedChange={guardPress(handleCheckboxToggle)}
             unsynced={item.isPending && !online}
             checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
