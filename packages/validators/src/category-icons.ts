@@ -104,7 +104,7 @@ export const categoryIcons = [
   "credit-card",
   "piggy-bank",
   "banknote",
-  "receipt",
+  "receipt-text",
   "briefcase",
   "graduation-cap",
   "id-card",
