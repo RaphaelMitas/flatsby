@@ -168,6 +168,9 @@ export function savedCategoryLook({
   };
 }
 
+export const hasCategoryChange = (input: Omit<SaveCategoryInput, "groupId">) =>
+  Object.keys(savedCategoryLook(input)).length > 0;
+
 export interface ResolvedCategory {
   kind: CategoryKind;
   key: string;
@@ -250,6 +253,15 @@ export const resolveCategories = (
     ...builtins.filter(({ key }) => key === "other"),
   ];
 };
+
+export const filterableCategories = (
+  categories: readonly ResolvedCategory[],
+  counts: Record<string, number>,
+  selected: string | null,
+) =>
+  categories.filter(
+    ({ key, hidden }) => !hidden || (counts[key] ?? 0) > 0 || key === selected,
+  );
 
 const isVisibleCustom = ({ builtin, hidden }: ResolvedCategory) =>
   !builtin && !hidden;

@@ -34,6 +34,7 @@ import { categoryIcons } from "@flatsby/validators/category-icons";
 import { pickableCategoryColors } from "@flatsby/validators/expenses/category-colors";
 import {
   categoryTakesIcon,
+  hasCategoryChange,
   MAX_CATEGORY_NAME_LENGTH,
   resetCategoryInput,
   saveCategorySchema,
@@ -53,7 +54,6 @@ export function CategoryDialog({
 }) {
   const t = useTranslations();
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
-  const { isDirty } = form.formState;
   const shown = shownCategoryLook(
     useWatch({ control: form.control }),
     category,
@@ -75,7 +75,7 @@ export function CategoryDialog({
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit((input) =>
-              category && !isDirty ? onClose() : onSave(input),
+              hasCategoryChange(input) ? onSave(input) : onClose(),
             )}
             className="flex flex-col gap-5"
           >

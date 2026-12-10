@@ -22,6 +22,7 @@ import {
   categoryKindSchema,
   categoryTakesIcon,
   editCategoryInput,
+  hasCategoryChange,
   MAX_CATEGORY_NAME_LENGTH,
   newCategoryInput,
   resetCategoryInput,
@@ -69,7 +70,6 @@ function CategoryForm({
   const hasIcon = categoryTakesIcon(defaults.kind, defaults.key);
 
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
-  const { isDirty } = form.formState;
   const shown = shownCategoryLook(
     useWatch({ control: form.control }),
     category,
@@ -207,7 +207,7 @@ function CategoryForm({
             : t("categorySettings.form.create")
         }
         onPress={form.handleSubmit((input) =>
-          leave(category && !isDirty ? undefined : input),
+          leave(hasCategoryChange(input) ? input : undefined),
         )}
       />
 

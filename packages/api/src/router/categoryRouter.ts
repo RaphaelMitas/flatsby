@@ -1,12 +1,13 @@
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, eq, like } from "@flatsby/db";
+import { and, eq } from "@flatsby/db";
 import { groupCategories } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import { groupIdInputSchema } from "@flatsby/validators/group";
 import {
   categoryRowSchema,
+  hasCategoryChange,
   MAX_CUSTOM_CATEGORY_ROWS,
   MAX_VISIBLE_CUSTOM_CATEGORIES,
   saveCategorySchema,
@@ -36,11 +37,7 @@ export const categoryRouter = createTRPCRouter({
     ),
 
   save: protectedProcedure
-    .input(
-      saveCategorySchema.refine(
-        (input) => Object.keys(savedCategoryLook(input)).length > 0,
-      ),
-    )
+    .input(saveCategorySchema.refine(hasCategoryChange))
     .output(getApiResultZod(categoryRowSchema))
     .mutation(({ ctx, input }) =>
       runResult(
@@ -54,7 +51,7 @@ export const categoryRouter = createTRPCRouter({
             db.transaction(async (tx) => {
               await GroupUtils.lockGroup(tx, groupId);
               if (isCustomCategoryKey(key)) {
-                const custom = await tx
+                const rows = await tx
                   .select({
                     key: groupCategories.key,
                     hidden: groupCategories.hidden,
@@ -64,11 +61,12 @@ export const categoryRouter = createTRPCRouter({
                     and(
                       eq(groupCategories.groupId, groupId),
                       eq(groupCategories.kind, kind),
-                      like(groupCategories.key, "custom-%"),
                     ),
                   );
-                const others = custom.filter((row) => row.key !== key);
-                const stored = custom.find((row) => row.key === key);
+                const others = rows.filter(
+                  (row) => isCustomCategoryKey(row.key) && row.key !== key,
+                );
+                const stored = rows.find((row) => row.key === key);
                 if (!stored && !(look.name && look.icon && look.color))
                   return Errors.validation(
                     "categorySettings.validation.nameRequired",

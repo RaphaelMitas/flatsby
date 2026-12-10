@@ -23,10 +23,6 @@ export function CategoryFilter({
   onSelectCategory,
 }: CategoryFilterProps) {
   const t = useTranslations();
-  const availableCategories = categories.filter(
-    (category) =>
-      (counts[category.key] ?? 0) > 0 || category.key === selectedCategory,
-  );
 
   if (total === 0) {
     return null;
@@ -56,7 +52,7 @@ export function CategoryFilter({
         )}
       </Button>
 
-      {availableCategories.map((category) => {
+      {categories.map((category) => {
         const count = counts[category.key] ?? 0;
         const isSelected = selectedCategory === category.key;
 

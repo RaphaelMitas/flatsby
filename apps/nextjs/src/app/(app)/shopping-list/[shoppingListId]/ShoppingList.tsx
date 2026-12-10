@@ -19,6 +19,7 @@ import { cn } from "@flatsby/ui";
 import { CategoryFilter } from "@flatsby/ui/categories/category-filter";
 import { CategoryFilterSidebar } from "@flatsby/ui/categories/category-filter-sidebar";
 import LoadingSpinner from "@flatsby/ui/custom/loadingSpinner";
+import { filterableCategories } from "@flatsby/validators/group-categories";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
@@ -73,7 +74,6 @@ const ShoppingListInner = ({
   const listRef = useRef<HTMLDivElement>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const { categories, present } = useCategories("shopping");
-  const filterCategories = categories.map(present);
   const { invalidateAll } = useShoppingListInvalidation(
     groupId,
     shoppingListId,
@@ -122,6 +122,11 @@ const ShoppingListInner = ({
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
+  const filterCategories = filterableCategories(
+    categories,
+    categoryCounts,
+    selectedCategory,
+  ).map(present);
   const categoryTotal =
     categoryCountsData?.success === true
       ? categoryCountsData.data.total

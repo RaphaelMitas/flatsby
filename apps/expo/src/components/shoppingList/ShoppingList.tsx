@@ -12,6 +12,8 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
+import { filterableCategories } from "@flatsby/validators/group-categories";
+
 import { useCategories } from "~/components/categories/useCategories";
 import { AppKeyboardStickyView } from "~/lib/components/keyboard-sticky-view";
 import { useRefreshControl } from "~/lib/components/pull-to-refresh";
@@ -102,12 +104,11 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
-  const filterCategories = categories
-    .filter(
-      ({ key, hidden }) =>
-        !hidden || (categoryCounts[key] ?? 0) > 0 || selectedCategory === key,
-    )
-    .map(look);
+  const filterCategories = filterableCategories(
+    categories,
+    categoryCounts,
+    selectedCategory,
+  ).map(look);
   const categoryTotal =
     categoryCountsData?.success === true
       ? categoryCountsData.data.total

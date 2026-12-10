@@ -71,9 +71,14 @@ test.describe("Category Settings", () => {
     await expect(item).toContainText(categoryName);
 
     await openCategorySettings(authPage, "shopping");
+    const saves: string[] = [];
+    authPage.on("request", (request) => {
+      if (request.url().includes("category.save")) saves.push(request.url());
+    });
     await authPage.getByTestId(`category-row-${key}`).click();
     await authPage.getByTestId("category-save").click();
     await expect(authPage.getByTestId("category-save")).toBeHidden();
+    expect(saves).toEqual([]);
 
     await authPage.getByTestId(`category-row-${key}`).click();
     await authPage.getByTestId("category-hidden-switch").click();
