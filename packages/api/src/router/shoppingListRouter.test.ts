@@ -7,10 +7,7 @@ import { testContext, testUser } from "./testContext";
 const { fakeDb, set, activeMembers, captureUserEvent } = vi.hoisted(() => {
   const activeMembers = vi.fn(async () => [{ id: 1, isActive: true }]);
   const set = vi.fn((_values: Record<string, unknown>) => ({
-    where: () =>
-      Object.assign(Promise.resolve([]), {
-        returning: () => Promise.resolve([{ id: 4 }]),
-      }),
+    where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }),
   }));
   return {
     set,
