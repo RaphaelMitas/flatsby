@@ -7,9 +7,9 @@ import {
   groupCategories,
   shoppingListItems,
 } from "@flatsby/db/schema";
-import { categoryIds } from "@flatsby/validators/categories";
-import { expenseSubcategories } from "@flatsby/validators/expenses/categories";
+import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
+  builtinCategoryValues,
   CAPABILITIES_HEADER,
   CATEGORIES_CAPABILITY,
   keepsStoredCategory,
@@ -25,7 +25,7 @@ const declaresCategories = (headers: Headers) =>
     .map((token) => token.trim())
     .includes(CATEGORIES_CAPABILITY);
 
-export const isLegacyCategoryClient = (headers: Headers) =>
+const isLegacyCategoryClient = (headers: Headers) =>
   headers.get("x-trpc-source") === "expo-react" && !declaresCategories(headers);
 
 export const categoryRowColumns = {
@@ -59,19 +59,8 @@ export const categoryRows = Effect.fn("Categories.categoryRows")(function* (
 export const knownCategoryKeys = Effect.fn("Categories.knownCategoryKeys")(
   function* (headers: Headers, groupId: number, kind: CategoryKind) {
     if (isLegacyCategoryClient(headers)) return noCustomKeys;
-    const database = yield* Database;
-    const rows = yield* database.query("load category keys", (db) =>
-      db
-        .select({ key: groupCategories.key })
-        .from(groupCategories)
-        .where(
-          and(
-            eq(groupCategories.groupId, groupId),
-            eq(groupCategories.kind, kind),
-          ),
-        ),
-    );
-    return new Set(rows.map(({ key }) => key));
+    const rows = yield* categoryRows(groupId, kind);
+    return new Set(rows.map(({ key }) => key).filter(isCustomCategoryKey));
   },
 );
 
@@ -94,16 +83,11 @@ const categoryColumns = {
   expense: expenses.subcategory,
 };
 
-const builtinValues: Record<CategoryKind, readonly string[]> = {
-  shopping: categoryIds,
-  expense: expenseSubcategories.map(({ id }) => id),
-};
-
 export const readsAsOther = (
   kind: CategoryKind,
   knownKeys: ReadonlySet<string>,
 ) =>
   notInArray(categoryColumns[kind], [
-    ...builtinValues[kind].filter((value) => value !== "other"),
+    ...builtinCategoryValues(kind).filter((value) => value !== "other"),
     ...knownKeys,
   ]);

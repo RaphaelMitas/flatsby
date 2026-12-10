@@ -13,7 +13,6 @@ import type { CategoryColorKey } from "./expenses/category-colors";
 import {
   categoryIds,
   categoryKeySchema,
-  isCategoryId,
   shoppingCategoryColorKeys,
   shoppingCategoryIcons,
 } from "./categories";
@@ -24,11 +23,11 @@ import {
   expenseCategoryGroupIcons,
   expenseCategoryGroups,
   expenseSubcategories,
-  isExpenseSubcategoryId,
 } from "./expenses/categories";
 import {
   categoryColorSchema,
   isCategoryColorKey,
+  pickableCategoryColors,
 } from "./expenses/category-colors";
 
 export const categoryKinds = ["shopping", "expense"] as const;
@@ -91,15 +90,8 @@ const otherCategory: Record<CategoryKind, BuiltinCategory> = {
   expense: expenseBuiltin("other"),
 };
 
-const builtinKeys: Record<CategoryKind, readonly string[]> = {
-  shopping: categoryIds,
-  expense: expenseCategoryGroups,
-};
-
-export const builtinCategoryKeys = (kind: CategoryKind) => builtinKeys[kind];
-
-const isBuiltinCategoryKey = (kind: CategoryKind, key: string) =>
-  builtinKeys[kind].includes(key);
+const builtinCategory = (kind: CategoryKind, key: string) =>
+  builtinCategories[kind].find((builtin) => builtin.key === key);
 
 const categoryNameSchema = z
   .string()
@@ -115,13 +107,13 @@ export const saveCategorySchema = z
     kind: categoryKindSchema,
     key: categoryKeySchema,
     name: categoryNameSchema.nullable(),
-    icon: categoryIconSchema.nullable(),
-    color: categoryColorSchema.nullable(),
+    icon: categoryIconSchema.nullish(),
+    color: categoryColorSchema.nullish(),
     hidden: z.boolean(),
   })
   .superRefine((input, ctx) => {
     const custom = isCustomCategoryKey(input.key);
-    if (!custom && !isBuiltinCategoryKey(input.kind, input.key)) {
+    if (!custom && !builtinCategory(input.kind, input.key)) {
       ctx.addIssue({ code: "custom", path: ["key"] });
     }
     if (custom && input.name === null) {
@@ -145,7 +137,7 @@ export const saveCategorySchema = z
         message: msg("categorySettings.validation.colorRequired"),
       });
     }
-    if (!custom && input.kind === "expense" && input.icon !== null) {
+    if (!custom && input.kind === "expense" && input.icon) {
       ctx.addIssue({ code: "custom", path: ["icon"] });
     }
     if (input.key === "other" && input.hidden) {
@@ -153,6 +145,25 @@ export const saveCategorySchema = z
     }
   });
 export type SaveCategoryInput = z.infer<typeof saveCategorySchema>;
+
+export const savedCategoryLook = ({
+  kind,
+  key,
+  name,
+  icon,
+  color,
+  hidden,
+}: SaveCategoryInput) => {
+  const builtin = builtinCategory(kind, key);
+  return {
+    name,
+    hidden,
+    ...(icon !== undefined && { icon: icon === builtin?.icon ? null : icon }),
+    ...(color !== undefined && {
+      color: color === builtin?.color ? null : color,
+    }),
+  };
+};
 
 export interface ResolvedCategory {
   kind: CategoryKind;
@@ -237,6 +248,52 @@ export const resolveCategories = (
   ];
 };
 
+const isVisibleCustom = ({ builtin, hidden }: ResolvedCategory) =>
+  !builtin && !hidden;
+
+export const isCustomCategoryLimitReached = (
+  categories: readonly ResolvedCategory[],
+) => categories.filter(isVisibleCustom).length >= MAX_VISIBLE_CUSTOM_CATEGORIES;
+
+export const newCategoryInput = (
+  groupId: number,
+  kind: CategoryKind,
+  categories: readonly ResolvedCategory[],
+): SaveCategoryInput => {
+  const used = new Set(
+    categories.filter(({ hidden }) => !hidden).map(({ color }) => color),
+  );
+  return {
+    groupId,
+    kind,
+    key: newCustomCategoryKey(),
+    name: null,
+    icon: "tag",
+    color:
+      pickableCategoryColors.find((color) => !used.has(color)) ??
+      pickableCategoryColors[0],
+    hidden: false,
+  };
+};
+
+export const editCategoryInput = (
+  groupId: number,
+  { kind, key, name, hidden }: ResolvedCategory,
+): SaveCategoryInput => ({ groupId, kind, key, name, hidden });
+
+export const resetCategoryInput = (
+  groupId: number,
+  { kind, key }: ResolvedCategory,
+): SaveCategoryInput => ({
+  groupId,
+  kind,
+  key,
+  name: null,
+  icon: null,
+  color: null,
+  hidden: false,
+});
+
 export const categoryLabel = (
   category: Pick<ResolvedCategory, "name" | "defaultName">,
   t: Translate,
@@ -244,8 +301,16 @@ export const categoryLabel = (
   category.name ??
   t(category.defaultName ?? msg("shoppingCategories.names.other"));
 
+const builtinValues: Record<CategoryKind, readonly string[]> = {
+  shopping: categoryIds,
+  expense: expenseSubcategories.map(({ id }) => id),
+};
+
+export const builtinCategoryValues = (kind: CategoryKind) =>
+  builtinValues[kind];
+
 export const isBuiltinCategoryValue = (kind: CategoryKind, value: string) =>
-  kind === "shopping" ? isCategoryId(value) : isExpenseSubcategoryId(value);
+  builtinValues[kind].includes(value);
 
 export const storedCategoryValue = (kind: CategoryKind, value: string) =>
   isBuiltinCategoryValue(kind, value) || isCustomCategoryKey(value)

@@ -1,8 +1,6 @@
 "use client";
 
 import type {
-  CategoryKind,
-  CategoryRow,
   ResolvedCategory,
   SaveCategoryInput,
 } from "@flatsby/validators/group-categories";
@@ -32,50 +30,28 @@ import {
 } from "@flatsby/ui/form";
 import { Input } from "@flatsby/ui/input";
 import { Switch } from "@flatsby/ui/switch";
-import {
-  categoryIcons,
-  isCategoryIcon,
-} from "@flatsby/validators/category-icons";
+import { categoryIcons } from "@flatsby/validators/category-icons";
 import { pickableCategoryColors } from "@flatsby/validators/expenses/category-colors";
 import {
   MAX_CATEGORY_NAME_LENGTH,
+  resetCategoryInput,
   saveCategorySchema,
 } from "@flatsby/validators/group-categories";
 
-const pickableColorOf = (color: string | null | undefined) =>
-  pickableCategoryColors.find((pickable) => pickable === color) ?? null;
-
-const iconOf = (icon: string | null | undefined) =>
-  icon && isCategoryIcon(icon) ? icon : null;
-
 export function CategoryDialog({
-  groupId,
-  kind,
-  categoryKey,
+  defaults,
   category,
-  row,
   onClose,
   onSave,
 }: {
-  groupId: number;
-  kind: CategoryKind;
-  categoryKey: string;
+  defaults: SaveCategoryInput;
   category: ResolvedCategory | undefined;
-  row: CategoryRow | undefined;
   onClose: () => void;
   onSave: (input: SaveCategoryInput) => void;
 }) {
   const t = useTranslations();
-  const defaults: SaveCategoryInput = {
-    groupId,
-    kind,
-    key: categoryKey,
-    name: row?.name ?? null,
-    icon: iconOf(row?.icon),
-    color: pickableColorOf(row?.color),
-    hidden: category?.hidden ?? false,
-  };
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
+  const { isDirty } = form.formState;
   const [name, icon, color] = useWatch({
     control: form.control,
     name: ["name", "icon", "color"],
@@ -99,7 +75,9 @@ export function CategoryDialog({
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSave)}
+            onSubmit={form.handleSubmit((input) =>
+              category && !isDirty ? onClose() : onSave(input),
+            )}
             className="flex flex-col gap-5"
           >
             <div className="flex items-center gap-3">
@@ -153,7 +131,7 @@ export function CategoryDialog({
               )}
             />
 
-            {!(builtin && kind === "expense") && (
+            {!(builtin && defaults.kind === "expense") && (
               <FormField
                 control={form.control}
                 name="icon"
@@ -263,13 +241,7 @@ export function CategoryDialog({
             variant="ghost"
             data-testid="category-reset"
             onClick={() =>
-              onSave({
-                ...defaults,
-                name: null,
-                icon: null,
-                color: null,
-                hidden: false,
-              })
+              onSave(resetCategoryInput(defaults.groupId, category))
             }
           >
             {t("categorySettings.form.reset")}

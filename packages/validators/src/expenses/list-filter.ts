@@ -10,9 +10,8 @@ import {
   pickerDate,
   shiftMonth,
 } from "../calendar";
+import { expenseSubcategoryKeySchema } from "./categories";
 import { MAX_EXPENSE_DESCRIPTION_LENGTH } from "./types";
-
-const categoryFilterSchema = z.string().min(1).max(100);
 
 export const memberRoles = ["any", "paid", "split"] as const;
 export type MemberRole = (typeof memberRoles)[number];
@@ -21,7 +20,7 @@ export const expenseListFilterSchema = z.object({
   search: z.string().trim().max(MAX_EXPENSE_DESCRIPTION_LENGTH).optional(),
   memberId: z.number().int().optional(),
   memberRole: z.enum(memberRoles).optional(),
-  category: categoryFilterSchema.optional(),
+  category: expenseSubcategoryKeySchema.optional(),
   from: z.date().optional(),
   to: z.date().optional(),
 });
@@ -223,7 +222,7 @@ export function filterChipLabels(
 }
 
 export const expenseLinkSchema = z.object({
-  category: categoryFilterSchema,
+  category: expenseSubcategoryKeySchema,
   from: calendarDateSchema,
   to: calendarDateSchema,
 });

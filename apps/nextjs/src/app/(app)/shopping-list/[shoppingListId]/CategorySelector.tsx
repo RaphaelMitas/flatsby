@@ -27,9 +27,9 @@ export function CategorySelector({
   onChange,
 }: CategorySelectorProps) {
   const t = useTranslations();
-  const { ai, visible, present, get } = useCategories("shopping");
+  const { ai, pickable, get } = useCategories("shopping");
   const selected = value === undefined ? ai : get(value);
-  const options = [ai, ...visible.map(present)];
+  const options = [ai, ...pickable(value)];
 
   return (
     <Sheet>

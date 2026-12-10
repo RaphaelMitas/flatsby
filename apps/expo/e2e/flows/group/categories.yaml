@@ -1,0 +1,131 @@
+appId: ${APP_ID}
+tags:
+  - group
+---
+# Mirrors the first test of apps/nextjs/e2e/group/category-settings.spec.ts:
+# add a custom shopping category in group settings, then file an item under it.
+- runFlow: ../../subflows/e2e-login.yaml
+- runFlow:
+    file: ../../subflows/create-shopping-list.yaml
+    env:
+      LIST_NAME: "Categories List"
+
+# Group settings -> Categories
+- runFlow:
+    file: ../../subflows/tap-tab.yaml
+    env:
+      TAB_ID: "tab-home"
+      TAB_LABEL: "Home"
+      TAB_X: "10%"
+      MARKER_ID: "home-group-settings"
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "home-group-settings"
+      MARKER_ID: "group-settings-details"
+- scrollUntilVisible:
+    element:
+      id: "category-settings-row"
+    direction: DOWN
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "category-settings-row"
+      MARKER_ID: "category-kind-shopping"
+
+# Add a custom shopping category with a name, an icon and a colour
+- scrollUntilVisible:
+    element:
+      id: "category-add"
+    direction: DOWN
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "category-add"
+      MARKER_ID: "category-name-input"
+- tapOn:
+    id: "category-name-input"
+- inputText: "Maestro Pets"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+# Tap a neutral text to dismiss the keyboard (hideKeyboard fails on iOS)
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Name"
+- scrollUntilVisible:
+    element:
+      id: "category-icon-cookie"
+    direction: DOWN
+- tapOn:
+    id: "category-icon-cookie"
+- scrollUntilVisible:
+    element:
+      id: "category-color-teal"
+    direction: DOWN
+- tapOn:
+    id: "category-color-teal"
+- scrollUntilVisible:
+    element:
+      id: "category-save"
+    direction: DOWN
+- tapOn:
+    id: "category-save"
+
+# Back on the list, the new category sits under "Your categories"
+- extendedWaitUntil:
+    visible:
+      id: "category-kind-shopping"
+    timeout: 15000
+- scrollUntilVisible:
+    element: "Maestro Pets"
+    direction: DOWN
+- assertVisible: "Your categories"
+
+# File an item under it
+- runFlow:
+    file: ../../subflows/tap-tab.yaml
+    env:
+      TAB_ID: "tab-shopping-list"
+      TAB_LABEL: "Shopping"
+      TAB_X: "30%"
+      MARKER_ID: "shopping-list-item-input"
+- tapOn:
+    id: "shopping-list-item-input"
+- inputText: "Dog Food"
+# Android reports the add form's untranslated bounds while the keyboard is up,
+# so a tap by id lands where the control used to be.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- tapOn:
+    id: "shopping-list-category-picker"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible:
+      id: "picker-item-produce"
+    timeout: 20000
+# The custom category comes after the built-ins, below the half-height sheet
+- repeat:
+    times: 6
+    while:
+      notVisible: "Maestro Pets"
+    commands:
+      - swipe:
+          start: "50%, 85%"
+          end: "50%, 55%"
+      - waitForAnimationToEnd
+- tapOn: "Maestro Pets"
+- tapOn:
+    id: "shopping-list-add-item-button"
+- extendedWaitUntil:
+    visible:
+      id: "shopping-list-item-checkbox-Dog Food"
+    timeout: 15000
+- assertVisible: "Maestro Pets"

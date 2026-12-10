@@ -34,7 +34,7 @@ export const categorySettings = {
   },
   errors: {
     limitReached:
-      "Ihr könnt bis zu {max} eigene Kategorien pro Listenart haben. Blende eine aus, um eine neue anzulegen.",
+      "Hier passen bis zu {max} eigene Kategorien rein. Blende eine aus, um eine neue anzulegen.",
     saveFailed:
       "Die Kategorie konnte nicht gespeichert werden. Versuch es nochmal.",
   },

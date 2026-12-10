@@ -5,21 +5,22 @@ import type {
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import { onlineManager } from "@tanstack/react-query";
 
+import { savedCategoryLook } from "@flatsby/validators/group-categories";
+
 import type { OptimisticOptions } from "./resultMutation";
 import { optimisticMutation } from "./resultMutation";
 import { neverAnswered } from "./trpcFailure";
 
 const MAX_UNANSWERED_RETRIES = 2;
 
-const withSaved =
-  ({ groupId: _groupId, ...saved }: SaveCategoryInput) =>
-  (rows: CategoryRow[]) => {
-    const isSaved = (row: CategoryRow) =>
-      row.kind === saved.kind && row.key === saved.key;
-    return rows.some(isSaved)
-      ? rows.map((row) => (isSaved(row) ? saved : row))
-      : [...rows, saved];
-  };
+const withSaved = (input: SaveCategoryInput) => (rows: CategoryRow[]) => {
+  const { kind, key } = input;
+  const look = savedCategoryLook(input);
+  const isSaved = (row: CategoryRow) => row.kind === kind && row.key === key;
+  return rows.some(isSaved)
+    ? rows.map((row) => (isSaved(row) ? { ...row, ...look } : row))
+    : [...rows, { kind, key, icon: null, color: null, ...look }];
+};
 
 export const categorySaveMutation = (
   queryClient: QueryClient,

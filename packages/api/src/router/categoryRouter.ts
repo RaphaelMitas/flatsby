@@ -10,6 +10,7 @@ import {
   MAX_CUSTOM_CATEGORY_ROWS,
   MAX_VISIBLE_CUSTOM_CATEGORIES,
   saveCategorySchema,
+  savedCategoryLook,
 } from "@flatsby/validators/group-categories";
 
 import { categoryRowColumns, categoryRows } from "../effect/categories";
@@ -37,10 +38,12 @@ export const categoryRouter = createTRPCRouter({
   save: protectedProcedure
     .input(saveCategorySchema)
     .output(getApiResultZod(categoryRowSchema))
-    .mutation(({ ctx, input: { groupId, kind, key, ...look } }) =>
+    .mutation(({ ctx, input }) =>
       runResult(
         ctx,
         Effect.gen(function* () {
+          const { groupId, kind, key } = input;
+          const look = savedCategoryLook(input);
           yield* requireMember(groupId);
           const database = yield* Database;
           const saved = yield* database.query("save category", (db) =>

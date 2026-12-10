@@ -39,14 +39,8 @@ export function ExpenseCategoryPicker({
 }: ExpenseCategoryPickerProps) {
   const { ai, getExpense, expenseOptions } = useCategories("expense");
   const selected = value === undefined ? ai : getExpense(value);
-  const options = expenseOptions();
-  const offered = [
-    ...(autoDetect ? [ai] : []),
-    ...options,
-    ...(options.some(({ key }) => key === selected.key) || selected === ai
-      ? []
-      : [selected]),
-  ];
+  const options = expenseOptions(value);
+  const offered = autoDetect ? [ai, ...options] : options;
 
   return (
     <BottomSheetPickerTrigger

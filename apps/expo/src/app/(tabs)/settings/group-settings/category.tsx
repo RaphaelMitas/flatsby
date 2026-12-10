@@ -1,7 +1,6 @@
 import type { CategoryIcon } from "@flatsby/validators/category-icons";
 import type { CategoryColorKey } from "@flatsby/validators/expenses/category-colors";
 import type {
-  CategoryKind,
   ResolvedCategory,
   SaveCategoryInput,
 } from "@flatsby/validators/group-categories";
@@ -21,9 +20,10 @@ import {
 } from "@flatsby/validators/expenses/category-colors";
 import {
   categoryKindSchema,
+  editCategoryInput,
   MAX_CATEGORY_NAME_LENGTH,
-  newCustomCategoryKey,
-  resolveCategories,
+  newCategoryInput,
+  resetCategoryInput,
   saveCategorySchema,
 } from "@flatsby/validators/group-categories";
 
@@ -42,75 +42,41 @@ import { useShoppingStore } from "~/utils/shopping-store";
 export default function CategoryEditScreen() {
   const params = useLocalSearchParams<{ kind?: string; key?: string }>();
   const kind = categoryKindSchema.safeParse(params.kind).data ?? "shopping";
-  const [newKey] = useState(newCustomCategoryKey);
+  const { selectedGroupId } = useShoppingStore();
+  const groupId = selectedGroupId ?? 0;
   const { categories } = useCategories(kind);
+  const [created] = useState(() => newCategoryInput(groupId, kind, categories));
   const category = categories.find(({ key }) => key === params.key);
+  const defaults = category ? editCategoryInput(groupId, category) : created;
 
   return (
-    <CategoryForm
-      key={category?.key ?? newKey}
-      kind={kind}
-      categoryKey={category?.key ?? newKey}
-      category={category}
-    />
+    <CategoryForm key={defaults.key} defaults={defaults} category={category} />
   );
 }
 
 function CategoryForm({
-  kind,
-  categoryKey,
+  defaults,
   category,
 }: {
-  kind: CategoryKind;
-  categoryKey: string;
+  defaults: SaveCategoryInput;
   category: ResolvedCategory | undefined;
 }) {
   const t = useTranslations();
   const router = useRouter();
-  const { selectedGroupId } = useShoppingStore();
-  const groupId = selectedGroupId ?? 0;
-  const save = useSaveCategory(groupId);
-  const builtin = resolveCategories(kind, []).find(
-    ({ key }) => key === categoryKey,
-  );
-  const hasIcon = !builtin || kind === "shopping";
+  const save = useSaveCategory(defaults.groupId);
+  const hasIcon = !category?.builtin || defaults.kind === "shopping";
 
-  const form = useForm({
-    schema: saveCategorySchema,
-    defaultValues: {
-      groupId,
-      kind,
-      key: categoryKey,
-      name: category?.name ?? null,
-      icon:
-        category && hasIcon && category.icon !== builtin?.icon
-          ? category.icon
-          : null,
-      color:
-        category && category.color !== builtin?.color ? category.color : null,
-      hidden: category?.hidden ?? false,
-    },
-  });
+  const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
+  const { isDirty } = form.formState;
   const icon = useWatch({ control: form.control, name: "icon" });
   const color = useWatch({ control: form.control, name: "color" });
-  const shownIcon = icon ?? builtin?.icon;
-  const shownColor = color ?? builtin?.color;
+  const shownIcon = icon ?? category?.icon;
+  const shownColor = color ?? category?.color;
 
-  const submit = (input: SaveCategoryInput) => {
-    save.mutate(input);
-    router.back();
+  const leave = (input?: SaveCategoryInput) => {
+    if (input) save.mutate(input);
+    router.dismissTo("/(tabs)/settings/group-settings/categories");
   };
-
-  const reset = () =>
-    submit({
-      groupId,
-      kind,
-      key: categoryKey,
-      name: null,
-      icon: null,
-      color: null,
-      hidden: false,
-    });
 
   return (
     <AppScrollView contentContainerClassName="p-4 pb-8">
@@ -136,8 +102,8 @@ function CategoryForm({
                 }
                 onBlur={field.onBlur}
                 placeholder={
-                  builtin?.defaultName
-                    ? t(builtin.defaultName)
+                  category?.defaultName
+                    ? t(category.defaultName)
                     : t("categorySettings.form.namePlaceholder")
                 }
                 error={!!fieldState.error}
@@ -162,9 +128,7 @@ function CategoryForm({
                   <IconGrid
                     selected={shownIcon}
                     color={shownColor}
-                    onPick={(picked) =>
-                      field.onChange(picked === builtin?.icon ? null : picked)
-                    }
+                    onPick={field.onChange}
                   />
                   <FormMessage />
                 </>
@@ -187,9 +151,7 @@ function CategoryForm({
                     accessibilityRole="button"
                     accessibilityLabel={t(`categorySettings.colors.${key}`)}
                     accessibilityState={{ selected: shownColor === key }}
-                    onPress={() =>
-                      field.onChange(key === builtin?.color ? null : key)
-                    }
+                    onPress={() => field.onChange(key)}
                     className={cn(
                       "h-10 w-10 items-center justify-center rounded-full",
                       categoryFillColorMap[key],
@@ -210,7 +172,7 @@ function CategoryForm({
           )}
         />
 
-        {categoryKey !== "other" && (
+        {defaults.key !== "other" && (
           <FormField
             name="hidden"
             control={form.control}
@@ -242,7 +204,9 @@ function CategoryForm({
             ? t("categorySettings.form.save")
             : t("categorySettings.form.create")
         }
-        onPress={form.handleSubmit(submit)}
+        onPress={form.handleSubmit((input) =>
+          leave(category && !isDirty ? undefined : input),
+        )}
       />
 
       {category?.changed && (
@@ -252,7 +216,7 @@ function CategoryForm({
           variant="ghost"
           icon="rotate-ccw"
           className="mt-4"
-          onPress={reset}
+          onPress={() => leave(resetCategoryInput(defaults.groupId, category))}
         />
       )}
     </AppScrollView>
@@ -261,7 +225,7 @@ function CategoryForm({
 
 const iconTileClasses = (
   isSelected: boolean,
-  color: CategoryColorKey | undefined,
+  color: CategoryColorKey | null | undefined,
 ) => {
   if (!isSelected) return { tile: "bg-muted", icon: "text-foreground" };
   if (!color) return { tile: "bg-primary", icon: "text-primary-foreground" };
@@ -280,8 +244,8 @@ function IconGrid({
   color,
   onPick,
 }: {
-  selected: CategoryIcon | undefined;
-  color: CategoryColorKey | undefined;
+  selected: CategoryIcon | null | undefined;
+  color: CategoryColorKey | null | undefined;
   onPick: (icon: CategoryIcon) => void;
 }) {
   return (

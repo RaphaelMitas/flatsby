@@ -27,7 +27,6 @@ export interface CategoryLook {
   label: string;
   description: string | null;
   iconName: IconProps["name"];
-  colorKey: CategoryColorKey;
   color: string;
   bgColor: string;
   borderColor: string;
@@ -45,7 +44,6 @@ const lookOf = (
   label,
   description,
   iconName,
-  colorKey,
   color: getCategoryTextColor(colorKey),
   bgColor: categoryBgColorMap[colorKey],
   borderColor: categoryBorderColorMap[colorKey],
@@ -107,14 +105,16 @@ export function useCategories(kind: CategoryKind) {
     );
   };
 
+  const ai = aiLooks[kind](t);
+
   return {
     categories: resolved.categories,
-    visible: resolved.visible,
-    ai: aiLooks[kind](t),
+    pickable: (selected?: string) => resolved.pickable(selected).map(look),
+    ai,
     look,
-    get: (key: string) => look(resolved.get(key)),
+    get: (key: string) => (key === ai.key ? ai : look(resolved.get(key))),
     getExpense,
-    expenseOptions: () =>
-      resolved.expenseOptions().map(({ key }) => getExpense(key)),
+    expenseOptions: (selected?: string) =>
+      resolved.expenseOptions(selected).map(({ key }) => getExpense(key)),
   };
 }

@@ -29,8 +29,9 @@ export function ExpenseCategorySelector({
   autoDetect,
 }: ExpenseCategorySelectorProps) {
   const t = useTranslations();
-  const { ai, getExpense, options } = useCategories("expense");
+  const { ai, getExpense, expenseOptions } = useCategories("expense");
   const selected = value === undefined ? ai : getExpense(value);
+  const options = expenseOptions(value);
   const items = autoDetect ? [ai, ...options] : options;
 
   return (

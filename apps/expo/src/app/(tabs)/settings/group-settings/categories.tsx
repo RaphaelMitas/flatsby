@@ -7,6 +7,11 @@ import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslations } from "use-intl";
 
+import {
+  isCustomCategoryLimitReached,
+  MAX_VISIBLE_CUSTOM_CATEGORIES,
+} from "@flatsby/validators/group-categories";
+
 import { useCategories } from "~/components/categories/useCategories";
 import { SettingsItem } from "~/components/settings/SettingsItem";
 import { SettingsSection } from "~/components/settings/SettingsSection";
@@ -43,6 +48,7 @@ export default function CategorySettingsScreen() {
 
   const shown = categories.filter(({ hidden }) => !hidden);
   const hidden = categories.filter((category) => category.hidden);
+  const isFull = isCustomCategoryLimitReached(categories);
 
   return (
     <SafeAreaView>
@@ -75,8 +81,15 @@ export default function CategorySettingsScreen() {
           <SettingsItem
             testID="category-add"
             title={t("categorySettings.add")}
+            subtitle={
+              isFull
+                ? t("categorySettings.errors.limitReached", {
+                    max: MAX_VISIBLE_CUSTOM_CATEGORIES,
+                  })
+                : undefined
+            }
             iconName="plus"
-            onPress={() => edit()}
+            onPress={isFull ? undefined : () => edit()}
           />
         </SettingsSection>
 

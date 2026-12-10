@@ -32,7 +32,7 @@ export const categorySettings = {
   },
   errors: {
     limitReached:
-      "You can have up to {max} own categories per list type. Hide one to add another.",
+      "You can have up to {max} of your own categories here. Hide one to add another.",
     saveFailed: "Couldn't save the category. Try again.",
   },
   colors: {

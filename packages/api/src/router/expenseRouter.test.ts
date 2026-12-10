@@ -178,6 +178,15 @@ describe("expense.getGroupExpenses", () => {
     expect(where()).not.toContain(rowless);
   });
 
+  it("keeps other itself in the other filter once the group renamed it", async () => {
+    groupHasRows("other", custom);
+
+    await list(undefined, "other");
+
+    expect(where()).toContain(custom);
+    expect(where()).not.toContain("other");
+  });
+
   it("filters by a custom key", async () => {
     groupHasRows(custom);
 

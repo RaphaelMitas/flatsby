@@ -3,12 +3,12 @@
 import type {
   CategoryKind,
   ResolvedCategory,
+  SaveCategoryInput,
 } from "@flatsby/validators/group-categories";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ChevronRight, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -17,17 +17,19 @@ import { Button, buttonVariants } from "@flatsby/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@flatsby/ui/tabs";
 import {
   categoryKinds,
+  editCategoryInput,
+  isCustomCategoryLimitReached,
   MAX_VISIBLE_CUSTOM_CATEGORIES,
-  newCustomCategoryKey,
+  newCategoryInput,
 } from "@flatsby/validators/group-categories";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
-import { useCategories, useCategoryList } from "~/hooks/use-categories";
+import { useCategories } from "~/hooks/use-categories";
 import { CategoryDialog } from "./CategoryDialog";
 import { useSaveCategory } from "./useSaveCategory";
 
 interface Draft {
-  key: string;
+  input: SaveCategoryInput;
   opened: number;
 }
 
@@ -37,14 +39,12 @@ export function CategorySettings() {
   const [kind, setKind] = useState<CategoryKind>("shopping");
   const [draft, setDraft] = useState<Draft | null>(null);
   const { categories, present } = useCategories(kind);
-  const { data } = useQuery(useCategoryList());
   const save = useSaveCategory(currentGroup?.id ?? 0);
 
   if (!currentGroup) redirect("/group");
 
-  const rows = data?.success ? data.data : [];
-  const open = (key: string) =>
-    setDraft((previous) => ({ key, opened: (previous?.opened ?? 0) + 1 }));
+  const open = (input: SaveCategoryInput) =>
+    setDraft((previous) => ({ input, opened: (previous?.opened ?? 0) + 1 }));
   const builtins = categories.filter(
     ({ builtin, hidden }) => builtin && !hidden,
   );
@@ -52,8 +52,7 @@ export function CategorySettings() {
     ({ builtin, hidden }) => !builtin && !hidden,
   );
   const hidden = categories.filter((category) => category.hidden);
-  const isFull = custom.length >= MAX_VISIBLE_CUSTOM_CATEGORIES;
-  const editing = categories.find(({ key }) => key === draft?.key);
+  const isFull = isCustomCategoryLimitReached(categories);
 
   const list = (items: ResolvedCategory[]) =>
     items.map((category) => {
@@ -63,7 +62,7 @@ export function CategorySettings() {
           key={category.key}
           type="button"
           data-testid={`category-row-${category.key}`}
-          onClick={() => open(category.key)}
+          onClick={() => open(editCategoryInput(currentGroup.id, category))}
           className="hover:bg-muted flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
         >
           <span
@@ -130,7 +129,9 @@ export function CategorySettings() {
         variant="outline"
         data-testid="category-add"
         disabled={isFull}
-        onClick={() => open(newCustomCategoryKey())}
+        onClick={() =>
+          open(newCategoryInput(currentGroup.id, kind, categories))
+        }
       >
         <Plus />
         {t("categorySettings.add")}
@@ -157,11 +158,8 @@ export function CategorySettings() {
       {draft && (
         <CategoryDialog
           key={draft.opened}
-          groupId={currentGroup.id}
-          kind={kind}
-          categoryKey={draft.key}
-          category={editing}
-          row={rows.find((row) => row.kind === kind && row.key === draft.key)}
+          defaults={draft.input}
+          category={categories.find(({ key }) => key === draft.input.key)}
           onClose={() => setDraft(null)}
           onSave={(input) => {
             save.mutate(input);

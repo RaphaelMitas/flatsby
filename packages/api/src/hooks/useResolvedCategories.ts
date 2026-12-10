@@ -40,7 +40,8 @@ export function useResolvedCategories(
 
     return {
       categories,
-      visible: categories.filter((category) => !category.hidden),
+      pickable: (selected?: string) =>
+        categories.filter(({ hidden, key }) => !hidden || key === selected),
       get: (key: string) => {
         const category = byKey.get(key);
         if (!category) noteUnknown(key);
@@ -51,7 +52,16 @@ export function useResolvedCategories(
         if (resolved.key !== subcategory) noteUnknown(subcategory);
         return resolved;
       },
-      expenseOptions: () => visibleExpenseCategories(categories),
+      expenseOptions: (selected?: string) => {
+        const options = visibleExpenseCategories(categories);
+        const current =
+          selected === undefined
+            ? undefined
+            : resolveExpenseCategory(selected, categories);
+        return !current || options.some(({ key }) => key === current.key)
+          ? options
+          : [...options, current];
+      },
     };
   }, [kind, rows]);
 }

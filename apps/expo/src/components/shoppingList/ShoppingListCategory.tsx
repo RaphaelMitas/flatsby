@@ -38,24 +38,15 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
   ...props
 }) => {
   const t = useTranslations();
-  const { ai, visible, look, get } = useCategories("shopping");
-  const offered = [ai, ...visible.map(look)];
-  const selected =
-    value === undefined
-      ? undefined
-      : (offered.find(({ key }) => key === value) ?? get(value));
-  const categoryItems = (
-    selected && !offered.includes(selected) && selected.key === value
-      ? [...offered, selected]
-      : offered
-  ).map(pickerItem);
+  const { ai, pickable, get } = useCategories("shopping");
+  const selected = value === undefined ? undefined : get(value);
   const displayTitle =
     triggerTitle ?? selected?.label ?? t("common.selectCategory");
 
   return (
     <BottomSheetPickerTrigger
-      items={categoryItems}
-      selectedId={value}
+      items={[ai, ...pickable(value)].map(pickerItem)}
+      selectedId={selected?.key}
       onSelect={(item) => onChange?.(item.id)}
       triggerTitle={displayTitle}
       iconButton={iconButton}

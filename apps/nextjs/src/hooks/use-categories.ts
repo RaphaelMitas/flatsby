@@ -24,7 +24,7 @@ import { useTRPC } from "~/trpc/react";
 
 export interface Categories {
   categories: ResolvedCategory[];
-  visible: ResolvedCategory[];
+  pickable: (selected?: string) => CategoryPresentation[];
   ai: CategoryPresentation;
   present: (category: ResolvedCategory) => CategoryPresentation;
   get: (key: string) => CategoryPresentation;
@@ -32,10 +32,10 @@ export interface Categories {
 
 export interface ExpenseCategories extends Categories {
   getExpense: (subcategory: string) => CategoryPresentation;
-  options: CategoryPresentation[];
+  expenseOptions: (selected?: string) => CategoryPresentation[];
 }
 
-export function useCategoryList() {
+function useCategoryList() {
   const trpc = useTRPC();
   const { currentGroup } = useGroupContext();
   return trpc.category.list.queryOptions(
@@ -85,11 +85,12 @@ export function useCategories(kind: CategoryKind): ExpenseCategories {
 
   return {
     categories: resolved.categories,
-    visible: resolved.visible,
+    pickable: (selected?: string) => resolved.pickable(selected).map(present),
     ai,
     present,
     get: (key: string) => (key === ai.key ? ai : present(resolved.get(key))),
     getExpense,
-    options: resolved.expenseOptions().map(({ key }) => getExpense(key)),
+    expenseOptions: (selected?: string) =>
+      resolved.expenseOptions(selected).map(({ key }) => getExpense(key)),
   };
 }

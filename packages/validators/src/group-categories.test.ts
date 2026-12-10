@@ -11,11 +11,14 @@ import {
 import {
   categoryLabel,
   foldCategoryValue,
+  isCustomCategoryLimitReached,
   keepsStoredCategory,
+  newCategoryInput,
   newCustomCategoryKey,
   resolveCategories,
   resolveExpenseCategory,
   saveCategorySchema,
+  savedCategoryLook,
   storedCategoryValue,
   visibleExpenseCategories,
 } from "./group-categories";
@@ -207,6 +210,66 @@ describe("saveCategorySchema", () => {
   it("rejects an icon outside the catalog and the reserved primary colour", () => {
     expect(issues({ icon: "trash" })).toEqual(["icon"]);
     expect(issues({ color: "primary" })).toEqual(["color"]);
+  });
+});
+
+describe("what a save stores", () => {
+  it("keeps the stored icon and colour when the form never touched them", () => {
+    const { icon: _icon, color: _color, ...untouched } = save;
+
+    expect(savedCategoryLook(saveCategorySchema.parse(untouched))).toEqual({
+      name: "Drogerie",
+      hidden: false,
+    });
+  });
+
+  it("stores a built-in's own icon or colour as no override", () => {
+    const input = saveCategorySchema.parse({
+      ...save,
+      key: "dairy",
+      name: null,
+      icon: "milk",
+      color: "teal",
+    });
+
+    expect(savedCategoryLook(input)).toEqual({
+      name: null,
+      hidden: false,
+      icon: null,
+      color: "teal",
+    });
+  });
+});
+
+describe("a new category", () => {
+  it("opens with an icon and a colour no visible category uses", () => {
+    const categories = resolveCategories("shopping", []);
+    const input = newCategoryInput(1, "shopping", categories);
+
+    expect(input.icon).toBe("tag");
+    expect(categories.map(({ color }) => color)).not.toContain(input.color);
+    expect(
+      saveCategorySchema.safeParse({ ...input, name: "Drogerie" }).success,
+    ).toBe(true);
+  });
+
+  it("is refused at 30 visible custom categories, hidden ones aside", () => {
+    const rows = Array.from({ length: 30 }, (_, index) =>
+      row({ key: `custom-${index.toString(16).padStart(8, "0")}` }),
+    );
+    const [first, ...rest] = rows;
+
+    expect(
+      isCustomCategoryLimitReached(resolveCategories("shopping", rows)),
+    ).toBe(true);
+    expect(
+      isCustomCategoryLimitReached(
+        resolveCategories("shopping", [
+          ...rest,
+          row({ ...first, hidden: true }),
+        ]),
+      ),
+    ).toBe(false);
   });
 });
 
