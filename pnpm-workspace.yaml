@@ -20,14 +20,6 @@ audit:
     # @esbuild-kit/core-utils@3.3.2, which pins ~0.18.20. The @esbuild-kit packages
     # are deprecated (folded into tsx); clears when drizzle-kit drops esm-loader.
     - GHSA-67mh-4wv8-2f99
-    # zod <4.6.6 and glob <=14.0.5 - only the new majors are patched. Reached only
-    # via Expo 58 build tooling, never untrusted input. Newer SDK 58 patches drop
-    # both, but refreshing them inside expo's ranges leaves a mixed tree (duplicate
-    # autolinking and log-box, a new Metro transformer), so they clear with the
-    # next `expo install --fix`.
-    - GHSA-mrhx-c7xc-m3w5
-    - GHSA-qxr8-q827-836c
-    - GHSA-c6wh-w8c3-cv3g
     # css-what <8.1.0 - react-native-svg 15.16.2 (latest) > css-select 5, which
     # takes css-what ^6; only css-select 7 moves to the patched css-what 8. Only
     # SvgCss parses selectors with it, and the app renders SVGs through SvgXml
@@ -35,9 +27,8 @@ audit:
     - GHSA-4x64-245j-54h4
     - GHSA-2xp8-p559-r942
     - GHSA-9j36-46c5-8qff
-    # minimatch <=11.0.7 - only 11.x is patched. Pulled in by glob 13 and by
-    # @expo/fingerprint, which keeps minimatch ^10 on latest and canary. Build
-    # tooling matching our own globs. Clears once glob 13 is gone and
+    # minimatch <=11.0.7 - only 11.x is patched. @expo/fingerprint 0.22.0 (latest)
+    # keeps minimatch ^10, matching our own globs at build time. Clears when
     # @expo/fingerprint moves to minimatch 11.
     - GHSA-c859-jr93-m5j4
     - GHSA-g3hv-75wg-m249
