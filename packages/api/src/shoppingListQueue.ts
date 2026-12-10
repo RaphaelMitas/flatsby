@@ -194,10 +194,7 @@ export const shoppingListQueue = ({
     ),
     onMutate: (input: ClaimInput) =>
       patchItems(items(), (data) =>
-        claimShoppingListItemInCache(data, {
-          id: realId(input.id),
-          claimedByGroupMemberId: input.groupMemberId,
-        }),
+        claimShoppingListItemInCache(data, { ...input, id: realId(input.id) }),
       ),
     onSettled,
   };

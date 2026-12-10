@@ -246,7 +246,7 @@ function ClaimerPicker({
           onPress={() => onPick(member.id)}
         >
           <ClaimerInitial
-            letter={initials(member.user.name.trim(), 1)}
+            letter={initials(member.user.name, 1)}
             mine={member.id === currentMemberId}
             large
           />

@@ -113,20 +113,12 @@ const ShoppingListItem = ({
 
   const claimShoppingListItemMutation = useMutation(
     trpc.shoppingList.claimShoppingListItem.mutationOptions(
-      optimisticItems(
-        (
-          old,
-          { id, groupMemberId }: { id: number; groupMemberId: number | null },
-        ) =>
-          claimShoppingListItemInCache(old, {
-            id,
-            claimedByGroupMemberId: groupMemberId,
-          }),
-      ),
+      optimisticItems(claimShoppingListItemInCache),
     ),
   );
 
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
+  const claimLabel = claimer ? claimedByLabel(claimer, t) : undefined;
   const handleCheckboxChange = (completed: boolean) => {
     updateShoppingListItemMutation.mutate({
       ...item,
@@ -231,8 +223,8 @@ const ShoppingListItem = ({
                   <span
                     data-testid={`shopping-list-item-claimed-${item.id}`}
                     role="img"
-                    title={claimedByLabel(claimer, t)}
-                    aria-label={claimedByLabel(claimer, t)}
+                    title={claimLabel}
+                    aria-label={claimLabel}
                     className={cn(
                       "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
                       claimer.mine

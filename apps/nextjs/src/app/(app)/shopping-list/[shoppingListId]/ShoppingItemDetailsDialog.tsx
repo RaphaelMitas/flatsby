@@ -99,7 +99,7 @@ function ItemDetails({
                 onClick={() => assign(member.id)}
               >
                 <Initial
-                  letter={initials(member.user.name.trim(), 1)}
+                  letter={initials(member.user.name, 1)}
                   mine={member.id === currentMemberId}
                   large
                 />

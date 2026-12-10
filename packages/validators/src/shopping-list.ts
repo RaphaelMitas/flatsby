@@ -127,6 +127,9 @@ export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
 export const claimShoppingListItemSchema = shoppingListItemSchema
   .pick({ id: true })
   .extend({ groupMemberId: z.number().nullable() });
+export type ClaimShoppingListItemInput = z.infer<
+  typeof claimShoppingListItemSchema
+>;
 
 export const createShoppingListItemFormSchema = shoppingListItemSchema.pick({
   name: true,
@@ -178,7 +181,7 @@ export const itemClaimer = (
   if (!member) return { name: null, initial: "?", mine };
   return {
     name: member.user.name,
-    initial: initials(member.user.name.trim(), 1),
+    initial: initials(member.user.name, 1),
     mine,
   };
 };
