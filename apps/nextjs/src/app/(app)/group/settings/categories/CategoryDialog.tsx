@@ -115,7 +115,9 @@ export function CategoryDialog({
                       onBlur={field.onBlur}
                       value={shown.name ?? ""}
                       onChange={(event) =>
-                        field.onChange(event.target.value || null)
+                        field.onChange(
+                          event.target.value.trim() ? event.target.value : null,
+                        )
                       }
                       data-testid="category-name-input"
                       placeholder={

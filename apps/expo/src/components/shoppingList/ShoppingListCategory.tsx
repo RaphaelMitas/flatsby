@@ -29,7 +29,7 @@ export const CategoryPicker: React.FC<CategoryPickerProps> = ({
 
   return (
     <BottomSheetPickerTrigger
-      items={[ai, ...pickable(value)].map((category) =>
+      items={[...pickable(value), ai].map((category) =>
         categoryPickerItem(category, 20),
       )}
       selectedId={selected?.key}

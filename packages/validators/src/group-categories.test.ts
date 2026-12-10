@@ -8,7 +8,10 @@ import {
 } from "./expenses/categories";
 import {
   categoryLabel,
+  editCategoryInput,
+  filterableCategories,
   foldCategoryValue,
+  hasCategoryChange,
   isCustomCategoryLimitReached,
   keepsStoredCategory,
   newCategoryInput,
@@ -236,6 +239,35 @@ describe("what a save stores", () => {
       icon: null,
       color: "teal",
     });
+  });
+});
+
+describe("an edit", () => {
+  it("has nothing to save until a field is touched", () => {
+    const [dairy] = resolveCategories("shopping", []).filter(
+      ({ key }) => key === "dairy",
+    );
+    const untouched = dairy && editCategoryInput(1, dairy);
+
+    expect(untouched && hasCategoryChange(untouched)).toBe(false);
+    expect(untouched && hasCategoryChange({ ...untouched, name: null })).toBe(
+      true,
+    );
+  });
+});
+
+describe("the shopping filter", () => {
+  it("drops a hidden category unless it still has items or is selected", () => {
+    const categories = resolveCategories("shopping", [
+      row({ key: "dairy", hidden: true }),
+      row({ key: "bakery", hidden: true }),
+      row({ key: "snacks", hidden: true }),
+    ]);
+    const keys = filterableCategories(categories, { dairy: 2 }, "bakery").map(
+      ({ key }) => key,
+    );
+
+    expect(keys).toEqual(categoryIds.filter((id) => id !== "snacks"));
   });
 });
 

@@ -100,7 +100,7 @@ function CategoryForm({
                 testID="category-name-input"
                 value={shown.name ?? ""}
                 onChangeText={(text) =>
-                  field.onChange(text === "" ? null : text)
+                  field.onChange(text.trim() ? text : null)
                 }
                 onBlur={field.onBlur}
                 placeholder={
