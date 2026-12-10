@@ -10,7 +10,10 @@ import type {
   CategoryId,
   CategoryIdWithAiAutoSelect,
 } from "@flatsby/validators/categories";
-import type { ShoppingListItem as ShoppingListItemData } from "@flatsby/validators/shopping-list";
+import type {
+  NamedMember,
+  ShoppingListItem as ShoppingListItemData,
+} from "@flatsby/validators/shopping-list";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash } from "lucide-react";
 import {
@@ -42,7 +45,7 @@ export interface ShoppingListItemProps {
   groupId: number;
   shoppingListId: number;
   item: ShoppingListItemData;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   selectedCategory: CategoryId | null;
 }

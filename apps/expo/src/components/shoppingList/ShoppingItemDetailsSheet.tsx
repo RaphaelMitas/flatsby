@@ -1,12 +1,16 @@
 import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
-import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
+import type {
+  NamedMember,
+  ShoppingListItem,
+} from "@flatsby/validators/shopping-list";
 import type { ReactNode, RefObject } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
+import { meFirst } from "@flatsby/validators/group";
 import { initials } from "@flatsby/validators/initials";
 import {
   canClaim,
@@ -22,7 +26,7 @@ import { SheetModal } from "~/lib/ui/sheet-modal";
 import { cn } from "~/lib/utils";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
-import DeleteConfirmationModal from "../DeleteConfirmationModal";
+import { ClaimerInitial } from "./ClaimerInitial";
 import { getCategoryData } from "./ShoppingListCategory";
 import { editItemHref } from "./ShoppingListUtils";
 
@@ -31,8 +35,9 @@ interface ShoppingItemDetailsSheetProps {
   item: ShoppingListItem | undefined;
   groupId: number;
   shoppingListId: number;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
   currentMemberId: number | undefined;
+  onDelete: (item: ShoppingListItem) => void;
 }
 
 export function ShoppingItemDetailsSheet({
@@ -42,15 +47,17 @@ export function ShoppingItemDetailsSheet({
   shoppingListId,
   groupMembers,
   currentMemberId,
+  onDelete,
 }: ShoppingItemDetailsSheetProps) {
-  const t = useTranslations();
   const router = useRouter();
   const [picking, setPicking] = useState(false);
-  const [deleting, setDeleting] = useState<ShoppingListItem | null>(null);
   const afterDismiss = useRef<(() => void) | null>(null);
 
   const claimMutation = useMutation(shoppingListMutations.claim);
-  const deleteMutation = useMutation(shoppingListMutations.delete);
+
+  useEffect(() => {
+    if (!item) sheetRef.current?.dismiss();
+  }, [item, sheetRef]);
 
   const closeThen = (run: () => void) => {
     afterDismiss.current = run;
@@ -69,53 +76,37 @@ export function ShoppingItemDetailsSheet({
   };
 
   return (
-    <>
-      <SheetModal
-        ref={sheetRef}
-        onDismiss={() => {
-          setPicking(false);
-          const run = afterDismiss.current;
-          afterDismiss.current = null;
-          run?.();
-        }}
-      >
-        <View className="px-5 pb-10">
-          {item &&
-            (picking ? (
-              <ClaimerPicker
-                item={item}
-                groupMembers={groupMembers}
-                currentMemberId={currentMemberId}
-                onPick={assign}
-              />
-            ) : (
-              <ItemDetails
-                item={item}
-                groupMembers={groupMembers}
-                currentMemberId={currentMemberId}
-                onPickClaimer={() => setPicking(true)}
-                onAssign={assign}
-                onEdit={() => closeThen(() => router.push(editItemHref(item)))}
-                onDelete={() => closeThen(() => setDeleting(item))}
-              />
-            ))}
-        </View>
-      </SheetModal>
-
-      <DeleteConfirmationModal
-        visible={deleting !== null}
-        onClose={() => setDeleting(null)}
-        onConfirm={() => {
-          if (deleting) deleteMutation.mutate({ id: deleting.id });
-          setDeleting(null);
-        }}
-        itemName={deleting?.name ?? ""}
-        title={t("shoppingList.item.deleteTitle")}
-        description={t("shoppingList.item.deleteDescription", {
-          name: deleting?.name ?? "",
-        })}
-      />
-    </>
+    <SheetModal
+      ref={sheetRef}
+      onDismiss={() => {
+        setPicking(false);
+        const run = afterDismiss.current;
+        afterDismiss.current = null;
+        run?.();
+      }}
+    >
+      <View className="px-5 pb-10">
+        {item &&
+          (picking ? (
+            <ClaimerPicker
+              item={item}
+              groupMembers={groupMembers}
+              currentMemberId={currentMemberId}
+              onPick={assign}
+            />
+          ) : (
+            <ItemDetails
+              item={item}
+              groupMembers={groupMembers}
+              currentMemberId={currentMemberId}
+              onPickClaimer={() => setPicking(true)}
+              onAssign={assign}
+              onEdit={() => closeThen(() => router.push(editItemHref(item)))}
+              onDelete={() => closeThen(() => onDelete(item))}
+            />
+          ))}
+      </View>
+    </SheetModal>
   );
 }
 
@@ -129,7 +120,7 @@ function ItemDetails({
   onDelete,
 }: {
   item: ShoppingListItem;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   onPickClaimer: () => void;
   onAssign: (groupMemberId: number | null) => void;
@@ -184,7 +175,7 @@ function ItemDetails({
           >
             {claimer ? (
               <>
-                <Initial letter={claimer.initial} mine={claimer.mine} />
+                <ClaimerInitial letter={claimer.initial} mine={claimer.mine} />
                 <FactValue>{claimerName(claimer, t)}</FactValue>
               </>
             ) : (
@@ -247,15 +238,12 @@ function ClaimerPicker({
   onPick,
 }: {
   item: ShoppingListItem;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   onPick: (groupMemberId: number | null) => void;
 }) {
   const t = useTranslations();
-  const people = [...groupMembers].sort(
-    (a, b) =>
-      Number(b.id === currentMemberId) - Number(a.id === currentMemberId),
-  );
+  const people = meFirst(groupMembers, currentMemberId);
 
   return (
     <View testID="shopping-list-item-claimer-picker">
@@ -269,7 +257,7 @@ function ClaimerPicker({
           selected={item.claimedByGroupMemberId === member.id}
           onPress={() => onPick(member.id)}
         >
-          <Initial
+          <ClaimerInitial
             letter={initials(member.user.name.trim(), 1)}
             mine={member.id === currentMemberId}
             large
@@ -379,35 +367,5 @@ function FactValue({
     >
       {children}
     </Text>
-  );
-}
-
-function Initial({
-  letter,
-  mine,
-  large,
-}: {
-  letter: string;
-  mine: boolean;
-  large?: boolean;
-}) {
-  return (
-    <View
-      className={cn(
-        "items-center justify-center rounded-full",
-        large ? "size-10" : "size-6",
-        mine ? "bg-primary" : "bg-muted",
-      )}
-    >
-      <Text
-        className={cn(
-          "font-semibold",
-          large ? "text-sm" : "text-xs",
-          mine ? "text-primary-foreground" : "text-muted-foreground",
-        )}
-      >
-        {letter}
-      </Text>
-    </View>
   );
 }

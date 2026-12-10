@@ -69,7 +69,6 @@ export const shoppingList = {
     nobodyYet: "Nobody yet",
     someone: "Someone",
     unclaim: "Not me after all",
-    unknownMember: "Unknown",
     update: "Update",
     whoIsGettingIt: "Who's getting it",
     whoIsGettingItTitle: "Who's getting {name}?",

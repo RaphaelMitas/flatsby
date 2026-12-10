@@ -1,5 +1,6 @@
 import { expect, test } from "../fixtures/auth";
 import { selectShoppingListCategory } from "../helpers/categories";
+import { addPlaceholder } from "../helpers/group";
 import {
   addShoppingListItem,
   createShoppingList,
@@ -149,9 +150,10 @@ test.describe("Shopping List Items", () => {
     await expect(authPage.getByText(newName, { exact: true })).toHaveCount(0);
   });
 
-  test("Claim Item: claiming an item from its details marks it, picking nobody clears the mark", async ({
+  test("Claim Item: you can take an item, hand it to a flatmate, and set it back to nobody", async ({
     authPage,
   }) => {
+    await addPlaceholder(authPage, "Tom");
     await createShoppingList(authPage);
 
     const itemName = `Claim Me ${Date.now()}`;
@@ -165,17 +167,33 @@ test.describe("Shopping List Items", () => {
     const claimedChip = listItem.getByTestId(
       /^shopping-list-item-claimed-\d+$/,
     );
+    const openClaimerPicker = async () => {
+      await listItem.getByText(itemName, { exact: true }).click();
+      await authPage
+        .getByTestId(/^shopping-list-item-details-claimer-\d+$/)
+        .click();
+    };
 
     await listItem.getByText(itemName, { exact: true }).click();
     await authPage
       .getByTestId(/^shopping-list-item-details-claim-\d+$/)
       .click();
-    await expect(claimedChip).toBeVisible();
+    await expect(claimedChip).toHaveAttribute(
+      "aria-label",
+      "You're getting it",
+    );
 
-    await listItem.getByText(itemName, { exact: true }).click();
+    await openClaimerPicker();
     await authPage
-      .getByTestId(/^shopping-list-item-details-claimer-\d+$/)
+      .getByTestId(/^shopping-list-item-claimer-\d+$/)
+      .filter({ hasText: "Tom" })
       .click();
+    await expect(claimedChip).toHaveAttribute(
+      "aria-label",
+      "Tom is getting it",
+    );
+
+    await openClaimerPicker();
     await authPage.getByTestId("shopping-list-item-claimer-nobody").click();
     await expect(claimedChip).toHaveCount(0);
   });

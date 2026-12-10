@@ -9,6 +9,7 @@ import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
 import { memberPerson } from "@flatsby/validators/expenses/formatting";
+import { meFirst } from "@flatsby/validators/group";
 
 export type MemberLookup = Map<number, GroupMemberWithUserInfo>;
 
@@ -100,24 +101,22 @@ export function TurnBar({
       >
         {t("all")}
       </Chip>
-      {[...members.values()]
-        .sort((a, b) => Number(b.id === meId) - Number(a.id === meId))
-        .map((person) => (
-          <Chip
-            key={person.id}
-            selected={member === person.id}
-            onClick={() => onChange(member === person.id ? null : person.id)}
-            testId={`calendar-filter-${person.id}`}
-          >
-            <UserAvatar
-              {...memberPerson(person)}
-              size="sm"
-              className="text-foreground"
-            />
-            {person.id === meId ? t("you") : person.user.name}
-            <span className="opacity-60">{turns.get(person.id) ?? 0}</span>
-          </Chip>
-        ))}
+      {meFirst(members.values(), meId).map((person) => (
+        <Chip
+          key={person.id}
+          selected={member === person.id}
+          onClick={() => onChange(member === person.id ? null : person.id)}
+          testId={`calendar-filter-${person.id}`}
+        >
+          <UserAvatar
+            {...memberPerson(person)}
+            size="sm"
+            className="text-foreground"
+          />
+          {person.id === meId ? t("you") : person.user.name}
+          <span className="opacity-60">{turns.get(person.id) ?? 0}</span>
+        </Chip>
+      ))}
     </div>
   );
 }

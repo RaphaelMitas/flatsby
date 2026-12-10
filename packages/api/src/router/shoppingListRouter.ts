@@ -545,6 +545,7 @@ export const shoppingList = createTRPCRouter({
                   and(
                     eq(shoppingListItems.id, input.id),
                     eq(shoppingListItems.completed, false),
+                    sql`${shoppingListItems.claimedByGroupMemberId} is distinct from ${input.groupMemberId}`,
                   ),
                 )
                 .returning({ id: shoppingListItems.id }),

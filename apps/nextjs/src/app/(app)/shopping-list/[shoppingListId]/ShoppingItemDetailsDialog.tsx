@@ -1,6 +1,9 @@
 "use client";
 
-import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
+import type {
+  NamedMember,
+  ShoppingListItem,
+} from "@flatsby/validators/shopping-list";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -20,6 +23,7 @@ import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
 import { getCategoryData } from "@flatsby/ui/categories";
 import { Dialog, DialogContent, DialogTitle } from "@flatsby/ui/dialog";
+import { meFirst } from "@flatsby/validators/group";
 import { initials } from "@flatsby/validators/initials";
 import {
   canClaim,
@@ -32,7 +36,7 @@ interface ShoppingItemDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item: ShoppingListItem;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   onAssign: (groupMemberId: number | null) => void;
   onEdit: () => void;
@@ -81,10 +85,7 @@ function ItemDetails({
     close();
   };
 
-  const people = [...groupMembers].sort(
-    (a, b) =>
-      Number(b.id === currentMemberId) - Number(a.id === currentMemberId),
-  );
+  const people = meFirst(groupMembers, currentMemberId);
 
   return (
     <>

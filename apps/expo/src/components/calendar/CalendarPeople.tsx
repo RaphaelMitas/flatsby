@@ -5,6 +5,7 @@ import { ScrollView, Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 
 import { memberPerson } from "@flatsby/validators/expenses/formatting";
+import { meFirst } from "@flatsby/validators/group";
 
 import { Chip } from "~/lib/ui/chip";
 import { cn } from "~/lib/utils";
@@ -123,28 +124,24 @@ export function TurnBar({
         active={member === null}
         onPress={() => onChange(null)}
       />
-      {[...group.groupMembers]
-        .sort(
-          (a, b) => Number(b.id === people.meId) - Number(a.id === people.meId),
-        )
-        .map(({ id }) => {
-          const person = people.person(id);
-          return (
-            <Chip
-              key={id}
-              testID={`calendar-filter-${id}`}
-              label={`${id === people.meId ? t("you") : person.name} ${turns.get(id) ?? 0}`}
-              active={member === id}
-              onPress={() => onChange(member === id ? null : id)}
-            >
-              <MemberAvatar
-                person={person}
-                className="-ml-2 h-6 w-6"
-                textClassName="text-xs"
-              />
-            </Chip>
-          );
-        })}
+      {meFirst(group.groupMembers, people.meId).map(({ id }) => {
+        const person = people.person(id);
+        return (
+          <Chip
+            key={id}
+            testID={`calendar-filter-${id}`}
+            label={`${id === people.meId ? t("you") : person.name} ${turns.get(id) ?? 0}`}
+            active={member === id}
+            onPress={() => onChange(member === id ? null : id)}
+          >
+            <MemberAvatar
+              person={person}
+              className="-ml-2 h-6 w-6"
+              textClassName="text-xs"
+            />
+          </Chip>
+        );
+      })}
     </ScrollView>
   );
 }

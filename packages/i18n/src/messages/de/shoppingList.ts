@@ -72,7 +72,6 @@ export const shoppingList = {
     nobodyYet: "Noch niemand",
     someone: "Jemand",
     unclaim: "Doch nicht ich",
-    unknownMember: "Unbekannt",
     update: "Aktualisieren",
     whoIsGettingIt: "Wer besorgt das",
     whoIsGettingItTitle: "Wer besorgt {name}?",

@@ -7,6 +7,7 @@ import { Card, CardContent } from "~/lib/ui/card";
 import { Checkbox } from "~/lib/ui/checkbox";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
+import { ClaimerInitial } from "./ClaimerInitial";
 import { getCategoryData } from "./ShoppingListCategory";
 
 export interface ShoppingItemDisplayProps {
@@ -65,27 +66,14 @@ export function ShoppingItemDisplay({
           </View>
         )}
         {claimer && (
-          <View
+          <ClaimerInitial
             testID={testID && `${testID}-claimed`}
             accessible
             accessibilityRole="image"
             accessibilityLabel={claimedBy}
-            className={cn(
-              "size-6 items-center justify-center rounded-full",
-              claimer.mine ? "bg-primary" : "bg-muted",
-            )}
-          >
-            <Text
-              className={cn(
-                "text-xs font-semibold",
-                claimer.mine
-                  ? "text-primary-foreground"
-                  : "text-muted-foreground",
-              )}
-            >
-              {claimer.initial}
-            </Text>
-          </View>
+            letter={claimer.initial}
+            mine={claimer.mine}
+          />
         )}
         {categoryData && (
           <View className="flex-row items-center gap-2">

@@ -22,6 +22,7 @@ import { useRefreshControl } from "~/lib/components/pull-to-refresh";
 import { BottomSheetPickerProvider } from "~/lib/ui/bottom-sheet-picker";
 import { shoppingListMutations, trpc } from "~/utils/api";
 import { holdWhileMutating, useLivePolling } from "~/utils/live-query";
+import DeleteConfirmationModal from "../DeleteConfirmationModal";
 import { CategoryFilterPills } from "./CategoryFilter/CategoryFilterPills";
 import { CategoryFilterSidebar } from "./CategoryFilter/CategoryFilterSidebar";
 import { ShoppingItemDetailsSheet } from "./ShoppingItemDetailsSheet";
@@ -51,6 +52,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   );
   const detailsRef = useRef<BottomSheetModal>(null);
   const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<ShoppingListItemType | null>(null);
 
   const { data: shoppingListData } = useSuspenseQuery(
     trpc.shoppingList.getShoppingList.queryOptions({ groupId, shoppingListId }),
@@ -177,6 +179,9 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const createShoppingListItemMutation = useMutation(
     shoppingListMutations.create,
   );
+  const deleteShoppingListItemMutation = useMutation(
+    shoppingListMutations.delete,
+  );
 
   const handleSubmit = (values: {
     name: string;
@@ -219,6 +224,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
               currentMemberId={currentMemberId}
               selectedCategory={selectedCategory}
               onOpenDetails={openDetails}
+              onDelete={setDeleting}
             />
           </View>
         );
@@ -297,11 +303,33 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       </View>
       <ShoppingItemDetailsSheet
         sheetRef={detailsRef}
-        item={allItems.find((item) => item.id === detailsItemId)}
+        item={
+          detailsItemId === null
+            ? undefined
+            : allItems.find(
+                (item) =>
+                  item.id === shoppingListMutations.realId(detailsItemId),
+              )
+        }
         groupId={groupId}
         shoppingListId={shoppingListId}
         groupMembers={groupMembers}
         currentMemberId={currentMemberId}
+        onDelete={setDeleting}
+      />
+      <DeleteConfirmationModal
+        visible={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting)
+            deleteShoppingListItemMutation.mutate({ id: deleting.id });
+          setDeleting(null);
+        }}
+        itemName={deleting?.name ?? ""}
+        title={t("item.deleteTitle")}
+        description={t("item.deleteDescription", {
+          name: deleting?.name ?? "",
+        })}
       />
     </BottomSheetPickerProvider>
   );

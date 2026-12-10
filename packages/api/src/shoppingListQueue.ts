@@ -210,5 +210,5 @@ export const shoppingListQueue = ({
   queryClient.setMutationDefaults(remove.mutationKey, remove);
   queryClient.setMutationDefaults(claim.mutationKey, claim);
 
-  return { create, update, delete: remove, claim };
+  return { create, update, delete: remove, claim, realId };
 };

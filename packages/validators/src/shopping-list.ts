@@ -162,9 +162,14 @@ export interface ItemClaimer {
   mine: boolean;
 }
 
+export interface NamedMember {
+  id: number;
+  user: { name: string };
+}
+
 export const itemClaimer = (
   item: Pick<ShoppingListItem, "completed" | "claimedByGroupMemberId">,
-  groupMembers: { id: number; user: { name: string } }[],
+  groupMembers: NamedMember[],
   currentMemberId: number | undefined,
 ): ItemClaimer | null => {
   if (item.completed || item.claimedByGroupMemberId == null) return null;
@@ -203,7 +208,7 @@ export const itemHistory = (
     | "completedAt"
     | "completedByGroupMemberId"
   >,
-  groupMembers: { id: number; user: { name: string } }[],
+  groupMembers: NamedMember[],
   t: Translate,
   locale: Intl.LocalesArgument,
 ) => {
@@ -211,7 +216,7 @@ export const itemHistory = (
     t("shoppingList.item.byOn", {
       name:
         groupMembers.find((m) => m.id === memberId)?.user.name ??
-        t("shoppingList.item.unknownMember"),
+        t("common.unknown"),
       date: formatDateShort(date, locale),
     });
   return {
