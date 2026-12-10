@@ -530,26 +530,20 @@ export const shoppingList = createTRPCRouter({
           const { member } = yield* getShoppingListItemWithAccess(input.id);
           const database = yield* Database;
           yield* database.query("claim shopping list item", (db) =>
-            input.claimed
-              ? db
-                  .update(shoppingListItems)
-                  .set({ claimedByGroupMemberId: member.id })
-                  .where(
-                    and(
-                      eq(shoppingListItems.id, input.id),
-                      eq(shoppingListItems.completed, false),
-                      isNull(shoppingListItems.claimedByGroupMemberId),
-                    ),
-                  )
-              : db
-                  .update(shoppingListItems)
-                  .set({ claimedByGroupMemberId: null })
-                  .where(
-                    and(
-                      eq(shoppingListItems.id, input.id),
-                      eq(shoppingListItems.claimedByGroupMemberId, member.id),
-                    ),
-                  ),
+            db
+              .update(shoppingListItems)
+              .set({ claimedByGroupMemberId: input.claimed ? member.id : null })
+              .where(
+                and(
+                  eq(shoppingListItems.id, input.id),
+                  input.claimed
+                    ? and(
+                        eq(shoppingListItems.completed, false),
+                        isNull(shoppingListItems.claimedByGroupMemberId),
+                      )
+                    : eq(shoppingListItems.claimedByGroupMemberId, member.id),
+                ),
+              ),
           );
           return input.id;
         }),

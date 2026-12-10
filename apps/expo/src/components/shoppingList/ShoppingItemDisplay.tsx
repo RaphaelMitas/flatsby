@@ -16,6 +16,7 @@ export interface ShoppingItemDisplayProps {
   onCheckedChange: (checked: boolean) => void;
   unsynced?: boolean;
   claimer?: ItemClaimer | null;
+  claimedBy?: string;
   className?: string;
   checkboxTestID?: string;
   testID?: string;
@@ -28,6 +29,7 @@ export function ShoppingItemDisplay({
   onCheckedChange,
   unsynced,
   claimer,
+  claimedBy,
   className,
   checkboxTestID,
   testID,
@@ -65,9 +67,7 @@ export function ShoppingItemDisplay({
         {claimer && (
           <View
             testID={testID && `${testID}-claimed`}
-            accessibilityLabel={t("shoppingList.item.claimedBy", {
-              name: claimer.name,
-            })}
+            accessibilityLabel={claimedBy}
             className={cn(
               "size-6 items-center justify-center rounded-full",
               claimer.mine ? "bg-primary" : "bg-muted",

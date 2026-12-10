@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import "react-swipeable-list/dist/styles.css";
 
+import type { ShoppingListInfiniteData } from "@flatsby/api/types";
 import type {
   CategoryId,
   CategoryIdWithAiAutoSelect,
@@ -37,7 +38,7 @@ import {
   PopoverTrigger,
 } from "@flatsby/ui/popover";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
-import { itemClaimer } from "@flatsby/validators/shopping-list";
+import { canToggleClaim, itemClaimer } from "@flatsby/validators/shopping-list";
 
 import { useTRPC } from "~/trpc/react";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
@@ -80,74 +81,59 @@ const ShoppingListItem = ({
     },
   );
 
+  const optimisticItems = <TInput,>(
+    patch: (
+      old: ShoppingListInfiniteData | undefined,
+      input: TInput,
+    ) => ShoppingListInfiniteData | undefined,
+  ) =>
+    resultMutation({
+      onMutate: async (input: TInput) => {
+        await queryClient.cancelQueries({ queryKey: itemsQueryKey });
+        const previous = queryClient.getQueryData(itemsQueryKey);
+        queryClient.setQueryData(itemsQueryKey, (old) => patch(old, input));
+        return [{ queryKey: itemsQueryKey, previous }];
+      },
+      rollback: restoreSnapshot(queryClient),
+      onSettled: () => {
+        invalidateAll();
+      },
+    });
+
   const updateShoppingListItemMutation = useMutation(
     trpc.shoppingList.updateShoppingListItem.mutationOptions(
-      resultMutation({
-        onMutate: async (variables) => {
-          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-          const previousItems = queryClient.getQueryData(itemsQueryKey);
-          queryClient.setQueryData(itemsQueryKey, (old) =>
-            updateShoppingListItemInCache(old, variables),
-          );
-          return [{ queryKey: itemsQueryKey, previous: previousItems }];
-        },
-        rollback: restoreSnapshot(queryClient),
-        onSettled: () => {
-          invalidateAll();
-        },
-      }),
+      optimisticItems(updateShoppingListItemInCache),
     ),
   );
 
   const deleteShoppingListItemMutation = useMutation(
     trpc.shoppingList.deleteShoppingListItem.mutationOptions(
-      resultMutation({
-        onMutate: async ({ id }) => {
-          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-          const previousItems = queryClient.getQueryData(itemsQueryKey);
-          queryClient.setQueryData(itemsQueryKey, (old) =>
-            removeShoppingListItemFromCache(old, id),
-          );
-          return [{ queryKey: itemsQueryKey, previous: previousItems }];
-        },
-        rollback: restoreSnapshot(queryClient),
-        onSettled: () => {
-          invalidateAll();
-        },
-      }),
+      optimisticItems((old, { id }: { id: number }) =>
+        removeShoppingListItemFromCache(old, id),
+      ),
     ),
   );
 
   const claimShoppingListItemMutation = useMutation(
     trpc.shoppingList.claimShoppingListItem.mutationOptions(
-      resultMutation({
-        onMutate: async ({ id, claimed }) => {
-          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-          const previousItems = queryClient.getQueryData(itemsQueryKey);
-          queryClient.setQueryData(itemsQueryKey, (old) =>
-            claimShoppingListItemInCache(old, {
-              id,
-              claimedByGroupMemberId: claimed
-                ? (currentMemberId ?? null)
-                : null,
-            }),
-          );
-          return [{ queryKey: itemsQueryKey, previous: previousItems }];
-        },
-        rollback: restoreSnapshot(queryClient),
-        onSettled: () => {
-          invalidateAll();
-        },
-      }),
+      optimisticItems(
+        (old, { id, claimed }: { id: number; claimed: boolean }) =>
+          claimShoppingListItemInCache(old, {
+            id,
+            claimedByGroupMemberId: claimed ? (currentMemberId ?? null) : null,
+          }),
+      ),
     ),
   );
 
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
-  const canToggleClaim =
-    !item.isPending &&
-    !item.completed &&
-    currentMemberId !== undefined &&
-    (claimer === null || claimer.mine);
+  const claimedBy = claimer
+    ? t("shoppingList.item.claimedBy", {
+        name: claimer.name ?? t("shoppingList.item.unknownMember"),
+      })
+    : undefined;
+  const canClaim =
+    !item.isPending && canToggleClaim(item, claimer, currentMemberId);
 
   const createdByMember = groupMembers.find(
     (m) => m.id === item.createdByGroupMemberId,
@@ -257,8 +243,8 @@ const ShoppingListItem = ({
                     <span
                       data-testid={`shopping-list-item-claimed-${item.id}`}
                       role="img"
-                      title={claimer.name}
-                      aria-label={claimer.name}
+                      title={claimedBy}
+                      aria-label={claimedBy}
                       className={cn(
                         "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
                         claimer.mine
@@ -322,7 +308,7 @@ const ShoppingListItem = ({
                       </div>
                     </div>
                   </PopoverClose>
-                  {canToggleClaim && (
+                  {canClaim && (
                     <PopoverClose asChild>
                       <Button
                         variant="outline"
@@ -347,7 +333,7 @@ const ShoppingListItem = ({
                   )}
                   {!item.isPending && claimer && !claimer.mine && (
                     <div className="text-muted-foreground mt-4 text-xs">
-                      {t("shoppingList.item.claimedBy", { name: claimer.name })}
+                      {claimedBy}
                     </div>
                   )}
                   {!item.isPending && (

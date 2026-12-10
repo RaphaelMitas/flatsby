@@ -56,11 +56,11 @@ export const shoppingList = {
   item: {
     add: "Hinzufügen",
     addedBy: "Hinzugefügt von {name} · {date}",
-    claim: "Ich besorge das",
-    claimedBy: "{name} besorgt das",
     addItem: "Artikel hinzufügen",
     addPlaceholder: "Neuen Artikel hinzufügen...",
     cancelLowercase: "Abbrechen",
+    claim: "Ich besorge das",
+    claimedBy: "{name} besorgt das",
     deleteDescription: "Möchtest du „{name}“ wirklich löschen?",
     deleteTitle: "Artikel löschen",
     doneBy: "Erledigt von {name} · {date}",

@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-import { initials } from "@flatsby/ui/lib/initials";
+import { initials } from "@flatsby/validators/initials";
 
 import { ogImageSize, SiteOgCard } from "~/app/_components/landing/SiteOgCard";
 import { loadInvite } from "./loadInvite";

@@ -10,7 +10,7 @@ import { useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
-import { itemClaimer } from "@flatsby/validators/shopping-list";
+import { canToggleClaim, itemClaimer } from "@flatsby/validators/shopping-list";
 
 import { Button } from "~/lib/ui/button";
 import { CenteredModal } from "~/lib/ui/centered-modal";
@@ -66,10 +66,12 @@ const ShoppingListItem = ({
   );
 
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
-  const canClaim =
-    !item.completed &&
-    currentMemberId !== undefined &&
-    (claimer === null || claimer.mine);
+  const claimedBy = claimer
+    ? t("shoppingList.item.claimedBy", {
+        name: claimer.name ?? t("shoppingList.item.unknownMember"),
+      })
+    : undefined;
+  const canClaim = canToggleClaim(item, claimer, currentMemberId);
 
   const createdByMember = groupMembers.find(
     (m) => m.id === item.createdByGroupMemberId,
@@ -171,6 +173,7 @@ const ShoppingListItem = ({
             onCheckedChange={guardPress(handleCheckboxToggle)}
             unsynced={item.isPending && !online}
             claimer={claimer}
+            claimedBy={claimedBy}
             checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
             testID={`shopping-list-item-${item.name}`}
           />
@@ -212,7 +215,7 @@ const ShoppingListItem = ({
 
         {claimer && !claimer.mine && (
           <Text className="text-muted-foreground mt-4 text-sm">
-            {t("shoppingList.item.claimedBy", { name: claimer.name })}
+            {claimedBy}
           </Text>
         )}
         {canClaim && (

@@ -6,6 +6,7 @@ import {
   categoryIdSchema,
   categorysIdWithAiAutoSelectSchema,
 } from "./categories";
+import { initials } from "./initials";
 
 export const shoppingListNameSchema = z
   .string()
@@ -154,7 +155,7 @@ export const suggestItemsOutputSchema = z.object({
 });
 
 export interface ItemClaimer {
-  name: string;
+  name: string | null;
   initial: string;
   mine: boolean;
 }
@@ -165,12 +166,21 @@ export const itemClaimer = (
   currentMemberId: number | undefined,
 ): ItemClaimer | null => {
   if (item.completed || item.claimedByGroupMemberId == null) return null;
+  const mine = item.claimedByGroupMemberId === currentMemberId;
   const member = groupMembers.find((m) => m.id === item.claimedByGroupMemberId);
-  if (!member) return null;
-  const name = member.user.name;
+  if (!member) return { name: null, initial: "?", mine };
   return {
-    name,
-    initial: (Array.from(name.trim())[0] ?? "?").toUpperCase(),
-    mine: member.id === currentMemberId,
+    name: member.user.name,
+    initial: initials(member.user.name.trim(), 1),
+    mine,
   };
 };
+
+export const canToggleClaim = (
+  item: Pick<ShoppingListItem, "completed">,
+  claimer: ItemClaimer | null,
+  currentMemberId: number | undefined,
+) =>
+  !item.completed &&
+  currentMemberId !== undefined &&
+  (claimer === null || claimer.mine);

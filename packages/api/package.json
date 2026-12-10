@@ -60,6 +60,10 @@
       "types": "./dist/shoppingListQueue.d.ts",
       "default": "./src/shoppingListQueue.ts"
     },
+    "./types": {
+      "types": "./dist/types.d.ts",
+      "default": "./src/types.ts"
+    },
     "./trpcFailure": {
       "types": "./dist/trpcFailure.d.ts",
       "default": "./src/trpcFailure.ts"
