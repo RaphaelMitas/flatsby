@@ -33,6 +33,7 @@ import { Switch } from "@flatsby/ui/switch";
 import { categoryIcons } from "@flatsby/validators/category-icons";
 import { pickableCategoryColors } from "@flatsby/validators/expenses/category-colors";
 import {
+  categoryTakesIcon,
   MAX_CATEGORY_NAME_LENGTH,
   resetCategoryInput,
   saveCategorySchema,
@@ -56,7 +57,6 @@ export function CategoryDialog({
     control: form.control,
     name: ["name", "icon", "color"],
   });
-  const builtin = category?.builtin ?? false;
   const defaultLabel = category?.defaultName ? t(category.defaultName) : null;
   const shownIcon = icon ?? category?.icon;
   const shownColor = color ?? category?.color;
@@ -131,7 +131,7 @@ export function CategoryDialog({
               )}
             />
 
-            {!(builtin && defaults.kind === "expense") && (
+            {categoryTakesIcon(defaults.kind, defaults.key) && (
               <FormField
                 control={form.control}
                 name="icon"

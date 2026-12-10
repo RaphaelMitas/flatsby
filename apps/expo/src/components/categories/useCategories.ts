@@ -3,6 +3,7 @@ import type { CategoryColorKey } from "@flatsby/validators/expenses/category-col
 import type {
   CategoryKind,
   ResolvedCategory,
+  ResolvedExpenseCategory,
 } from "@flatsby/validators/group-categories";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
@@ -14,7 +15,7 @@ import {
   categoryBgColorMap,
   categoryBorderColorMap,
   categoryFillColorMap,
-  getCategoryTextColor,
+  categoryTextColorMap,
 } from "@flatsby/validators/expenses/category-colors";
 import { categoryLabel } from "@flatsby/validators/group-categories";
 
@@ -44,7 +45,7 @@ const lookOf = (
   label,
   description,
   iconName,
-  color: getCategoryTextColor(colorKey),
+  color: categoryTextColorMap[colorKey],
   bgColor: categoryBgColorMap[colorKey],
   borderColor: categoryBorderColorMap[colorKey],
   fillColor: categoryFillColorMap[colorKey],
@@ -94,27 +95,27 @@ export function useCategories(kind: CategoryKind) {
       category.color,
     );
 
-  const getExpense = (subcategory: string) => {
-    const category = resolved.getExpense(subcategory);
-    return lookOf(
+  const lookExpense = (category: ResolvedExpenseCategory) =>
+    lookOf(
       category.key,
       categoryLabel(category, t),
       category.group.builtin ? categoryLabel(category.group, t) : null,
       category.icon,
-      category.color,
+      category.group.color,
     );
-  };
 
   const ai = aiLooks[kind](t);
 
   return {
+    isLoaded: resolved.isLoaded,
     categories: resolved.categories,
     pickable: (selected?: string) => resolved.pickable(selected).map(look),
     ai,
     look,
     get: (key: string) => (key === ai.key ? ai : look(resolved.get(key))),
-    getExpense,
+    getExpense: (subcategory: string) =>
+      lookExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>
-      resolved.expenseOptions(selected).map(({ key }) => getExpense(key)),
+      resolved.expenseOptions(selected).map(lookExpense),
   };
 }

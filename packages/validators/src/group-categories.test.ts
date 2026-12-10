@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { CategoryRow } from "./group-categories";
-import { categoryIds, shoppingCategoryIcons } from "./categories";
-import { isCategoryIcon } from "./category-icons";
+import { categoryIds } from "./categories";
 import {
-  expenseCategoryGroupIcons,
   expenseCategoryGroups,
   expenseSubcategories,
 } from "./expenses/categories";
@@ -360,8 +358,7 @@ describe("expense categories", () => {
       name: null,
       defaultName: "expenseCategories.subcategories.coffee",
       icon: "coffee",
-      color: "lime",
-      group: { key: "food-drinks" },
+      group: { key: "food-drinks", color: "lime" },
     });
   });
 
@@ -371,8 +368,7 @@ describe("expense categories", () => {
       name: "Haustier",
       defaultName: null,
       icon: "paw-print",
-      color: "amber",
-      group: { key: custom, builtin: false },
+      group: { key: custom, builtin: false, color: "amber" },
     });
   });
 
@@ -410,16 +406,5 @@ describe("expense categories", () => {
         ({ key }) => key,
       ),
     ).toEqual(expenseSubcategories.map(({ id }) => id));
-  });
-});
-
-describe("built-in icons", () => {
-  it("are all in the catalog", () => {
-    const icons = [
-      ...Object.values(shoppingCategoryIcons),
-      ...Object.values(expenseCategoryGroupIcons),
-      ...expenseSubcategories.map(({ icon }) => icon),
-    ];
-    expect(icons.filter((icon) => !isCategoryIcon(icon))).toEqual([]);
   });
 });

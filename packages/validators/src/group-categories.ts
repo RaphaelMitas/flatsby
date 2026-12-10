@@ -93,6 +93,9 @@ const otherCategory: Record<CategoryKind, BuiltinCategory> = {
 const builtinCategory = (kind: CategoryKind, key: string) =>
   builtinCategories[kind].find((builtin) => builtin.key === key);
 
+export const categoryTakesIcon = (kind: CategoryKind, key: string) =>
+  kind === "shopping" || isCustomCategoryKey(key);
+
 const categoryNameSchema = z
   .string()
   .trim()
@@ -137,7 +140,7 @@ export const saveCategorySchema = z
         message: msg("categorySettings.validation.colorRequired"),
       });
     }
-    if (!custom && input.kind === "expense" && input.icon) {
+    if (!categoryTakesIcon(input.kind, input.key) && input.icon) {
       ctx.addIssue({ code: "custom", path: ["icon"] });
     }
     if (input.key === "other" && input.hidden) {
@@ -309,7 +312,7 @@ const builtinValues: Record<CategoryKind, readonly string[]> = {
 export const builtinCategoryValues = (kind: CategoryKind) =>
   builtinValues[kind];
 
-export const isBuiltinCategoryValue = (kind: CategoryKind, value: string) =>
+const isBuiltinCategoryValue = (kind: CategoryKind, value: string) =>
   builtinValues[kind].includes(value);
 
 export const storedCategoryValue = (kind: CategoryKind, value: string) =>
@@ -343,7 +346,6 @@ export interface ResolvedExpenseCategory {
   name: string | null;
   defaultName: MessageKey | null;
   icon: CategoryIcon;
-  color: CategoryColorKey;
 }
 
 const defaultOtherGroup = resolveBuiltin(
@@ -372,7 +374,6 @@ export const resolveExpenseCategory = (
       name: custom.name,
       defaultName: null,
       icon: custom.icon,
-      color: custom.color,
     };
   }
   const builtin = expenseSubcategories.find(({ id }) => id === subcategory);
@@ -386,7 +387,6 @@ export const resolveExpenseCategory = (
     name: null,
     defaultName: msg(`expenseCategories.subcategories.${definition.id}`),
     icon: definition.icon,
-    color: group.color,
   };
 };
 

@@ -16,7 +16,7 @@ import {
 import { categoryLabel } from "@flatsby/validators/group-categories";
 
 export const categoryClasses = (color: CategoryColorKey) => ({
-  text: categoryTextColorMap[color].default,
+  text: categoryTextColorMap[color],
   hover: categoryHoverTextColorMap[color],
   bg: categoryBgColorMap[color],
   border: categoryBorderColorMap[color],
@@ -28,7 +28,6 @@ export interface CategoryPresentation {
   label: string;
   description: string | null;
   Icon: LucideIcon;
-  hidden: boolean;
   classes: ReturnType<typeof categoryClasses>;
 }
 
@@ -41,7 +40,6 @@ export const presentCategory = (
   label: categoryLabel(category, t),
   description: category.description && t(category.description),
   Icon,
-  hidden: category.hidden,
   classes: categoryClasses(category.color),
 });
 
@@ -54,6 +52,5 @@ export const presentExpenseCategory = (
   label: categoryLabel(category, t),
   description: category.group.builtin ? categoryLabel(category.group, t) : null,
   Icon,
-  hidden: category.group.hidden,
-  classes: categoryClasses(category.color),
+  classes: categoryClasses(category.group.color),
 });

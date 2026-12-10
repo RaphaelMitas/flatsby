@@ -15,11 +15,12 @@ import {
   categoryBgColorMap,
   categoryBorderColorMap,
   categoryFillColorMap,
-  getCategoryTextColor,
+  categoryTextColorMap,
   pickableCategoryColors,
 } from "@flatsby/validators/expenses/category-colors";
 import {
   categoryKindSchema,
+  categoryTakesIcon,
   editCategoryInput,
   MAX_CATEGORY_NAME_LENGTH,
   newCategoryInput,
@@ -64,7 +65,7 @@ function CategoryForm({
   const t = useTranslations();
   const router = useRouter();
   const save = useSaveCategory(defaults.groupId);
-  const hasIcon = !category?.builtin || defaults.kind === "shopping";
+  const hasIcon = categoryTakesIcon(defaults.kind, defaults.key);
 
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
   const { isDirty } = form.formState;
@@ -235,7 +236,7 @@ const iconTileClasses = (
       categoryBgColorMap[color],
       categoryBorderColorMap[color],
     ),
-    icon: getCategoryTextColor(color),
+    icon: categoryTextColorMap[color],
   };
 };
 

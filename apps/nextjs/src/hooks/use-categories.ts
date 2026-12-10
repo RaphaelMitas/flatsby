@@ -4,6 +4,7 @@ import type { CategoryPresentation } from "@flatsby/ui/categories/category-prese
 import type {
   CategoryKind,
   ResolvedCategory,
+  ResolvedExpenseCategory,
 } from "@flatsby/validators/group-categories";
 import { skipToken, useQuery } from "@tanstack/react-query";
 import { WandSparkles } from "lucide-react";
@@ -22,19 +23,6 @@ import { AI_AUTO_DETECT } from "@flatsby/validators/expenses/categories";
 import { useGroupContext } from "~/app/_components/context/group-context";
 import { useTRPC } from "~/trpc/react";
 
-export interface Categories {
-  categories: ResolvedCategory[];
-  pickable: (selected?: string) => CategoryPresentation[];
-  ai: CategoryPresentation;
-  present: (category: ResolvedCategory) => CategoryPresentation;
-  get: (key: string) => CategoryPresentation;
-}
-
-export interface ExpenseCategories extends Categories {
-  getExpense: (subcategory: string) => CategoryPresentation;
-  expenseOptions: (selected?: string) => CategoryPresentation[];
-}
-
 function useCategoryList() {
   const trpc = useTRPC();
   const { currentGroup } = useGroupContext();
@@ -43,10 +31,7 @@ function useCategoryList() {
   );
 }
 
-export function useCategories(kind: "shopping"): Categories;
-export function useCategories(kind: "expense"): ExpenseCategories;
-export function useCategories(kind: CategoryKind): Categories;
-export function useCategories(kind: CategoryKind): ExpenseCategories {
+export function useCategories(kind: CategoryKind) {
   const t = useTranslations();
   const { data, refetch } = useQuery(useCategoryList());
   const resolved = useResolvedCategories(
@@ -66,31 +51,27 @@ export function useCategories(kind: CategoryKind): ExpenseCategories {
         ? t("shoppingCategories.descriptions.ai-auto-select")
         : t("expenseCategories.aiAutoDetectDescription"),
     Icon: WandSparkles,
-    hidden: false,
     classes: categoryClasses("primary"),
   };
 
   const present = (category: ResolvedCategory) =>
     presentCategory(category, categoryIconComponents[category.icon], t);
 
-  const getExpense = (subcategory: string) => {
-    if (subcategory === ai.key) return ai;
-    const category = resolved.getExpense(subcategory);
-    return presentExpenseCategory(
-      category,
-      categoryIconComponents[category.icon],
-      t,
-    );
-  };
+  const presentExpense = (category: ResolvedExpenseCategory) =>
+    presentExpenseCategory(category, categoryIconComponents[category.icon], t);
 
   return {
+    isLoaded: resolved.isLoaded,
     categories: resolved.categories,
     pickable: (selected?: string) => resolved.pickable(selected).map(present),
     ai,
     present,
     get: (key: string) => (key === ai.key ? ai : present(resolved.get(key))),
-    getExpense,
+    getExpense: (subcategory: string) =>
+      subcategory === ai.key
+        ? ai
+        : presentExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>
-      resolved.expenseOptions(selected).map(({ key }) => getExpense(key)),
+      resolved.expenseOptions(selected).map(presentExpense),
   };
 }

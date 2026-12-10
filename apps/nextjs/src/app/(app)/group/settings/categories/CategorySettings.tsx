@@ -38,13 +38,15 @@ export function CategorySettings() {
   const { currentGroup } = useGroupContext();
   const [kind, setKind] = useState<CategoryKind>("shopping");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const { categories, present } = useCategories(kind);
+  const { isLoaded, categories, present } = useCategories(kind);
   const save = useSaveCategory(currentGroup?.id ?? 0);
 
   if (!currentGroup) redirect("/group");
 
-  const open = (input: SaveCategoryInput) =>
+  const open = (input: SaveCategoryInput) => {
+    if (!isLoaded) return;
     setDraft((previous) => ({ input, opened: (previous?.opened ?? 0) + 1 }));
+  };
   const builtins = categories.filter(
     ({ builtin, hidden }) => builtin && !hidden,
   );
@@ -73,14 +75,7 @@ export function CategorySettings() {
           >
             <Icon className={cn("size-4", classes.text)} />
           </span>
-          <span
-            className={cn(
-              "line-clamp-1 flex-1 font-medium",
-              category.hidden && "text-muted-foreground",
-            )}
-          >
-            {label}
-          </span>
+          <span className="line-clamp-1 flex-1 font-medium">{label}</span>
           <ChevronRight className="text-muted-foreground size-4 shrink-0" />
         </button>
       );

@@ -32,7 +32,6 @@ import {
   isExpenseCategoryGroup,
 } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
-import { foldCategoryValue } from "@flatsby/validators/group-categories";
 import { sum } from "@flatsby/validators/home";
 import {
   heatOf,
@@ -47,7 +46,6 @@ import { categoryTotals } from "@flatsby/validators/statistics";
 
 import type { Days } from "../statsSql";
 import type { Database as DbClient } from "../types";
-import { noCustomKeys } from "../effect/categories";
 import { getGroupWithAccess, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -73,7 +71,7 @@ const localTime = (column: SQLWrapper, tz: string) =>
 const builtinCategoryTotals = (rows: { category: string; total: number }[]) =>
   categoryTotals(
     rows.map(({ category, total }) => ({
-      category: foldCategoryValue("shopping", category, noCustomKeys),
+      category: isCategoryId(category) ? category : "other",
       total,
     })),
   ).filter((row): row is { category: CategoryId; total: number } =>
@@ -81,9 +79,7 @@ const builtinCategoryTotals = (rows: { category: string; total: number }[]) =>
   );
 
 const builtinGroupOf = (subcategory: string): ExpenseCategoryGroup => {
-  const group = getSubcategoryGroup(
-    foldCategoryValue("expense", subcategory, noCustomKeys),
-  );
+  const group = getSubcategoryGroup(subcategory);
   return isExpenseCategoryGroup(group) ? group : "other";
 };
 

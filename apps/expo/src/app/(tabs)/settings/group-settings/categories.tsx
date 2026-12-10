@@ -23,13 +23,15 @@ export default function CategorySettingsScreen() {
   const t = useTranslations();
   const router = useRouter();
   const [kind, setKind] = useState<CategoryKind>("shopping");
-  const { categories, look } = useCategories(kind);
+  const { isLoaded, categories, look } = useCategories(kind);
 
-  const edit = (key?: string) =>
+  const edit = (key?: string) => {
+    if (!isLoaded) return;
     router.push({
       pathname: "/(tabs)/settings/group-settings/category",
       params: { kind, ...(key && { key }) },
     });
+  };
 
   const row = (category: ResolvedCategory) => {
     const { label, iconName, color, bgColor } = look(category);

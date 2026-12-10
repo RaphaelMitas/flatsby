@@ -24,7 +24,6 @@ export const categoryColorKeys = [
 ] as const;
 
 export type CategoryColorKey = (typeof categoryColorKeys)[number];
-export type CategoryColorVariant = "default" | "inverted";
 
 const categoryColorKeySet = new Set<string>(categoryColorKeys);
 
@@ -56,98 +55,28 @@ export const pickableCategoryColors = [
 
 export const categoryColorSchema = z.enum(pickableCategoryColors);
 
-export const categoryTextColorMap: Record<
-  CategoryColorKey,
-  Record<CategoryColorVariant, string>
-> = {
-  primary: {
-    default: "text-primary",
-    inverted: "text-primary",
-  },
-  orange: {
-    default: "text-orange-700 dark:text-orange-300",
-    inverted: "text-orange-300 dark:text-orange-600",
-  },
-  blue: {
-    default: "text-blue-700 dark:text-blue-300",
-    inverted: "text-blue-300 dark:text-blue-600",
-  },
-  cyan: {
-    default: "text-cyan-700 dark:text-cyan-300",
-    inverted: "text-cyan-300 dark:text-cyan-600",
-  },
-  pink: {
-    default: "text-pink-700 dark:text-pink-300",
-    inverted: "text-pink-300 dark:text-pink-600",
-  },
-  purple: {
-    default: "text-purple-700 dark:text-purple-300",
-    inverted: "text-purple-300 dark:text-purple-600",
-  },
-  gray: {
-    default: "text-gray-700 dark:text-gray-300",
-    inverted: "text-gray-300 dark:text-gray-600",
-  },
-  red: {
-    default: "text-red-700 dark:text-red-300",
-    inverted: "text-red-300 dark:text-red-600",
-  },
-  green: {
-    default: "text-green-700 dark:text-green-300",
-    inverted: "text-green-300 dark:text-green-600",
-  },
-  yellow: {
-    default: "text-yellow-700 dark:text-yellow-300",
-    inverted: "text-yellow-300 dark:text-yellow-600",
-  },
-  zinc: {
-    default: "text-zinc-700 dark:text-zinc-300",
-    inverted: "text-zinc-300 dark:text-zinc-600",
-  },
-  amber: {
-    default: "text-amber-700 dark:text-amber-300",
-    inverted: "text-amber-300 dark:text-amber-600",
-  },
-  lime: {
-    default: "text-lime-700 dark:text-lime-300",
-    inverted: "text-lime-300 dark:text-lime-600",
-  },
-  emerald: {
-    default: "text-emerald-700 dark:text-emerald-300",
-    inverted: "text-emerald-300 dark:text-emerald-600",
-  },
-  teal: {
-    default: "text-teal-700 dark:text-teal-300",
-    inverted: "text-teal-300 dark:text-teal-600",
-  },
-  sky: {
-    default: "text-sky-700 dark:text-sky-300",
-    inverted: "text-sky-300 dark:text-sky-600",
-  },
-  indigo: {
-    default: "text-indigo-700 dark:text-indigo-300",
-    inverted: "text-indigo-300 dark:text-indigo-600",
-  },
-  violet: {
-    default: "text-violet-700 dark:text-violet-300",
-    inverted: "text-violet-300 dark:text-violet-600",
-  },
-  fuchsia: {
-    default: "text-fuchsia-700 dark:text-fuchsia-300",
-    inverted: "text-fuchsia-300 dark:text-fuchsia-600",
-  },
-  rose: {
-    default: "text-rose-700 dark:text-rose-300",
-    inverted: "text-rose-300 dark:text-rose-600",
-  },
+export const categoryTextColorMap: Record<CategoryColorKey, string> = {
+  primary: "text-primary",
+  orange: "text-orange-700 dark:text-orange-300",
+  blue: "text-blue-700 dark:text-blue-300",
+  cyan: "text-cyan-700 dark:text-cyan-300",
+  pink: "text-pink-700 dark:text-pink-300",
+  purple: "text-purple-700 dark:text-purple-300",
+  gray: "text-gray-700 dark:text-gray-300",
+  red: "text-red-700 dark:text-red-300",
+  green: "text-green-700 dark:text-green-300",
+  yellow: "text-yellow-700 dark:text-yellow-300",
+  zinc: "text-zinc-700 dark:text-zinc-300",
+  amber: "text-amber-700 dark:text-amber-300",
+  lime: "text-lime-700 dark:text-lime-300",
+  emerald: "text-emerald-700 dark:text-emerald-300",
+  teal: "text-teal-700 dark:text-teal-300",
+  sky: "text-sky-700 dark:text-sky-300",
+  indigo: "text-indigo-700 dark:text-indigo-300",
+  violet: "text-violet-700 dark:text-violet-300",
+  fuchsia: "text-fuchsia-700 dark:text-fuchsia-300",
+  rose: "text-rose-700 dark:text-rose-300",
 };
-
-export function getCategoryTextColor(
-  colorKey: CategoryColorKey,
-  variant: CategoryColorVariant = "default",
-): string {
-  return categoryTextColorMap[colorKey][variant];
-}
 
 export const categoryHoverTextColorMap: Record<CategoryColorKey, string> = {
   primary:
