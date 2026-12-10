@@ -33,10 +33,19 @@ const drogerie = {
 
 const { groupId: _groupId, ...savedRow } = drogerie;
 
-const otherCustomRows = (rows: number, visible: number) =>
+const customRows = (rows: number, visible: number) =>
+  Array.from({ length: rows }, (_, index) => ({
+    key: `custom-${index.toString(16).padStart(8, "0")}`,
+    hidden: index >= visible,
+  }));
+
+const groupHolds = (rows: { key: string; hidden: boolean }[]) =>
   fakeDb.select
     .mockReturnValueOnce(queryChain([{ id: 3 }]))
-    .mockReturnValueOnce(queryChain([{ rows, visible }]));
+    .mockReturnValueOnce(queryChain(rows));
+
+const otherCustomRows = (rows: number, visible: number) =>
+  groupHolds(customRows(rows, visible));
 
 const upsert = () => fakeDb.insert.mock.results.at(-1)?.value.args;
 
@@ -83,6 +92,10 @@ describe("category", () => {
     ["a key that is neither built-in nor custom", { key: "custom-xyz" }],
     ["a built-in of the other kind", { key: "dairy", kind: "expense" }],
     ["a custom category without a name", { name: null }],
+    [
+      "a save that changes nothing",
+      { name: undefined, icon: undefined, color: undefined, hidden: undefined },
+    ],
     [
       "an icon on a built-in expense group",
       {
@@ -150,6 +163,20 @@ describe("category", () => {
     await expect(
       caller.save({ ...drogerie, hidden: true }),
     ).resolves.toMatchObject({ success: true });
+  });
+
+  it("keeps a hidden category out of the visible cap when an edit leaves hidden alone", async () => {
+    asMember();
+    groupHolds([...customRows(30, 30), { key: drogerie.key, hidden: true }]);
+    const { groupId, kind, key } = drogerie;
+
+    await expect(
+      caller.save({ groupId, kind, key, color: "red" }),
+    ).resolves.toMatchObject({ success: true });
+    expect(upsert()?.onConflictDoUpdate?.[0]).toEqual({
+      target: expect.anything(),
+      set: { color: "red" },
+    });
   });
 
   it("refuses a hidden custom category once the set holds 200 rows", async () => {

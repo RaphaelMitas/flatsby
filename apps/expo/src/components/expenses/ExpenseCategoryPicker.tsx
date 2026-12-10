@@ -1,13 +1,5 @@
-import { View } from "react-native";
-
-import { AI_AUTO_DETECT } from "@flatsby/validators/expenses/categories";
-
-import type { CategoryLook } from "~/components/categories/useCategories";
-import type {
-  BottomSheetPickerItem,
-  BottomSheetPickerTriggerProps,
-} from "~/lib/ui/bottom-sheet-picker";
-import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import type { BottomSheetPickerTriggerProps } from "~/lib/ui/bottom-sheet-picker";
+import { categoryPickerItem } from "~/components/categories/categoryPickerItem";
 import { useCategories } from "~/components/categories/useCategories";
 import { BottomSheetPickerTrigger } from "~/lib/ui/bottom-sheet-picker";
 
@@ -20,17 +12,6 @@ export interface ExpenseCategoryPickerProps extends Omit<
   autoDetect: boolean;
 }
 
-const pickerItem = (category: CategoryLook): BottomSheetPickerItem => ({
-  id: category.key,
-  title: category.label,
-  description: category.description ?? undefined,
-  icon: (
-    <View className="flex items-center justify-center">
-      <CategoryLookIcon category={category} size={14} />
-    </View>
-  ),
-});
-
 export function ExpenseCategoryPicker({
   value,
   onChange,
@@ -38,17 +19,15 @@ export function ExpenseCategoryPicker({
   ...props
 }: ExpenseCategoryPickerProps) {
   const { ai, getExpense, expenseOptions } = useCategories("expense");
-  const selected = value === undefined ? ai : getExpense(value);
+  const selected = getExpense(value);
   const options = expenseOptions(value);
   const offered = autoDetect ? [ai, ...options] : options;
 
   return (
     <BottomSheetPickerTrigger
-      items={offered.map(pickerItem)}
+      items={offered.map((category) => categoryPickerItem(category, 14))}
       selectedId={selected.key}
-      onSelect={(item) =>
-        onChange(item.id === AI_AUTO_DETECT ? undefined : item.id)
-      }
+      onSelect={(item) => onChange(item.id === ai.key ? undefined : item.id)}
       triggerTitle={selected.label}
       {...props}
     />

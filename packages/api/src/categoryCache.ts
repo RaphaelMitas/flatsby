@@ -19,7 +19,18 @@ const withSaved = (input: SaveCategoryInput) => (rows: CategoryRow[]) => {
   const isSaved = (row: CategoryRow) => row.kind === kind && row.key === key;
   return rows.some(isSaved)
     ? rows.map((row) => (isSaved(row) ? { ...row, ...look } : row))
-    : [...rows, { kind, key, icon: null, color: null, ...look }];
+    : [
+        ...rows,
+        {
+          kind,
+          key,
+          name: null,
+          icon: null,
+          color: null,
+          hidden: false,
+          ...look,
+        },
+      ];
 };
 
 export const categorySaveMutation = (

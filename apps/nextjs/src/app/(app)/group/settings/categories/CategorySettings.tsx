@@ -28,25 +28,16 @@ import { useCategories } from "~/hooks/use-categories";
 import { CategoryDialog } from "./CategoryDialog";
 import { useSaveCategory } from "./useSaveCategory";
 
-interface Draft {
-  input: SaveCategoryInput;
-  opened: number;
-}
-
 export function CategorySettings() {
   const t = useTranslations();
   const { currentGroup } = useGroupContext();
   const [kind, setKind] = useState<CategoryKind>("shopping");
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const { isLoaded, categories, present } = useCategories(kind);
+  const [draft, setDraft] = useState<SaveCategoryInput | null>(null);
+  const { categories, present } = useCategories(kind);
   const save = useSaveCategory(currentGroup?.id ?? 0);
 
   if (!currentGroup) redirect("/group");
 
-  const open = (input: SaveCategoryInput) => {
-    if (!isLoaded) return;
-    setDraft((previous) => ({ input, opened: (previous?.opened ?? 0) + 1 }));
-  };
   const builtins = categories.filter(
     ({ builtin, hidden }) => builtin && !hidden,
   );
@@ -64,7 +55,7 @@ export function CategorySettings() {
           key={category.key}
           type="button"
           data-testid={`category-row-${category.key}`}
-          onClick={() => open(editCategoryInput(currentGroup.id, category))}
+          onClick={() => setDraft(editCategoryInput(currentGroup.id, category))}
           className="hover:bg-muted flex w-full items-center gap-3 px-4 py-3 text-left transition-colors"
         >
           <span
@@ -125,7 +116,7 @@ export function CategorySettings() {
         data-testid="category-add"
         disabled={isFull}
         onClick={() =>
-          open(newCategoryInput(currentGroup.id, kind, categories))
+          setDraft(newCategoryInput(currentGroup.id, kind, categories))
         }
       >
         <Plus />
@@ -152,9 +143,8 @@ export function CategorySettings() {
 
       {draft && (
         <CategoryDialog
-          key={draft.opened}
-          defaults={draft.input}
-          category={categories.find(({ key }) => key === draft.input.key)}
+          defaults={draft}
+          category={categories.find(({ key }) => key === draft.key)}
           onClose={() => setDraft(null)}
           onSave={(input) => {
             save.mutate(input);

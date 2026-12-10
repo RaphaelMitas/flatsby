@@ -97,7 +97,10 @@ function CategoryForm({
             <>
               <Input
                 testID="category-name-input"
-                value={field.value ?? ""}
+                value={
+                  (field.value === undefined ? category?.name : field.value) ??
+                  ""
+                }
                 onChangeText={(text) =>
                   field.onChange(text === "" ? null : text)
                 }
@@ -187,7 +190,7 @@ function CategoryForm({
                 </View>
                 <Switch
                   testID="category-hidden-switch"
-                  checked={field.value}
+                  checked={field.value ?? category?.hidden ?? false}
                   onCheckedChange={field.onChange}
                 />
               </View>

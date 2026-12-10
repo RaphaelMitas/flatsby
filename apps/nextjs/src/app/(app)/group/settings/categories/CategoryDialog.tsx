@@ -58,6 +58,7 @@ export function CategoryDialog({
     name: ["name", "icon", "color"],
   });
   const defaultLabel = category?.defaultName ? t(category.defaultName) : null;
+  const shownName = name === undefined ? category?.name : name;
   const shownIcon = icon ?? category?.icon;
   const shownColor = color ?? category?.color;
   const PreviewIcon = shownIcon && categoryIconComponents[shownIcon];
@@ -94,10 +95,10 @@ export function CategoryDialog({
               <span
                 className={cn(
                   "line-clamp-1 font-semibold",
-                  !name && !defaultLabel && "text-muted-foreground",
+                  !shownName && !defaultLabel && "text-muted-foreground",
                 )}
               >
-                {name ||
+                {shownName ||
                   defaultLabel ||
                   t("categorySettings.form.namePlaceholder")}
               </span>
@@ -114,7 +115,7 @@ export function CategoryDialog({
                       ref={field.ref}
                       name={field.name}
                       onBlur={field.onBlur}
-                      value={field.value ?? ""}
+                      value={shownName ?? ""}
                       onChange={(event) =>
                         field.onChange(event.target.value || null)
                       }
@@ -220,7 +221,7 @@ export function CategoryDialog({
                     <FormControl>
                       <Switch
                         data-testid="category-hidden-switch"
-                        checked={field.value}
+                        checked={field.value ?? category?.hidden ?? false}
                         onCheckedChange={field.onChange}
                       />
                     </FormControl>

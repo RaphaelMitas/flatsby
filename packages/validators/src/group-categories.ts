@@ -109,13 +109,16 @@ export const saveCategorySchema = z
     groupId: z.number(),
     kind: categoryKindSchema,
     key: categoryKeySchema,
-    name: categoryNameSchema.nullable(),
+    name: categoryNameSchema.nullish(),
     icon: categoryIconSchema.nullish(),
     color: categoryColorSchema.nullish(),
-    hidden: z.boolean(),
+    hidden: z.boolean().optional(),
   })
   .superRefine((input, ctx) => {
     const custom = isCustomCategoryKey(input.key);
+    if (Object.keys(savedCategoryLook(input)).length === 0) {
+      ctx.addIssue({ code: "custom", path: ["key"] });
+    }
     if (!custom && !builtinCategory(input.kind, input.key)) {
       ctx.addIssue({ code: "custom", path: ["key"] });
     }
@@ -149,24 +152,24 @@ export const saveCategorySchema = z
   });
 export type SaveCategoryInput = z.infer<typeof saveCategorySchema>;
 
-export const savedCategoryLook = ({
+export function savedCategoryLook({
   kind,
   key,
   name,
   icon,
   color,
   hidden,
-}: SaveCategoryInput) => {
+}: Omit<SaveCategoryInput, "groupId">) {
   const builtin = builtinCategory(kind, key);
   return {
-    name,
-    hidden,
+    ...(name !== undefined && { name }),
+    ...(hidden !== undefined && { hidden }),
     ...(icon !== undefined && { icon: icon === builtin?.icon ? null : icon }),
     ...(color !== undefined && {
       color: color === builtin?.color ? null : color,
     }),
   };
-};
+}
 
 export interface ResolvedCategory {
   kind: CategoryKind;
@@ -281,8 +284,8 @@ export const newCategoryInput = (
 
 export const editCategoryInput = (
   groupId: number,
-  { kind, key, name, hidden }: ResolvedCategory,
-): SaveCategoryInput => ({ groupId, kind, key, name, hidden });
+  { kind, key }: ResolvedCategory,
+): SaveCategoryInput => ({ groupId, kind, key });
 
 export const resetCategoryInput = (
   groupId: number,
@@ -304,16 +307,13 @@ export const categoryLabel = (
   category.name ??
   t(category.defaultName ?? msg("shoppingCategories.names.other"));
 
-const builtinValues: Record<CategoryKind, readonly string[]> = {
+export const builtinCategoryValues: Record<CategoryKind, readonly string[]> = {
   shopping: categoryIds,
   expense: expenseSubcategories.map(({ id }) => id),
 };
 
-export const builtinCategoryValues = (kind: CategoryKind) =>
-  builtinValues[kind];
-
 const isBuiltinCategoryValue = (kind: CategoryKind, value: string) =>
-  builtinValues[kind].includes(value);
+  builtinCategoryValues[kind].includes(value);
 
 export const storedCategoryValue = (kind: CategoryKind, value: string) =>
   isBuiltinCategoryValue(kind, value) || isCustomCategoryKey(value)

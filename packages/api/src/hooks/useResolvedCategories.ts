@@ -39,7 +39,6 @@ export function useResolvedCategories(
     };
 
     return {
-      isLoaded: rows !== undefined,
       categories,
       pickable: (selected?: string) =>
         categories.filter(({ hidden, key }) => !hidden || key === selected),

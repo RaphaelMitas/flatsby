@@ -107,14 +107,15 @@ export function useCategories(kind: CategoryKind) {
   const ai = aiLooks[kind](t);
 
   return {
-    isLoaded: resolved.isLoaded,
     categories: resolved.categories,
     pickable: (selected?: string) => resolved.pickable(selected).map(look),
     ai,
     look,
     get: (key: string) => (key === ai.key ? ai : look(resolved.get(key))),
-    getExpense: (subcategory: string) =>
-      lookExpense(resolved.getExpense(subcategory)),
+    getExpense: (subcategory?: string) =>
+      subcategory === undefined
+        ? ai
+        : lookExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>
       resolved.expenseOptions(selected).map(lookExpense),
   };

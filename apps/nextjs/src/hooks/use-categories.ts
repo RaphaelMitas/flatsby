@@ -61,14 +61,13 @@ export function useCategories(kind: CategoryKind) {
     presentExpenseCategory(category, categoryIconComponents[category.icon], t);
 
   return {
-    isLoaded: resolved.isLoaded,
     categories: resolved.categories,
     pickable: (selected?: string) => resolved.pickable(selected).map(present),
     ai,
     present,
     get: (key: string) => (key === ai.key ? ai : present(resolved.get(key))),
-    getExpense: (subcategory: string) =>
-      subcategory === ai.key
+    getExpense: (subcategory?: string) =>
+      subcategory === undefined
         ? ai
         : presentExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>

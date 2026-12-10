@@ -675,10 +675,7 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
                     control={form.control}
                     name="subcategory"
                     render={({ field }) => {
-                      const category =
-                        field.value === undefined
-                          ? categories.ai
-                          : categories.getExpense(field.value);
+                      const category = categories.getExpense(field.value);
                       return (
                         <ExpenseCategoryPicker
                           testID="expense-form-category"

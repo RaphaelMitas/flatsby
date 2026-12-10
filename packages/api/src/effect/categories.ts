@@ -17,7 +17,7 @@ import {
 
 import { Database } from "./services/Database";
 
-export const noCustomKeys: ReadonlySet<string> = new Set();
+const noCustomKeys: ReadonlySet<string> = new Set();
 
 const declaresCategories = (headers: Headers) =>
   (headers.get(CAPABILITIES_HEADER) ?? "")
@@ -88,6 +88,6 @@ export const readsAsOther = (
   knownKeys: ReadonlySet<string>,
 ) =>
   notInArray(categoryColumns[kind], [
-    ...builtinCategoryValues(kind).filter((value) => value !== "other"),
+    ...builtinCategoryValues[kind].filter((value) => value !== "other"),
     ...knownKeys,
   ]);

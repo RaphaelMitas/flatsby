@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, count, eq, like, ne, sql } from "@flatsby/db";
+import { and, eq, like } from "@flatsby/db";
 import { groupCategories } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import { groupIdInputSchema } from "@flatsby/validators/group";
@@ -50,12 +50,10 @@ export const categoryRouter = createTRPCRouter({
             db.transaction(async (tx) => {
               await GroupUtils.lockGroup(tx, groupId);
               if (isCustomCategoryKey(key)) {
-                const [others] = await tx
+                const custom = await tx
                   .select({
-                    rows: count(),
-                    visible: count(
-                      sql`case when not ${groupCategories.hidden} then 1 end`,
-                    ),
+                    key: groupCategories.key,
+                    hidden: groupCategories.hidden,
                   })
                   .from(groupCategories)
                   .where(
@@ -63,13 +61,16 @@ export const categoryRouter = createTRPCRouter({
                       eq(groupCategories.groupId, groupId),
                       eq(groupCategories.kind, kind),
                       like(groupCategories.key, "custom-%"),
-                      ne(groupCategories.key, key),
                     ),
                   );
+                const others = custom.filter((row) => row.key !== key);
+                const stored = custom.find((row) => row.key === key);
+                const hidden = look.hidden ?? stored?.hidden ?? false;
                 const isFull =
-                  (others?.rows ?? 0) >= MAX_CUSTOM_CATEGORY_ROWS ||
-                  (!look.hidden &&
-                    (others?.visible ?? 0) >= MAX_VISIBLE_CUSTOM_CATEGORIES);
+                  others.length >= MAX_CUSTOM_CATEGORY_ROWS ||
+                  (!hidden &&
+                    others.filter((row) => !row.hidden).length >=
+                      MAX_VISIBLE_CUSTOM_CATEGORIES);
                 if (isFull)
                   return Errors.validation(
                     "categorySettings.errors.limitReached",
