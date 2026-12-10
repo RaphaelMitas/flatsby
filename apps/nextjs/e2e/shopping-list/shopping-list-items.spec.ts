@@ -148,4 +148,34 @@ test.describe("Shopping List Items", () => {
       .click();
     await expect(authPage.getByText(newName, { exact: true })).toHaveCount(0);
   });
+
+  test("Claim Item: claiming an item from its details marks it, releasing clears the mark", async ({
+    authPage,
+  }) => {
+    await createShoppingList(authPage);
+
+    const itemName = `Claim Me ${Date.now()}`;
+    await addShoppingListItem(authPage, itemName, "other", {
+      waitForCommit: true,
+    });
+
+    const listItem = authPage
+      .getByTestId(/^shopping-list-item-\d+$/)
+      .filter({ hasText: itemName });
+    const claimedChip = listItem.getByTestId(
+      /^shopping-list-item-claimed-\d+$/,
+    );
+
+    await listItem.getByText(itemName, { exact: true }).click();
+    await authPage
+      .getByTestId(/^shopping-list-item-details-claim-\d+$/)
+      .click();
+    await expect(claimedChip).toBeVisible();
+
+    await listItem.getByText(itemName, { exact: true }).click();
+    await authPage
+      .getByTestId(/^shopping-list-item-details-unclaim-\d+$/)
+      .click();
+    await expect(claimedChip).toHaveCount(0);
+  });
 });

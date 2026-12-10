@@ -11,7 +11,7 @@ import type {
 } from "@flatsby/validators/categories";
 import type { ShoppingListItem as ShoppingListItemData } from "@flatsby/validators/shopping-list";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash } from "lucide-react";
+import { Hand, Pencil, Trash, Undo2 } from "lucide-react";
 import {
   LeadingActions,
   SwipeableList,
@@ -22,6 +22,7 @@ import {
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import {
+  claimShoppingListItemInCache,
   removeShoppingListItemFromCache,
   updateShoppingListItemInCache,
 } from "@flatsby/api/shoppingListItemsCache";
@@ -36,6 +37,7 @@ import {
   PopoverTrigger,
 } from "@flatsby/ui/popover";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
+import { itemClaimer } from "@flatsby/validators/shopping-list";
 
 import { useTRPC } from "~/trpc/react";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
@@ -46,6 +48,7 @@ export interface ShoppingListItemProps {
   shoppingListId: number;
   item: ShoppingListItemData;
   groupMembers: { id: number; user: { name: string } }[];
+  currentMemberId: number | undefined;
   selectedCategory: CategoryId | null;
 }
 
@@ -54,6 +57,7 @@ const ShoppingListItem = ({
   shoppingListId,
   item,
   groupMembers,
+  currentMemberId,
   selectedCategory,
 }: ShoppingListItemProps) => {
   const t = useTranslations();
@@ -113,6 +117,37 @@ const ShoppingListItem = ({
       }),
     ),
   );
+
+  const claimShoppingListItemMutation = useMutation(
+    trpc.shoppingList.claimShoppingListItem.mutationOptions(
+      resultMutation({
+        onMutate: async ({ id, claimed }) => {
+          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
+          const previousItems = queryClient.getQueryData(itemsQueryKey);
+          queryClient.setQueryData(itemsQueryKey, (old) =>
+            claimShoppingListItemInCache(old, {
+              id,
+              claimedByGroupMemberId: claimed
+                ? (currentMemberId ?? null)
+                : null,
+            }),
+          );
+          return [{ queryKey: itemsQueryKey, previous: previousItems }];
+        },
+        rollback: restoreSnapshot(queryClient),
+        onSettled: () => {
+          invalidateAll();
+        },
+      }),
+    ),
+  );
+
+  const claimer = itemClaimer(item, groupMembers, currentMemberId);
+  const canToggleClaim =
+    !item.isPending &&
+    !item.completed &&
+    currentMemberId !== undefined &&
+    (claimer === null || claimer.mine);
 
   const createdByMember = groupMembers.find(
     (m) => m.id === item.createdByGroupMemberId,
@@ -218,6 +253,22 @@ const ShoppingListItem = ({
                   >
                     {item.name}
                   </div>
+                  {claimer && (
+                    <span
+                      data-testid={`shopping-list-item-claimed-${item.id}`}
+                      role="img"
+                      title={claimer.name}
+                      aria-label={claimer.name}
+                      className={cn(
+                        "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
+                        claimer.mine
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-background text-muted-foreground",
+                      )}
+                    >
+                      {claimer.initial}
+                    </span>
+                  )}
                   <div
                     className={cn(
                       "line-clamp-2 flex items-center gap-2 text-xs",
@@ -271,6 +322,34 @@ const ShoppingListItem = ({
                       </div>
                     </div>
                   </PopoverClose>
+                  {canToggleClaim && (
+                    <PopoverClose asChild>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-4 w-full"
+                        data-testid={`shopping-list-item-details-${claimer ? "unclaim" : "claim"}-${item.id}`}
+                        onClick={() =>
+                          claimShoppingListItemMutation.mutate({
+                            id: item.id,
+                            claimed: !claimer,
+                          })
+                        }
+                      >
+                        {claimer ? <Undo2 /> : <Hand />}
+                        {t(
+                          claimer
+                            ? "shoppingList.item.unclaim"
+                            : "shoppingList.item.claim",
+                        )}
+                      </Button>
+                    </PopoverClose>
+                  )}
+                  {!item.isPending && claimer && !claimer.mine && (
+                    <div className="text-muted-foreground mt-4 text-xs">
+                      {t("shoppingList.item.claimedBy", { name: claimer.name })}
+                    </div>
+                  )}
                   {!item.isPending && (
                     <div className="mt-4 flex gap-2 md:hidden">
                       <Button

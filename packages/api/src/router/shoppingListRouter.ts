@@ -5,7 +5,7 @@ import type {
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, count, desc, eq, ilike, sql } from "@flatsby/db";
+import { and, count, desc, eq, ilike, isNull, sql } from "@flatsby/db";
 import {
   groups,
   shoppingListItems,
@@ -20,6 +20,7 @@ import {
   isCategoryIdWithAiAutoSelect,
 } from "@flatsby/validators/categories";
 import {
+  claimShoppingListItemSchema,
   createShoppingListItemSchema,
   createShoppingListSchema,
   deleteShoppingListItemSchema,
@@ -43,6 +44,7 @@ import {
   setLastUsed,
 } from "../effect/shoppingLists";
 import { Errors, getApiResultZod } from "../errors";
+import { captureUserEvent } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import {
   escapeLike,
@@ -347,6 +349,7 @@ export const shoppingList = createTRPCRouter({
                   completedAt: true,
                   completedByGroupMemberId: true,
                   createdByGroupMemberId: true,
+                  claimedByGroupMemberId: true,
                 },
                 orderBy: (item, { desc }) => [
                   desc(item.completedAt),
@@ -490,6 +493,7 @@ export const shoppingList = createTRPCRouter({
               : null;
             updateData.completedAt = input.completed ? new Date() : null;
           }
+          if (input.completed) updateData.claimedByGroupMemberId = null;
 
           const database = yield* Database;
           const updated = yield* database.query(
@@ -502,7 +506,52 @@ export const shoppingList = createTRPCRouter({
                 .returning({ id: shoppingListItems.id }),
           );
           const { id } = yield* firstReturned(updated);
+          if (input.completed && item.claimedByGroupMemberId !== null)
+            captureUserEvent({
+              user: ctx.session.user,
+              event: "shopping_item_claim_closed",
+              headers: ctx.headers,
+              additionalProperties: {
+                groupId: item.shoppingList.group.id,
+                byClaimer: item.claimedByGroupMemberId === member.id,
+              },
+            });
           return id;
+        }),
+      ),
+    ),
+
+  claimShoppingListItem: protectedProcedure
+    .input(claimShoppingListItemSchema)
+    .mutation(({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const { member } = yield* getShoppingListItemWithAccess(input.id);
+          const database = yield* Database;
+          yield* database.query("claim shopping list item", (db) =>
+            input.claimed
+              ? db
+                  .update(shoppingListItems)
+                  .set({ claimedByGroupMemberId: member.id })
+                  .where(
+                    and(
+                      eq(shoppingListItems.id, input.id),
+                      eq(shoppingListItems.completed, false),
+                      isNull(shoppingListItems.claimedByGroupMemberId),
+                    ),
+                  )
+              : db
+                  .update(shoppingListItems)
+                  .set({ claimedByGroupMemberId: null })
+                  .where(
+                    and(
+                      eq(shoppingListItems.id, input.id),
+                      eq(shoppingListItems.claimedByGroupMemberId, member.id),
+                    ),
+                  ),
+          );
+          return input.id;
         }),
       ),
     ),

@@ -1,4 +1,5 @@
 import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
+import type { ItemClaimer } from "@flatsby/validators/shopping-list";
 import { Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 
@@ -14,6 +15,7 @@ export interface ShoppingItemDisplayProps {
   categoryId: CategoryIdWithAiAutoSelect | null;
   onCheckedChange: (checked: boolean) => void;
   unsynced?: boolean;
+  claimer?: ItemClaimer | null;
   className?: string;
   checkboxTestID?: string;
   testID?: string;
@@ -25,6 +27,7 @@ export function ShoppingItemDisplay({
   categoryId,
   onCheckedChange,
   unsynced,
+  claimer,
   className,
   checkboxTestID,
   testID,
@@ -57,6 +60,29 @@ export function ShoppingItemDisplay({
         {unsynced && (
           <View testID={testID && `${testID}-unsynced`}>
             <Icon name="clock" size={14} color="muted-foreground" />
+          </View>
+        )}
+        {claimer && (
+          <View
+            testID={testID && `${testID}-claimed`}
+            accessibilityLabel={t("shoppingList.item.claimedBy", {
+              name: claimer.name,
+            })}
+            className={cn(
+              "size-6 items-center justify-center rounded-full",
+              claimer.mine ? "bg-primary" : "bg-muted",
+            )}
+          >
+            <Text
+              className={cn(
+                "text-xs font-semibold",
+                claimer.mine
+                  ? "text-primary-foreground"
+                  : "text-muted-foreground",
+              )}
+            >
+              {claimer.initial}
+            </Text>
           </View>
         )}
         {categoryData && (

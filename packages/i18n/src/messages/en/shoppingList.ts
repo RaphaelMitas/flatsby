@@ -53,6 +53,8 @@ export const shoppingList = {
   item: {
     add: "Add",
     addedBy: "Added by {name} · {date}",
+    claim: "I'll get it",
+    claimedBy: "{name} is getting this",
     addItem: "Add Item",
     addPlaceholder: "Add new item...",
     cancelLowercase: "cancel",
@@ -60,6 +62,7 @@ export const shoppingList = {
     deleteTitle: "Delete Item",
     doneBy: "Done by {name} · {date}",
     inputPlaceholder: "add new item",
+    unclaim: "I won't get it",
     unknownMember: "unknown",
     update: "Update",
   },

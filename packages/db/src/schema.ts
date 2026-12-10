@@ -340,6 +340,10 @@ export const shoppingListItems = createTable(
       () => groupMembers.id,
     ),
     completedAt: timestamp("completedAt"),
+    claimedByGroupMemberId: integer("claimedByGroupMemberId").references(
+      () => groupMembers.id,
+      { onDelete: "set null" },
+    ),
   },
   (table) => [
     index("shopping_list_item_list_idx").on(

@@ -94,6 +94,9 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     shoppingListData.success === true
       ? shoppingListData.data.shoppingList
       : null;
+  const currentMemberId = shoppingListData.success
+    ? shoppingListData.data.currentMember.id
+    : undefined;
   const allItems =
     itemsData?.pages
       .flatMap((page) => (page.success === true ? page.data.items : []))
@@ -203,6 +206,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
               shoppingListId={shoppingListId}
               item={item.item}
               groupMembers={shoppingList?.group.groupMembers ?? []}
+              currentMemberId={currentMemberId}
               selectedCategory={selectedCategory}
             />
           </View>

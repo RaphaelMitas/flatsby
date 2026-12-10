@@ -10,6 +10,8 @@ import { useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
+import { itemClaimer } from "@flatsby/validators/shopping-list";
+
 import { Button } from "~/lib/ui/button";
 import { CenteredModal } from "~/lib/ui/centered-modal";
 import { cn } from "~/lib/utils";
@@ -28,6 +30,7 @@ export interface ShoppingListItemProps {
   shoppingListId: number;
   item: ShoppingListItemType;
   groupMembers: { id: number; user: { name: string } }[];
+  currentMemberId: number | undefined;
   selectedCategory: CategoryId | null;
 }
 
@@ -36,6 +39,7 @@ const ShoppingListItem = ({
   shoppingListId,
   item,
   groupMembers,
+  currentMemberId,
   selectedCategory,
 }: ShoppingListItemProps) => {
   const t = useTranslations();
@@ -56,6 +60,16 @@ const ShoppingListItem = ({
   const deleteShoppingListItemMutation = useMutation(
     shoppingListMutations.delete,
   );
+
+  const claimShoppingListItemMutation = useMutation(
+    shoppingListMutations.claim,
+  );
+
+  const claimer = itemClaimer(item, groupMembers, currentMemberId);
+  const canClaim =
+    !item.completed &&
+    currentMemberId !== undefined &&
+    (claimer === null || claimer.mine);
 
   const createdByMember = groupMembers.find(
     (m) => m.id === item.createdByGroupMemberId,
@@ -94,6 +108,16 @@ const ShoppingListItem = ({
         categoryId: item.categoryId,
         completed: item.completed.toString(),
       },
+    });
+  };
+
+  const handleClaim = (claimed: boolean) => {
+    setShowDetails(false);
+    claimShoppingListItemMutation.mutate({
+      id: item.id,
+      claimed,
+      groupId,
+      shoppingListId,
     });
   };
 
@@ -146,6 +170,7 @@ const ShoppingListItem = ({
             categoryId={item.categoryId}
             onCheckedChange={guardPress(handleCheckboxToggle)}
             unsynced={item.isPending && !online}
+            claimer={claimer}
             checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
             testID={`shopping-list-item-${item.name}`}
           />
@@ -184,6 +209,30 @@ const ShoppingListItem = ({
             </Text>
           </View>
         </View>
+
+        {claimer && !claimer.mine && (
+          <Text className="text-muted-foreground mt-4 text-sm">
+            {t("shoppingList.item.claimedBy", { name: claimer.name })}
+          </Text>
+        )}
+        {canClaim && (
+          <Button
+            testID={
+              claimer
+                ? "shopping-list-item-details-unclaim"
+                : "shopping-list-item-details-claim"
+            }
+            title={
+              claimer
+                ? t("shoppingList.item.unclaim")
+                : t("shoppingList.item.claim")
+            }
+            variant="outline"
+            icon={claimer ? "undo-2" : "hand"}
+            className="mt-4"
+            onPress={() => handleClaim(!claimer)}
+          />
+        )}
 
         <View className="mt-4 flex-row gap-3">
           <Button

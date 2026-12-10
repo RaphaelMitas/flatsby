@@ -6,7 +6,10 @@ import { testContext, testUser } from "./testContext";
 
 const { fakeDb, set } = vi.hoisted(() => {
   const set = vi.fn((_values: Record<string, unknown>) => ({
-    where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }),
+    where: () =>
+      Object.assign(Promise.resolve([]), {
+        returning: () => Promise.resolve([{ id: 4 }]),
+      }),
   }));
   return {
     set,
@@ -24,6 +27,11 @@ const { fakeDb, set } = vi.hoisted(() => {
 vi.mock("@flatsby/db/client", () => ({ db: fakeDb }));
 vi.mock("../utils/classify", () => ({ classify: vi.fn(async () => "other") }));
 
+const claim = (claimed: boolean) =>
+  shoppingList
+    .createCaller(testContext(testUser))
+    .claimShoppingListItem({ id: 4, claimed });
+
 const update = (input: { categoryId: "ai-auto-select"; completed: boolean }) =>
   shoppingList
     .createCaller(testContext(testUser))
@@ -36,6 +44,7 @@ beforeEach(() => {
     name: "Milk",
     categoryId: "dairy",
     completed: false,
+    claimedByGroupMemberId: 2,
     shoppingList: {
       group: {
         id: 3,
@@ -61,6 +70,38 @@ describe("shoppingList.updateShoppingListItem", () => {
     await update({ categoryId: "ai-auto-select", completed: false });
 
     expect(classify).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("shoppingList item claims", () => {
+  it("claims and releases as the calling member", async () => {
+    await expect(claim(true)).resolves.toMatchObject({ success: true });
+    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: 1 });
+
+    await expect(claim(false)).resolves.toMatchObject({ success: true });
+    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: null });
+  });
+
+  it("refuses a claim on an item in a group the caller is not in", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue({
+      id: 4,
+      completed: false,
+      claimedByGroupMemberId: null,
+      shoppingList: { group: { id: 9, groupMembers: [] } },
+    });
+
+    await expect(claim(true)).resolves.toMatchObject({ success: false });
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("clears the claim when the item is ticked, and keeps it on untick", async () => {
+    await update({ categoryId: "ai-auto-select", completed: true });
+    expect(set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ claimedByGroupMemberId: null }),
+    );
+
+    await update({ categoryId: "ai-auto-select", completed: false });
+    expect(set.mock.lastCall?.[0]).not.toHaveProperty("claimedByGroupMemberId");
   });
 });
 

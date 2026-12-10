@@ -26,6 +26,7 @@ const item = (id: number, name: string): ShoppingListItem => ({
   completed: false,
   createdByGroupMemberId: 3,
   completedByGroupMemberId: null,
+  claimedByGroupMemberId: null,
   completedAt: null,
 });
 
@@ -46,7 +47,9 @@ const notFound: ApiResult<number> = {
   },
 };
 
-const setup = (send: Parameters<typeof shoppingListQueue>[0]["send"]) => {
+const setup = (
+  send: Partial<Parameters<typeof shoppingListQueue>[0]["send"]>,
+) => {
   const queryClient = new QueryClient();
   queryClient.mount();
   const queue = shoppingListQueue({
@@ -55,6 +58,7 @@ const setup = (send: Parameters<typeof shoppingListQueue>[0]["send"]) => {
       create: [["shoppingList", "createShoppingListItem"]],
       update: [["shoppingList", "updateShoppingListItem"]],
       delete: [["shoppingList", "deleteShoppingListItem"]],
+      claim: [["shoppingList", "claimShoppingListItem"]],
     },
     items: (list) => ({
       queryKey: [
@@ -64,7 +68,13 @@ const setup = (send: Parameters<typeof shoppingListQueue>[0]["send"]) => {
     }),
     refetch: { queryKey: [["shoppingList"]] },
     currentMemberId: () => 3,
-    send,
+    send: {
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      claim: vi.fn(),
+      ...send,
+    },
   });
   return { queryClient, queue };
 };
@@ -134,6 +144,47 @@ describe("shoppingListQueue", () => {
     expect(calls).toEqual(["create", "update 42"]);
     expect(invalidate).toHaveBeenCalledTimes(1);
     after.queryClient.unmount();
+  });
+
+  it("claims an item added offline once it exists, showing the claim right away", async () => {
+    onlineManager.setOnline(false);
+    const calls: string[] = [];
+    const { queryClient, queue } = setup({
+      create: vi.fn(async () => {
+        calls.push("create");
+        return ok(42);
+      }),
+      claim: vi.fn(async ({ id, claimed }) => {
+        calls.push(`claim ${id} ${claimed}`);
+        return ok(id);
+      }),
+    });
+    queryClient.setQueryData(itemsKey, page([]));
+
+    void new MutationObserver(queryClient, queue.create).mutate({
+      groupId: 1,
+      shoppingListId: 7,
+      name: "Oat milk",
+      categoryId: "dairy",
+    });
+    await vi.waitFor(() => expect(cachedItems(queryClient)).toHaveLength(1));
+    const [added] = cachedItems(queryClient) ?? [];
+    if (!added) throw new Error("no optimistic item");
+    void new MutationObserver(queryClient, queue.claim).mutate({
+      id: added.id,
+      claimed: true,
+      groupId: 1,
+      shoppingListId: 7,
+    });
+    await vi.waitFor(() =>
+      expect(cachedItems(queryClient)?.[0]?.claimedByGroupMemberId).toBe(3),
+    );
+
+    onlineManager.setOnline(true);
+    await settled(queryClient);
+
+    expect(calls).toEqual(["create", "claim 42 true"]);
+    queryClient.unmount();
   });
 
   it("keeps the rest of the queue when the server refuses a tick on a deleted item", async () => {

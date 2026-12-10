@@ -1,5 +1,6 @@
 import type { CategoryId } from "@flatsby/validators/categories";
 import type {
+  claimShoppingListItemSchema,
   createShoppingListItemSchema,
   deleteShoppingListItemSchema,
   ShoppingListItem,
@@ -20,6 +21,7 @@ import type { ShoppingListInfiniteData } from "./types";
 import { resultMutation } from "./resultMutation";
 import {
   addShoppingListItemToCache,
+  claimShoppingListItemInCache,
   removeShoppingListItemFromCache,
   replaceShoppingListItemIdInCache,
   updateShoppingListItemInCache,
@@ -29,10 +31,19 @@ import { neverAnswered } from "./trpcFailure";
 type CreateInput = z.infer<typeof createShoppingListItemSchema>;
 type UpdateInput = z.infer<typeof updateShoppingListItemSchema>;
 type DeleteInput = z.infer<typeof deleteShoppingListItemSchema>;
+type ClaimInput = z.infer<typeof claimShoppingListItemSchema> & {
+  groupId: number;
+  shoppingListId: number;
+};
 
 interface ShoppingListQueueOptions {
   queryClient: QueryClient;
-  keys: { create: MutationKey; update: MutationKey; delete: MutationKey };
+  keys: {
+    create: MutationKey;
+    update: MutationKey;
+    delete: MutationKey;
+    claim: MutationKey;
+  };
   items: (list?: {
     shoppingListId: number;
     categoryId?: CategoryId;
@@ -46,6 +57,7 @@ interface ShoppingListQueueOptions {
     create: (input: CreateInput) => Promise<ApiResult<number>>;
     update: (input: UpdateInput) => Promise<ApiResult<number>>;
     delete: (input: DeleteInput) => Promise<ApiResult<number>>;
+    claim: (input: ClaimInput) => Promise<ApiResult<number>>;
   };
 }
 
@@ -121,6 +133,7 @@ export const shoppingListQueue = ({
           createdByGroupMemberId: currentMemberId(input),
           completedByGroupMemberId: null,
           completedAt: null,
+          claimedByGroupMemberId: null,
           isPending: true,
         };
         const { shoppingListId, categoryId } = input;
@@ -176,9 +189,26 @@ export const shoppingListQueue = ({
     onSettled,
   };
 
+  const claim = {
+    ...queued,
+    mutationKey: keys.claim,
+    mutationFn: whileQueued((input: ClaimInput) =>
+      send.claim({ ...input, id: serverId(input.id) }),
+    ),
+    onMutate: (input: ClaimInput) =>
+      patchItems(items(), (data) =>
+        claimShoppingListItemInCache(data, {
+          id: realId(input.id),
+          claimedByGroupMemberId: input.claimed ? currentMemberId(input) : null,
+        }),
+      ),
+    onSettled,
+  };
+
   queryClient.setMutationDefaults(create.mutationKey, create);
   queryClient.setMutationDefaults(update.mutationKey, update);
   queryClient.setMutationDefaults(remove.mutationKey, remove);
+  queryClient.setMutationDefaults(claim.mutationKey, claim);
 
-  return { create, update, delete: remove };
+  return { create, update, delete: remove, claim };
 };

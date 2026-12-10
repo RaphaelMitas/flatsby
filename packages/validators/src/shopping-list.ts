@@ -95,6 +95,7 @@ export const shoppingListItemSchema = z.object({
   createdByGroupMemberId: z.number().nullable(),
   completedByGroupMemberId: z.number().nullable(),
   completedAt: z.date().nullable(),
+  claimedByGroupMemberId: z.number().nullable(),
   isPending: z.boolean().optional(),
 });
 export type ShoppingListItem = z.infer<typeof shoppingListItemSchema>;
@@ -119,6 +120,10 @@ export const updateShoppingListItemSchema = shoppingListItemSchema.pick({
 export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
   id: true,
 });
+
+export const claimShoppingListItemSchema = shoppingListItemSchema
+  .pick({ id: true })
+  .extend({ claimed: z.boolean() });
 
 export const createShoppingListItemFormSchema = shoppingListItemSchema.pick({
   name: true,
@@ -147,3 +152,25 @@ export const suggestItemsOutputSchema = z.object({
   frequency: z.number(),
   categoryId: categoryIdSchema,
 });
+
+export interface ItemClaimer {
+  name: string;
+  initial: string;
+  mine: boolean;
+}
+
+export const itemClaimer = (
+  item: Pick<ShoppingListItem, "completed" | "claimedByGroupMemberId">,
+  groupMembers: { id: number; user: { name: string } }[],
+  currentMemberId: number | undefined,
+): ItemClaimer | null => {
+  if (item.completed || item.claimedByGroupMemberId == null) return null;
+  const member = groupMembers.find((m) => m.id === item.claimedByGroupMemberId);
+  if (!member) return null;
+  const name = member.user.name;
+  return {
+    name,
+    initial: (Array.from(name.trim())[0] ?? "?").toUpperCase(),
+    mine: member.id === currentMemberId,
+  };
+};
