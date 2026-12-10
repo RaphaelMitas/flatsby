@@ -2,6 +2,7 @@ import { appUpdate } from "./de/appUpdate";
 import { auth } from "./de/auth";
 import { billing } from "./de/billing";
 import { calendar } from "./de/calendar";
+import { categorySettings } from "./de/categorySettings";
 import { common } from "./de/common";
 import { debts } from "./de/debts";
 import { errors } from "./de/errors";
@@ -35,6 +36,7 @@ export const de = {
   shoppingCategories,
   expenses,
   expenseCategories,
+  categorySettings,
   debts,
   splitwiseImport,
   statistics,

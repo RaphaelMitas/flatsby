@@ -1,9 +1,8 @@
-import type { MessageKey } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
-import { msg } from "@flatsby/i18n/message-key";
-
+import type { CategoryIcon } from "../category-icons";
 import type { CategoryColorKey } from "./category-colors";
+import { isCustomCategoryKey } from "../category-key";
 
 export const expenseCategoryGroups = [
   "food-drinks",
@@ -223,7 +222,11 @@ const subcategoryDefinitions = [
     icon: "circle-ellipsis",
   },
   { id: "other", group: "other", icon: "circle-question-mark" },
-] as const;
+] as const satisfies readonly {
+  id: string;
+  group: ExpenseCategoryGroup;
+  icon: CategoryIcon;
+}[];
 
 export type ExpenseSubcategoryId =
   (typeof subcategoryDefinitions)[number]["id"];
@@ -234,15 +237,27 @@ const firstSubId = subcategoryDefinitions[0].id;
 const restSubIds = subcategoryDefinitions.slice(1).map((s) => s.id);
 export const expenseSubcategoryIdSchema = z.enum([firstSubId, ...restSubIds]);
 
-export const AI_AUTO_DETECT = "ai-auto-detect" as const;
+export const expenseSubcategoryKeySchema = z.string().min(1).max(100);
 
-export const expenseSubcategoryIdsWithAuto = [
-  AI_AUTO_DETECT,
-  ...expenseSubcategories.map((s) => s.id),
-] as const;
+export const AI_AUTO_DETECT = "ai-auto-detect";
 
-export type ExpenseSubcategoryIdWithAuto =
-  (typeof expenseSubcategoryIdsWithAuto)[number];
+export const expenseCategoryGroupIcons: Record<
+  ExpenseCategoryGroup,
+  CategoryIcon
+> = {
+  "food-drinks": "utensils",
+  transport: "car",
+  shopping: "shirt",
+  entertainment: "clapperboard",
+  housing: "house",
+  utilities: "zap",
+  health: "stethoscope",
+  travel: "bed",
+  subscriptions: "tv",
+  education: "graduation-cap",
+  gifts: "gift",
+  other: "circle-question-mark",
+};
 
 const subcategoryRecord: Record<string, (typeof expenseSubcategories)[number]> =
   Object.fromEntries(expenseSubcategories.map((s) => [s.id, s]));
@@ -251,20 +266,18 @@ const subcategoryIdSet = new Set<string>(expenseSubcategories.map((s) => s.id));
 
 const categoryGroupSet = new Set<string>(expenseCategoryGroups);
 
-export function getSubcategoryGroup(
-  subcategoryId: string | undefined,
-): ExpenseCategoryGroup {
-  return subcategoryRecord[subcategoryId ?? "other"]?.group ?? "other";
+export function getSubcategoryGroup(subcategory: string | undefined): string {
+  if (subcategory === undefined) return "other";
+  if (isCustomCategoryKey(subcategory)) return subcategory;
+  return subcategoryRecord[subcategory]?.group ?? "other";
 }
 
-export const subcategoriesOf = (group: ExpenseCategoryGroup) =>
-  expenseSubcategories
-    .filter((subcategory) => subcategory.group === group)
-    .map((subcategory) => subcategory.id);
-
-export const groupIconSubcategory = (
-  group: ExpenseCategoryGroup,
-): ExpenseSubcategoryId => subcategoriesOf(group)[0] ?? "other";
+export const subcategoriesOf = (group: string): string[] =>
+  isCustomCategoryKey(group)
+    ? [group]
+    : expenseSubcategories
+        .filter((subcategory) => subcategory.group === group)
+        .map((subcategory) => subcategory.id);
 
 export function isExpenseSubcategoryId(
   value: string,
@@ -276,21 +289,4 @@ export function isExpenseCategoryGroup(
   value: string,
 ): value is ExpenseCategoryGroup {
   return categoryGroupSet.has(value);
-}
-
-export function expenseCategoryLabelKeys(subcategoryId: string): {
-  name: MessageKey;
-  description: MessageKey;
-} {
-  if (subcategoryId === AI_AUTO_DETECT) {
-    return {
-      name: msg("expenseCategories.aiAutoDetect"),
-      description: msg("expenseCategories.aiAutoDetectDescription"),
-    };
-  }
-  const id = isExpenseSubcategoryId(subcategoryId) ? subcategoryId : "other";
-  return {
-    name: msg(`expenseCategories.subcategories.${id}`),
-    description: msg(`expenseCategories.groups.${getSubcategoryGroup(id)}`),
-  };
 }

@@ -1,21 +1,20 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import { ScrollView, View } from "react-native";
 import { useTranslations } from "use-intl";
 
-import { categoryIds } from "@flatsby/validators/categories";
-
+import type { CategoryLook } from "~/components/categories/useCategories";
+import { CategoryBadge } from "~/components/categories/CategoryBadge";
 import { Badge } from "~/lib/ui/badge";
-import { CategoryBadge } from "~/lib/ui/category-badge";
-import { getCategoryData } from "../ShoppingListCategory";
 
 interface CategoryFilterSidebarProps {
+  categories: CategoryLook[];
   counts: Record<string, number | undefined>;
   total: number | undefined;
-  selectedCategory: CategoryId | null;
-  onSelectCategory: (categoryId: CategoryId | null) => void;
+  selectedCategory: string | null;
+  onSelectCategory: (categoryId: string | null) => void;
 }
 
 export function CategoryFilterSidebar({
+  categories,
   counts,
   total,
   selectedCategory,
@@ -40,14 +39,16 @@ export function CategoryFilterSidebar({
           count={total && total > 0 ? total : undefined}
         />
 
-        {categoryIds.map((categoryId) => {
+        {categories.map((category) => {
+          const categoryId = category.key;
           const count = counts[categoryId] ?? 0;
           const isSelected = selectedCategory === categoryId;
 
           return (
             <CategoryBadge
               key={categoryId}
-              category={getCategoryData({ categoryId })}
+              category={category}
+              iconSize={20}
               size="xl"
               filled={isSelected}
               onPress={() => onSelectCategory(categoryId)}

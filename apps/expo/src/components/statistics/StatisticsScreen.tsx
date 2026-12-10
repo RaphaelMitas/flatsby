@@ -19,10 +19,6 @@ import {
   localDate,
   monthOf,
 } from "@flatsby/validators/calendar";
-import {
-  expenseCategoryGroupColorKeys,
-  groupIconSubcategory,
-} from "@flatsby/validators/expenses/categories";
 import { categoryFillColorMap } from "@flatsby/validators/expenses/category-colors";
 import {
   formatCurrencyFromCents,
@@ -37,7 +33,8 @@ import {
 } from "@flatsby/validators/statistics";
 
 import type { MonthPicker } from "./MonthBars";
-import { getExpenseCategoryData } from "~/components/expenses/ExpenseCategoryConfig";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { GroupGate } from "~/components/GroupGate";
 import {
   bold,
@@ -48,7 +45,6 @@ import {
   TextSkeleton,
 } from "~/components/home/HomeCard";
 import { PaceChart } from "~/components/home/PaceChart";
-import { getCategoryData } from "~/components/shoppingList/ShoppingListCategory";
 import { AppScrollView } from "~/lib/components/keyboard-aware-scroll-view";
 import {
   BottomSheetPickerProvider,
@@ -410,6 +406,7 @@ function WhereItWent({
   onOpen: () => void;
 }) {
   const t = useTranslations();
+  const { get } = useCategories("expense");
   const router = useRouter();
 
   if (!data)
@@ -447,16 +444,14 @@ function WhereItWent({
         segments={categories.map(({ category, share }) => ({
           key: category,
           value: share,
-          label: t(`expenseCategories.groups.${category}`),
-          fill: categoryFillColorMap[expenseCategoryGroupColorKeys[category]],
+          label: get(category).label,
+          fill: get(category).fillColor,
         }))}
         disabled={disabled}
         onPick={open}
       />
       {categories.map(({ category, share, household }) => {
-        const { bgColor, icon } = getExpenseCategoryData({
-          subcategoryId: groupIconSubcategory(category),
-        });
+        const look = get(category);
         return (
           <Pressable
             key={category}
@@ -469,17 +464,17 @@ function WhereItWent({
             <View
               className={cn(
                 "size-9 items-center justify-center rounded-full",
-                bgColor,
+                look.bgColor,
               )}
             >
-              {icon}
+              <CategoryLookIcon category={look} size={14} />
             </View>
             <View className="flex-1">
               <Text
                 numberOfLines={1}
                 className="text-foreground text-base font-semibold"
               >
-                {t(`expenseCategories.groups.${category}`)}
+                {look.label}
               </Text>
               <Text className="text-muted-foreground text-sm">
                 {t("statistics.householdAmount", { amount: money(household) })}
@@ -624,16 +619,12 @@ function ShoppingCard({
   onFilter: () => void;
 }) {
   const t = useTranslations();
+  const { get } = useCategories("shopping");
   const [picked, setPicked] = useState<string | null>(null);
   const shopping = data?.shopping;
   const shown = (shopping?.categories ?? []).map(({ category, total }) => {
-    const { colorKey, name } = getCategoryData({ categoryId: category });
-    return {
-      key: category,
-      value: total,
-      label: t(name),
-      fill: categoryFillColorMap[colorKey],
-    };
+    const { label, fillColor } = get(category);
+    return { key: category, value: total, label, fill: fillColor };
   });
   const filtered = shown.find(({ key }) => key === picked);
   const toggle = (category: string) => {

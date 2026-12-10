@@ -1,40 +1,31 @@
-import type { MessageKey } from "@flatsby/i18n/message-key";
-import type * as React from "react";
 import { Text } from "react-native";
-import { useTranslations } from "use-intl";
 
-import type { BadgeProps } from "./badge";
+import type { CategoryLook } from "./useCategories";
+import type { BadgeProps } from "~/lib/ui/badge";
+import { Badge, badgeVariants } from "~/lib/ui/badge";
 import { cn } from "~/lib/utils";
-import { Badge, badgeVariants } from "./badge";
-
-export interface CategoryBadgeData {
-  name: MessageKey;
-  icon: React.ReactNode;
-  color: string;
-  bgColor: string;
-  borderColor: string;
-}
+import { CategoryLookIcon } from "./CategoryLookIcon";
 
 interface CategoryBadgeProps extends Omit<
   BadgeProps,
   "icon" | "label" | "variant" | "children"
 > {
-  category: CategoryBadgeData;
+  category: CategoryLook;
+  iconSize: number;
   filled?: boolean;
 }
 
 export function CategoryBadge({
   category,
+  iconSize,
   filled = true,
   size,
   className,
   ...props
 }: CategoryBadgeProps) {
-  const t = useTranslations();
-
   return (
     <Badge
-      icon={category.icon}
+      icon={<CategoryLookIcon category={category} size={iconSize} />}
       variant="outline"
       size={size}
       className={cn(
@@ -47,7 +38,7 @@ export function CategoryBadge({
       <Text
         className={badgeVariants({ size }).text({ className: category.color })}
       >
-        {t(category.name)}
+        {category.label}
       </Text>
     </Badge>
   );

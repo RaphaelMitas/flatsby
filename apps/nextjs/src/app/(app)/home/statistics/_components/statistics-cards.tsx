@@ -11,16 +11,11 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { useCountUp } from "@flatsby/api/hooks/useCountUp";
 import { cn } from "@flatsby/ui";
-import { getCategoryData } from "@flatsby/ui/categories";
-import { getExpenseCategoryData } from "@flatsby/ui/categories/expense-categories";
-import {
-  expenseCategoryGroupColorKeys,
-  groupIconSubcategory,
-} from "@flatsby/validators/expenses/categories";
 import { categoryFillColorMap } from "@flatsby/validators/expenses/category-colors";
 import { formatWholeAmountFromCents } from "@flatsby/validators/expenses/formatting";
 
 import type { MonthPicker } from "./month-bars";
+import { useCategories } from "~/hooks/use-categories";
 import {
   bold,
   Headline,
@@ -49,6 +44,7 @@ export function CategoriesCard({
   const t = useTranslations();
   const locale = useLocale();
   const router = useRouter();
+  const { get } = useCategories("expense");
   const [lit, setLit] = useState<string | null>(null);
   const percent = new Intl.NumberFormat(locale, {
     style: "percent",
@@ -56,22 +52,21 @@ export function CategoriesCard({
   });
   const listed = categories.map((entry) => ({
     ...entry,
-    name: t(`expenseCategories.groups.${entry.category}`),
+    presentation: get(entry.category),
     href: `/expenses?${new URLSearchParams({ category: entry.category, from, to } satisfies ExpenseLink)}`,
   }));
 
   return (
     <TitledCard title={t("statistics.whereItWent")}>
       <SplitBar
-        segments={listed.map(({ category, share, name }) => ({
+        segments={listed.map(({ category, share, presentation }) => ({
           key: category,
           value: share,
-          label: name,
-          className:
-            categoryFillColorMap[expenseCategoryGroupColorKeys[category]],
+          label: presentation.label,
+          className: presentation.classes.fill,
           tooltip: (
             <>
-              <span className="font-bold">{name}</span>{" "}
+              <span className="font-bold">{presentation.label}</span>{" "}
               {t("statistics.ofYourShare", {
                 percent: percent.format(share / total),
               })}
@@ -88,48 +83,49 @@ export function CategoriesCard({
         }}
       />
       <div className="mt-2 flex flex-col">
-        {listed.map(({ category, share, household, name, href }) => {
-          const data = getExpenseCategoryData(groupIconSubcategory(category));
-          return (
-            <Link
-              key={category}
-              href={href}
-              data-testid={`statistics-category-${category}`}
-              onClick={onOpen}
-              onPointerEnter={() => setLit(category)}
-              onPointerLeave={() => setLit(null)}
-              onFocus={(event) => {
-                if (event.currentTarget.matches(":focus-visible"))
-                  setLit(category);
-              }}
-              onBlur={() => setLit(null)}
+        {listed.map(({ category, share, household, presentation, href }) => (
+          <Link
+            key={category}
+            href={href}
+            data-testid={`statistics-category-${category}`}
+            onClick={onOpen}
+            onPointerEnter={() => setLit(category)}
+            onPointerLeave={() => setLit(null)}
+            onFocus={(event) => {
+              if (event.currentTarget.matches(":focus-visible"))
+                setLit(category);
+            }}
+            onBlur={() => setLit(null)}
+            className={cn(
+              "hover:bg-muted -mx-2 flex items-center gap-3 rounded-xl p-2 transition-[background-color,opacity]",
+              lit === category && "bg-muted",
+              lit !== null && lit !== category && "opacity-40",
+            )}
+          >
+            <span
               className={cn(
-                "hover:bg-muted -mx-2 flex items-center gap-3 rounded-xl p-2 transition-[background-color,opacity]",
-                lit === category && "bg-muted",
-                lit !== null && lit !== category && "opacity-40",
+                "grid size-9 shrink-0 place-items-center rounded-full",
+                presentation.classes.bg,
               )}
             >
-              <span
-                className={cn(
-                  "grid size-9 shrink-0 place-items-center rounded-full",
-                  data.colorClasses.bg,
-                )}
-              >
-                <data.icon className={cn("size-4", data.colorClasses.base)} />
+              <presentation.Icon
+                className={cn("size-4", presentation.classes.text)}
+              />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate font-semibold">
+                {presentation.label}
               </span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="truncate font-semibold">{name}</span>
-                <span className="text-muted-foreground text-sm">
-                  {t("statistics.householdAmount", {
-                    amount: money(household),
-                  })}
-                </span>
+              <span className="text-muted-foreground text-sm">
+                {t("statistics.householdAmount", {
+                  amount: money(household),
+                })}
               </span>
-              <span className="font-semibold tabular-nums">{money(share)}</span>
-              <ChevronRight className="text-muted-foreground size-4" />
-            </Link>
-          );
-        })}
+            </span>
+            <span className="font-semibold tabular-nums">{money(share)}</span>
+            <ChevronRight className="text-muted-foreground size-4" />
+          </Link>
+        ))}
       </div>
     </TitledCard>
   );
@@ -190,13 +186,14 @@ export function ShoppingStatsCard({
   onFilter: () => void;
 }) {
   const t = useTranslations();
+  const { get } = useCategories("shopping");
   const [picked, setPicked] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const segments = shopping.categories.map(({ category, total }) => ({
     key: category,
     value: total,
-    label: t(`shoppingCategories.names.${category}`),
-    tint: getCategoryData(category).colorClasses.base,
+    label: get(category).label,
+    tint: get(category).classes.text,
   }));
   const filtered = segments.find(({ key }) => key === picked);
   const lit = filtered?.key ?? hovered;

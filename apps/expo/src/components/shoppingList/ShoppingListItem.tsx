@@ -1,4 +1,3 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import type { SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useRef, useState } from "react";
@@ -10,6 +9,7 @@ import { useRouter } from "expo-router";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
+import { useCategories } from "~/components/categories/useCategories";
 import { Button } from "~/lib/ui/button";
 import { CenteredModal } from "~/lib/ui/centered-modal";
 import { cn } from "~/lib/utils";
@@ -20,7 +20,6 @@ import { useReviewNudge } from "~/utils/useReviewNudge";
 import DeleteConfirmationModal from "../DeleteConfirmationModal";
 import { useSwipeActions } from "../SwipeActions";
 import { ShoppingItemDisplay } from "./ShoppingItemDisplay";
-import { getCategoryData } from "./ShoppingListCategory";
 import { shoppingListItemsOptions } from "./ShoppingListUtils";
 
 export interface ShoppingListItemProps {
@@ -28,7 +27,7 @@ export interface ShoppingListItemProps {
   shoppingListId: number;
   item: ShoppingListItemType;
   groupMembers: { id: number; user: { name: string } }[];
-  selectedCategory: CategoryId | null;
+  selectedCategory: string | null;
 }
 
 const ShoppingListItem = ({
@@ -46,7 +45,7 @@ const ShoppingListItem = ({
   const router = useRouter();
   const recordHappyAction = useReviewNudge();
 
-  const categoryData = getCategoryData({ categoryId: item.categoryId });
+  const category = useCategories("shopping").get(item.categoryId);
   const online = useIsOnline();
 
   const updateShoppingListItemMutation = useMutation(
@@ -143,7 +142,7 @@ const ShoppingListItem = ({
           <ShoppingItemDisplay
             name={item.name}
             completed={item.completed}
-            categoryId={item.categoryId}
+            category={category}
             onCheckedChange={guardPress(handleCheckboxToggle)}
             unsynced={item.isPending && !online}
             checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
@@ -179,8 +178,8 @@ const ShoppingListItem = ({
           </View>
 
           <View className="items-center justify-center">
-            <Text className={cn("text-xs font-medium", categoryData.color)}>
-              {t(categoryData.name)}
+            <Text className={cn("text-xs font-medium", category.color)}>
+              {category.label}
             </Text>
           </View>
         </View>

@@ -1,7 +1,15 @@
 "use client";
 
 import type { ExpenseWithSplitsAndMembers } from "@flatsby/api";
+import type { LucideIcon } from "lucide-react";
+import { ShoppingCart, Zap } from "lucide-react";
 import { useTranslations } from "next-intl";
+
+import { presentExpenseCategory } from "@flatsby/ui/categories/category-presentation";
+import {
+  resolveCategories,
+  resolveExpenseCategory,
+} from "@flatsby/validators/group-categories";
 
 import { ExpenseCard } from "~/app/(app)/expenses/ExpenseCard";
 
@@ -17,6 +25,8 @@ function member(id: number, name: string, role: Member["role"]): Member {
     user: { email: `${name.toLowerCase()}@example.com`, name, image: null },
   };
 }
+
+const builtinGroups = resolveCategories("expense", []);
 
 const alex = member(1, "Alex", "admin");
 const sam = member(2, "Sam", "member");
@@ -72,36 +82,48 @@ function demoExpense({
 
 export function ExpenseDemo() {
   const t = useTranslations("marketing.demo");
-  const demoExpenses = [
-    demoExpense({
-      id: 1,
-      description: t("groceries"),
-      amountInCents: 4500,
-      date: "2025-01-28",
-      category: "food-drinks",
-      subcategory: "groceries",
-      payer: alex,
-    }),
-    demoExpense({
-      id: 2,
-      description: t("electricity"),
-      amountInCents: 12000,
-      date: "2025-01-25",
-      category: "utilities",
-      subcategory: "electric",
-      payer: sam,
-    }),
+  const tRoot = useTranslations();
+  const demos: { expense: ExpenseWithSplitsAndMembers; Icon: LucideIcon }[] = [
+    {
+      expense: demoExpense({
+        id: 1,
+        description: t("groceries"),
+        amountInCents: 4500,
+        date: "2025-01-28",
+        category: "food-drinks",
+        subcategory: "groceries",
+        payer: alex,
+      }),
+      Icon: ShoppingCart,
+    },
+    {
+      expense: demoExpense({
+        id: 2,
+        description: t("electricity"),
+        amountInCents: 12000,
+        date: "2025-01-25",
+        category: "utilities",
+        subcategory: "electric",
+        payer: sam,
+      }),
+      Icon: Zap,
+    },
   ];
 
   return (
     <div className="flex flex-col">
-      {demoExpenses.map((expense, index) => (
+      {demos.map(({ expense, Icon }, index) => (
         <ExpenseCard
           key={expense.id}
           expense={expense}
+          category={presentExpenseCategory(
+            resolveExpenseCategory(expense.subcategory, builtinGroups),
+            Icon,
+            tRoot,
+          )}
           meId={alex.id}
           first={index === 0}
-          last={index === demoExpenses.length - 1}
+          last={index === demos.length - 1}
           onSelect={() => undefined}
         />
       ))}

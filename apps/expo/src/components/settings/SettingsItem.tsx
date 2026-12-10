@@ -2,12 +2,15 @@ import { Pressable, Text, View } from "react-native";
 
 import type { IconProps } from "~/lib/ui/custom/icons/Icon";
 import Icon from "~/lib/ui/custom/icons/Icon";
+import { cn } from "~/lib/utils";
 
 interface SettingsItemProps {
   title: string;
   subtitle?: string;
   value?: string;
   iconName: IconProps["name"];
+  iconClassName?: string;
+  iconBackgroundClassName?: string;
   onPress?: () => void;
   variant?: "default" | "destructive";
   rightContent?: React.ReactNode;
@@ -19,6 +22,8 @@ export const SettingsItem = ({
   subtitle,
   value,
   iconName,
+  iconClassName,
+  iconBackgroundClassName,
   onPress,
   variant = "default",
   rightContent,
@@ -36,14 +41,24 @@ export const SettingsItem = ({
     >
       <View className="flex-1 flex-row items-center gap-3">
         <View
-          className={`h-8 w-8 items-center justify-center rounded-full ${
-            isDestructive ? "bg-destructive/20" : "bg-muted"
-          }`}
+          className={cn(
+            "h-8 w-8 items-center justify-center rounded-full",
+            isDestructive
+              ? "bg-destructive/20"
+              : (iconBackgroundClassName ?? "bg-muted"),
+          )}
         >
           <Icon
             name={iconName}
             size={16}
-            color={isDestructive ? "destructive" : "foreground"}
+            color={
+              isDestructive
+                ? "destructive"
+                : iconClassName
+                  ? undefined
+                  : "foreground"
+            }
+            className={iconClassName}
           />
         </View>
         <View className="flex-1">

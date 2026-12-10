@@ -5,10 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import "react-swipeable-list/dist/styles.css";
 
-import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
 import type { ShoppingListItem as ShoppingListItemData } from "@flatsby/validators/shopping-list";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash } from "lucide-react";
@@ -27,7 +23,6 @@ import {
 } from "@flatsby/api/shoppingListItemsCache";
 import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Checkbox } from "@flatsby/ui/checkbox";
 import {
   Popover,
@@ -37,6 +32,7 @@ import {
 } from "@flatsby/ui/popover";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
 import { useShoppingListInvalidation } from "./useShoppingListInvalidation";
@@ -46,7 +42,7 @@ export interface ShoppingListItemProps {
   shoppingListId: number;
   item: ShoppingListItemData;
   groupMembers: { id: number; user: { name: string } }[];
-  selectedCategory: CategoryId | null;
+  selectedCategory: string | null;
 }
 
 const ShoppingListItem = ({
@@ -59,7 +55,7 @@ const ShoppingListItem = ({
   const t = useTranslations();
   const locale = useLocale();
   const [showEditForm, setShowEditForm] = useState<boolean>(false);
-  const categoryData = getCategoryData(item.categoryId);
+  const category = useCategories("shopping").get(item.categoryId);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { invalidateAll } = useShoppingListInvalidation(
@@ -133,7 +129,7 @@ const ShoppingListItem = ({
     categoryId,
   }: {
     name: string;
-    categoryId: CategoryIdWithAiAutoSelect;
+    categoryId: string;
   }) => {
     updateShoppingListItemMutation.mutate({
       ...item,
@@ -221,12 +217,12 @@ const ShoppingListItem = ({
                   <div
                     className={cn(
                       "line-clamp-2 flex items-center gap-2 text-xs",
-                      categoryData.colorClasses.base,
-                      categoryData.colorClasses.hover,
+                      category.classes.text,
+                      category.classes.hover,
                     )}
                   >
-                    <categoryData.icon size={20} />
-                    <span>{t(categoryData.name)}</span>
+                    <category.Icon size={20} />
+                    <span>{category.label}</span>
                   </div>
                 </PopoverTrigger>
                 <PopoverContent
@@ -262,12 +258,12 @@ const ShoppingListItem = ({
                       <div
                         className={cn(
                           "flex flex-col items-center justify-center gap-2 text-xs text-nowrap",
-                          categoryData.colorClasses.base,
-                          categoryData.colorClasses.hover,
+                          category.classes.text,
+                          category.classes.hover,
                         )}
                       >
-                        <categoryData.icon size={20} />
-                        <span>{t(categoryData.name)}</span>
+                        <category.Icon size={20} />
+                        <span>{category.label}</span>
                       </div>
                     </div>
                   </PopoverClose>

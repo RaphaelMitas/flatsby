@@ -8,10 +8,6 @@ import type {
   shoppingLists,
   users,
 } from "@flatsby/db/schema";
-import type {
-  ExpenseCategoryGroup,
-  ExpenseSubcategoryId,
-} from "@flatsby/validators/expenses/categories";
 import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
 import type { InfiniteData } from "@tanstack/react-query";
 
@@ -118,12 +114,7 @@ export type ExpenseSplitWithMember = ExpenseSplit & {
   groupMember: GroupMemberWithUser;
 };
 
-export type ExpenseWithSplitsAndMembers = Omit<
-  Expense,
-  "category" | "subcategory"
-> & {
-  category: ExpenseCategoryGroup;
-  subcategory: ExpenseSubcategoryId;
+export type ExpenseWithSplitsAndMembers = Expense & {
   paidByGroupMember: GroupMemberWithUser;
   createdByGroupMember: GroupMemberWithUser;
   expenseSplits: ExpenseSplitWithMember[];
