@@ -4,10 +4,12 @@ import type { Statistics } from "./statistics";
 import { paceAt, paceSummary } from "./home";
 import {
   barHeights,
+  categoryTotals,
   convertedShares,
   daysOnList,
   isStatisticsEmpty,
   scrubbedShare,
+  shoppingStatistics,
   spendingStatistics,
   statisticsPeriod,
   statisticsWindow,
@@ -157,6 +159,70 @@ describe("spendingStatistics", () => {
       { month: "2026-11", share: 0, household: 0 },
     ]);
     expect(spending.household).toBe(0);
+  });
+});
+
+describe("statistics with a custom category", () => {
+  const period = month("2026-11", "2026-11-19");
+  const custom = "custom-3f9a1c2e";
+
+  it("gives a custom expense category its own slice next to the built-in groups", () => {
+    const spending = spendingStatistics(
+      [
+        { day: "2026-11-02", subcategory: custom, household: 300, share: 150 },
+        {
+          day: "2026-11-03",
+          subcategory: "groceries",
+          household: 90,
+          share: 45,
+        },
+        { day: "2026-11-04", subcategory: "coffee", household: 20, share: 10 },
+        { day: "2026-11-05", subcategory: "junk", household: 8, share: 4 },
+      ],
+      period,
+    );
+
+    expect(spending.categories).toEqual([
+      { category: custom, share: 150, household: 300 },
+      { category: "food-drinks", share: 55, household: 110 },
+      { category: "other", share: 4, household: 8 },
+    ]);
+  });
+
+  it("counts shopping items by the keys in the data", () => {
+    const days = [
+      { day: "2026-11-02", category: custom, total: 2 },
+      { day: "2026-11-03", category: "dairy", total: 2 },
+      { day: "2026-11-04", category: "produce", total: 5 },
+      { day: "2026-11-05", category: custom, total: 1 },
+    ];
+
+    expect(categoryTotals(days)).toEqual([
+      { category: "produce", total: 5 },
+      { category: custom, total: 3 },
+      { category: "dairy", total: 2 },
+    ]);
+    expect(
+      shoppingStatistics(days, period, {
+        items: 0,
+        medianDays: null,
+      }).months.at(-1)?.categories,
+    ).toEqual({ [custom]: 3, dairy: 2, produce: 5 });
+  });
+
+  it("puts a custom category after the built-ins on a tie", () => {
+    expect(
+      categoryTotals([
+        { category: custom, total: 2 },
+        { category: "other", total: 1 },
+        { category: null, total: 1 },
+        { category: "dairy", total: 2 },
+      ]),
+    ).toEqual([
+      { category: "dairy", total: 2 },
+      { category: "other", total: 2 },
+      { category: custom, total: 2 },
+    ]);
   });
 });
 

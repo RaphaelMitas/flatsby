@@ -1,7 +1,6 @@
 import type { Translate } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
-import type { ExpenseCategoryGroup } from "./categories";
 import type { PersonMember } from "./formatting";
 import {
   addDays,
@@ -11,8 +10,9 @@ import {
   pickerDate,
   shiftMonth,
 } from "../calendar";
-import { expenseCategoryGroups } from "./categories";
 import { MAX_EXPENSE_DESCRIPTION_LENGTH } from "./types";
+
+const categoryFilterSchema = z.string().min(1).max(100);
 
 export const memberRoles = ["any", "paid", "split"] as const;
 export type MemberRole = (typeof memberRoles)[number];
@@ -21,7 +21,7 @@ export const expenseListFilterSchema = z.object({
   search: z.string().trim().max(MAX_EXPENSE_DESCRIPTION_LENGTH).optional(),
   memberId: z.number().int().optional(),
   memberRole: z.enum(memberRoles).optional(),
-  category: z.enum(expenseCategoryGroups).optional(),
+  category: categoryFilterSchema.optional(),
   from: z.date().optional(),
   to: z.date().optional(),
 });
@@ -32,7 +32,7 @@ export interface FilterableExpense {
   description: string;
   paidByGroupMemberId: number;
   expenseSplits: { groupMemberId: number }[];
-  category: ExpenseCategoryGroup;
+  category: string;
   splitMethod: string;
   expenseDate: Date;
 }
@@ -189,7 +189,7 @@ export type FilterMember = PersonMember & { id: number };
 export interface ExpenseFilterChoice {
   memberId?: number;
   memberRole: MemberRole;
-  category?: ExpenseCategoryGroup;
+  category?: string;
   range?: DayRange;
 }
 
@@ -199,6 +199,7 @@ export function filterChipLabels(
   today: string,
   locale: Intl.LocalesArgument,
   t: Translate,
+  categoryLabel: (group: string) => string,
 ) {
   const memberId = choice.memberId;
   const name =
@@ -216,14 +217,13 @@ export function filterChipLabels(
               : "expenses.filter.memberSplit",
             { name },
           ),
-    category:
-      choice.category && t(`expenseCategories.groups.${choice.category}`),
+    category: choice.category && categoryLabel(choice.category),
     range: choice.range && dayRangeLabel(choice.range, today, locale, t),
   };
 }
 
 export const expenseLinkSchema = z.object({
-  category: z.enum(expenseCategoryGroups),
+  category: categoryFilterSchema,
   from: calendarDateSchema,
   to: calendarDateSchema,
 });

@@ -2,7 +2,7 @@ import { z } from "zod/v4";
 
 import { msg } from "@flatsby/i18n/message-key";
 
-import { expenseSubcategoryIdSchema } from "./categories";
+import { expenseSubcategoryKeySchema } from "./categories";
 import { receiptFieldSchema } from "./receipt-scan";
 import {
   CURRENCY_CODES,
@@ -37,7 +37,7 @@ export const expenseSchema = z.object({
   convertedAmountInCents: amountInCentsSchema.nullish(),
   convertedCurrency: currencyCodeSchema.nullish(),
   description: z.string().max(MAX_EXPENSE_DESCRIPTION_LENGTH),
-  subcategory: expenseSubcategoryIdSchema.optional(),
+  subcategory: expenseSubcategoryKeySchema.optional(),
   expenseDate: z.date(),
   splits: z
     .array(expenseSplitSchema)
