@@ -14,8 +14,8 @@ allowBuilds:
 
 # Transitive vulnerabilities held back by a parent package. Each clears when that
 # parent ships a fix or we bump it. Re-check with `pnpm audit` and drop entries.
-auditConfig:
-  ignoreGhsas:
+audit:
+  ignore:
     # esbuild <=0.24.2 - drizzle-kit@0.31.11 (latest) > @esbuild-kit/esm-loader >
     # @esbuild-kit/core-utils@3.3.2, which pins ~0.18.20. The @esbuild-kit packages
     # are deprecated (folded into tsx); clears when drizzle-kit drops esm-loader.
@@ -27,6 +27,14 @@ auditConfig:
     # next `expo install --fix`.
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-qxr8-q827-836c
+    - GHSA-c6wh-w8c3-cv3g
+    # css-what <8.1.0 - react-native-svg 15.16.2 (latest) > css-select 5, which
+    # takes css-what ^6; only css-select 7 moves to the patched css-what 8. Only
+    # SvgCss parses selectors with it, and the app renders SVGs through SvgXml
+    # and components. Clears when react-native-svg moves to css-select 7.
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
     # minimatch <=11.0.7 - only 11.x is patched. Pulled in by glob 13 and by
     # @expo/fingerprint, which keeps minimatch ^10 on latest and canary. Build
     # tooling matching our own globs. Clears once glob 13 is gone and
@@ -35,44 +43,44 @@ auditConfig:
     - GHSA-g3hv-75wg-m249
 
 catalog:
-  "@ai-sdk/provider": ^4.0.39
-  "@biomejs/biome": 2.6.9
-  "@effect/tsgo": 0.74.1
-  "@effect/vitest": 4.1.7
-  "@hookform/resolvers": ^7.0.9
-  "@playwright/test": ^1.65.1
+  "@ai-sdk/provider": ^4.0.40
+  "@biomejs/biome": 2.6.10
+  "@effect/tsgo": 0.76.0
+  "@effect/vitest": 4.2.1
+  "@hookform/resolvers": ^7.0.12
+  "@playwright/test": ^1.65.2
   "@t3-oss/env-nextjs": ^0.13.11
   "@tailwindcss/postcss": ^4.3.5
-  "@tanstack/query-async-storage-persister": ^5.108.4
-  "@tanstack/react-query": ^5.108.4
-  "@tanstack/react-query-persist-client": ^5.108.4
-  "@trpc/client": ^11.32.2
-  "@trpc/server": ^11.32.2
-  "@trpc/tanstack-react-query": ^11.32.2
-  "@turbo/gen": ^2.11.13
+  "@tanstack/query-async-storage-persister": ^5.108.6
+  "@tanstack/react-query": ^5.108.6
+  "@tanstack/react-query-persist-client": ^5.108.6
+  "@trpc/client": ^11.36.7
+  "@trpc/server": ^11.36.7
+  "@trpc/tanstack-react-query": ^11.36.7
+  "@turbo/gen": ^2.11.14
   "@types/node": ^26.6.11
-  ai: ^7.0.184
+  ai: ^7.1.1
   babel-plugin-react-compiler: ^1.0.0
   jsqr: ^1.4.0
-  next: ^16.4.6
-  next-intl: ^4.16.2
-  prettier: ^3.10.1
-  react-hook-form: ^7.92.0
+  next: ^16.5.1
+  next-intl: ^4.16.4
+  prettier: ^3.10.2
+  react-hook-form: ^7.93.0
   react-qr-code: ^2.2.0
   superjson: ^2.2.7
   tailwindcss: ^4.3.5
-  turbo: ^2.11.13
+  turbo: ^2.11.14
   # exact: each @effect/tsgo release supports specific TypeScript versions
   typescript: 7.0.2
-  use-intl: ^4.15.1
+  use-intl: ^4.15.2
   vitest: ^5.1.2
   zod: ^4.6.7
 
 catalogs:
   better-auth:
-    "@better-auth/expo": 1.7.28
-    "@better-auth/passkey": 1.7.28
-    better-auth: 1.7.28
+    "@better-auth/expo": 1.7.30
+    "@better-auth/passkey": 1.7.30
+    better-auth: 1.7.30
   react19:
     "@types/react": ~19.3.0
     "@types/react-dom": ~19.3.0
