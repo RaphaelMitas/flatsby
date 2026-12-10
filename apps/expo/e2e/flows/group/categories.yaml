@@ -67,10 +67,11 @@ tags:
 - tapOn:
     id: "category-save"
 
-# Back on the list, the new category sits under "Your categories"
+# The list comes back scrolled to where it was, so wait for the editor to go.
+# The new category sits under "Your categories".
 - extendedWaitUntil:
-    visible:
-      id: "category-kind-shopping"
+    notVisible:
+      id: "category-save"
     timeout: 15000
 - scrollUntilVisible:
     element: ".*Maestro Pets.*"
@@ -86,8 +87,8 @@ tags:
 - tapOn:
     id: "category-save"
 - extendedWaitUntil:
-    visible:
-      id: "category-kind-shopping"
+    notVisible:
+      id: "category-save"
     timeout: 15000
 
 # File an item under it
