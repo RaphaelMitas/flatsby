@@ -27,6 +27,14 @@ auditConfig:
     # next `expo install --fix`.
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-qxr8-q827-836c
+    - GHSA-c6wh-w8c3-cv3g
+    # css-what <8.1.0 - react-native-svg@15.16.2 (latest) keeps css-select ^5,
+    # which pins css-what ^6. Only its SvgCss entry point parses CSS, and neither
+    # we nor posthog-react-native import it. Clears when react-native-svg moves
+    # to css-select 7.
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
     # minimatch <=11.0.7 - only 11.x is patched. Pulled in by glob 13 and by
     # @expo/fingerprint, which keeps minimatch ^10 on latest and canary. Build
     # tooling matching our own globs. Clears once glob 13 is gone and
