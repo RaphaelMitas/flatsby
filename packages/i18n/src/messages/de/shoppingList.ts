@@ -61,6 +61,7 @@ export const shoppingList = {
     cancelLowercase: "Abbrechen",
     claim: "Ich besorge das",
     claimedBy: "{name} besorgt das",
+    claimedBySomeone: "Jemand besorgt das",
     deleteDescription: "Möchtest du „{name}“ wirklich löschen?",
     deleteTitle: "Artikel löschen",
     doneBy: "Erledigt von {name} · {date}",

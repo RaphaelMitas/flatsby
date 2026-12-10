@@ -67,9 +67,9 @@ const ShoppingListItem = ({
 
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
   const claimedBy = claimer
-    ? t("shoppingList.item.claimedBy", {
-        name: claimer.name ?? t("shoppingList.item.unknownMember"),
-      })
+    ? claimer.name === null
+      ? t("shoppingList.item.claimedBySomeone")
+      : t("shoppingList.item.claimedBy", { name: claimer.name })
     : undefined;
   const canClaim = canToggleClaim(item, claimer, currentMemberId);
 

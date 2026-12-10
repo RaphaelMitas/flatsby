@@ -67,6 +67,8 @@ export function ShoppingItemDisplay({
         {claimer && (
           <View
             testID={testID && `${testID}-claimed`}
+            accessible
+            accessibilityRole="image"
             accessibilityLabel={claimedBy}
             className={cn(
               "size-6 items-center justify-center rounded-full",
