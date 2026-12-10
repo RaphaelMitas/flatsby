@@ -1,7 +1,7 @@
 "use client";
 
 import type { useExpenseFilters } from "@flatsby/api/hooks/useExpenseFilters";
-import type { ExpenseCategoryGroup } from "@flatsby/validators/expenses/categories";
+import type { CategoryPresentation } from "@flatsby/ui/categories/category-presentation";
 import type {
   DayRange,
   FilterMember,
@@ -16,7 +16,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
 import { Calendar } from "@flatsby/ui/calendar";
-import { getExpenseCategoryData } from "@flatsby/ui/categories/expense-categories";
 import { useMediaQuery } from "@flatsby/ui/hooks/use-media-query";
 import {
   InputGroup,
@@ -33,10 +32,6 @@ import {
   pickerDate,
   shiftMonth,
 } from "@flatsby/validators/calendar";
-import {
-  expenseCategoryGroups,
-  groupIconSubcategory,
-} from "@flatsby/validators/expenses/categories";
 import { memberPerson } from "@flatsby/validators/expenses/formatting";
 import {
   datePresets,
@@ -47,6 +42,7 @@ import {
   presetRange,
 } from "@flatsby/validators/expenses/list-filter";
 
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 
 type FilterMenu = "member" | "category" | "range";
@@ -78,6 +74,7 @@ export function ExpenseFilterBar({
   const today = localDate();
   const twoMonths = useMediaQuery("md");
   const { choice } = filters;
+  const categories = useCategories("expense");
 
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
@@ -99,6 +96,7 @@ export function ExpenseFilterBar({
     today,
     locale,
     t,
+    (group) => categories.get(group).label,
   );
 
   const choose = (patch: Parameters<typeof filters.choose>[0]) => {
@@ -245,12 +243,12 @@ export function ExpenseFilterBar({
             >
               {t("expenses.filter.all")}
             </Option>
-            {expenseCategoryGroups.map((group) => (
+            {categories.categories.map((group) => (
               <CategoryOption
-                key={group}
-                group={group}
-                selected={choice.category === group}
-                onSelect={() => choose({ category: group })}
+                key={group.key}
+                category={categories.present(group)}
+                selected={choice.category === group.key}
+                onSelect={() => choose({ category: group.key })}
               />
             ))}
           </PopoverContent>
@@ -421,35 +419,31 @@ function Option({
 }
 
 function CategoryOption({
-  group,
+  category,
   selected,
   onSelect,
 }: {
-  group: ExpenseCategoryGroup;
+  category: CategoryPresentation;
   selected: boolean;
   onSelect: () => void;
 }) {
-  const t = useTranslations();
-  const category = getExpenseCategoryData(groupIconSubcategory(group));
   return (
     <Option
-      testId={`expense-filter-category-${group}`}
+      testId={`expense-filter-category-${category.key}`}
       selected={selected}
       icon={
         <span
           className={cn(
             "flex h-6 w-6 items-center justify-center rounded-md",
-            category.colorClasses.bg,
+            category.classes.bg,
           )}
         >
-          <category.icon
-            className={cn("h-3.5 w-3.5", category.colorClasses.base)}
-          />
+          <category.Icon className={cn("h-3.5 w-3.5", category.classes.text)} />
         </span>
       }
       onSelect={onSelect}
     >
-      {t(`expenseCategories.groups.${group}`)}
+      {category.label}
     </Option>
   );
 }

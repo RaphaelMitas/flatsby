@@ -16,10 +16,7 @@ import { useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
-import {
-  AI_AUTO_DETECT,
-  getSubcategoryGroup,
-} from "@flatsby/validators/expenses/categories";
+import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import { isExchangeRateFinal } from "@flatsby/validators/expenses/conversion";
 import { emptySplit } from "@flatsby/validators/expenses/distribution";
 import {
@@ -36,6 +33,8 @@ import { useExpenseConversion } from "@flatsby/validators/expenses/useExpenseCon
 import { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
 
 import type { BottomSheetPickerItem } from "~/lib/ui/bottom-sheet-picker";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { AppScrollView } from "~/lib/components/keyboard-aware-scroll-view";
 import { AppKeyboardStickyView } from "~/lib/components/keyboard-sticky-view";
 import {
@@ -63,7 +62,6 @@ import { usePaneHeaderShown } from "../splitview/usePaneHeaderShown";
 import { ConversionField } from "./ConversionField";
 import { CurrencyInput } from "./CurrencyInput";
 import { CurrencyPicker } from "./CurrencyPicker";
-import { getExpenseCategoryData } from "./ExpenseCategoryConfig";
 import { ExpenseCategoryPicker } from "./ExpenseCategoryPicker";
 import { ExpenseFormRow } from "./ExpenseFormRow";
 import { MemberAvatar } from "./MemberAvatar";
@@ -99,6 +97,7 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
   const trpcClient = trpc;
   const queryClient = useQueryClient();
   const recordHappyAction = useReviewNudge();
+  const categories = useCategories("expense");
   const [view, setView] = useState<"details" | "split">("details");
   usePreventRemove(view === "split", () => setView("details"));
   const descriptionInput = useRef<ComponentRef<typeof TextInput>>(null);
@@ -676,9 +675,10 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
                     control={form.control}
                     name="subcategory"
                     render={({ field }) => {
-                      const category = getExpenseCategoryData({
-                        subcategoryId: field.value ?? AI_AUTO_DETECT,
-                      });
+                      const category =
+                        field.value === undefined
+                          ? categories.ai
+                          : categories.getExpense(field.value);
                       return (
                         <ExpenseCategoryPicker
                           testID="expense-form-category"
@@ -689,10 +689,10 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
                             <ExpenseFormRow
                               icon="tag"
                               title={t("common.category")}
-                              value={t(category.name)}
+                              value={category.label}
                               trailing="chevrons-up-down"
                             >
-                              {category.icon}
+                              <CategoryLookIcon category={category} size={14} />
                             </ExpenseFormRow>
                           }
                         />

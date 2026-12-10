@@ -1,4 +1,5 @@
 import type { SQLWrapper } from "@flatsby/db";
+import type { CategoryId } from "@flatsby/validators/categories";
 import type { ExpenseCategoryGroup } from "@flatsby/validators/expenses/categories";
 import type { ItemisedSnapshot } from "@flatsby/validators/itemised";
 import { Effect } from "effect";
@@ -25,8 +26,13 @@ import {
   shoppingLists,
 } from "@flatsby/db/schema";
 import { localDateIn } from "@flatsby/validators/calendar";
-import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
+import { isCategoryId } from "@flatsby/validators/categories";
+import {
+  getSubcategoryGroup,
+  isExpenseCategoryGroup,
+} from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
+import { foldCategoryValue } from "@flatsby/validators/group-categories";
 import { sum } from "@flatsby/validators/home";
 import {
   heatOf,
@@ -41,6 +47,7 @@ import { categoryTotals } from "@flatsby/validators/statistics";
 
 import type { Days } from "../statsSql";
 import type { Database as DbClient } from "../types";
+import { noCustomKeys } from "../effect/categories";
 import { getGroupWithAccess, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -62,6 +69,23 @@ const FASTEST_MINIMUM = sql`interval '5 minutes'`;
 
 const localTime = (column: SQLWrapper, tz: string) =>
   sql`(${column} at time zone 'UTC' at time zone ${tz})`;
+
+const builtinCategoryTotals = (rows: { category: string; total: number }[]) =>
+  categoryTotals(
+    rows.map(({ category, total }) => ({
+      category: foldCategoryValue("shopping", category, noCustomKeys),
+      total,
+    })),
+  ).filter((row): row is { category: CategoryId; total: number } =>
+    isCategoryId(row.category),
+  );
+
+const builtinGroupOf = (subcategory: string): ExpenseCategoryGroup => {
+  const group = getSubcategoryGroup(
+    foldCategoryValue("expense", subcategory, noCustomKeys),
+  );
+  return isExpenseCategoryGroup(group) ? group : "other";
+};
 
 const minutesOnList = sql`extract(epoch from ${shoppingListItems.completedAt} - ${shoppingListItems.createdAt}) / 60`;
 
@@ -285,7 +309,7 @@ async function snapshotOf(
 
   const spendingByGroup = new Map<ExpenseCategoryGroup, number>();
   for (const { subcategory, total } of spending) {
-    const group = getSubcategoryGroup(subcategory);
+    const group = builtinGroupOf(subcategory);
     spendingByGroup.set(group, (spendingByGroup.get(group) ?? 0) + total);
   }
 
@@ -296,7 +320,7 @@ async function snapshotOf(
     choreTitles.set(title, (choreTitles.get(title) ?? 0) + total);
   }
 
-  const itemCategories = categoryTotals(categories);
+  const itemCategories = builtinCategoryTotals(categories);
   return {
     ...period,
     currency,

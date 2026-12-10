@@ -1,7 +1,3 @@
-import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import type { FlashListRef } from "@shopify/flash-list";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -16,6 +12,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
+import { useCategories } from "~/components/categories/useCategories";
 import { AppKeyboardStickyView } from "~/lib/components/keyboard-sticky-view";
 import { useRefreshControl } from "~/lib/components/pull-to-refresh";
 import { BottomSheetPickerProvider } from "~/lib/ui/bottom-sheet-picker";
@@ -44,9 +41,8 @@ type ListItem =
 const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const t = useTranslations("shoppingList");
   const listRef = useRef<FlashListRef<ListItem>>(null);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(
-    null,
-  );
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { categories, look } = useCategories("shopping");
 
   const { data: shoppingListData } = useSuspenseQuery(
     trpc.shoppingList.getShoppingList.queryOptions({ groupId, shoppingListId }),
@@ -106,6 +102,12 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
+  const filterCategories = categories
+    .filter(
+      ({ key, hidden }) =>
+        !hidden || (categoryCounts[key] ?? 0) > 0 || selectedCategory === key,
+    )
+    .map(look);
   const categoryTotal =
     categoryCountsData?.success === true
       ? categoryCountsData.data.total
@@ -165,10 +167,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     shoppingListMutations.create,
   );
 
-  const handleSubmit = (values: {
-    name: string;
-    categoryId: CategoryIdWithAiAutoSelect;
-  }) => {
+  const handleSubmit = (values: { name: string; categoryId: string }) => {
     createShoppingListItemMutation.mutate({
       name: values.name,
       categoryId: values.categoryId,
@@ -241,6 +240,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       <View className="flex-1 flex-col md:flex-row">
         <View className="hidden md:flex">
           <CategoryFilterSidebar
+            categories={filterCategories}
             counts={categoryCounts}
             total={categoryTotal}
             selectedCategory={selectedCategory}
@@ -251,6 +251,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
         <View className="flex-1">
           <View className="flex md:hidden">
             <CategoryFilterPills
+              categories={filterCategories}
               counts={categoryCounts}
               total={categoryTotal}
               selectedCategory={selectedCategory}

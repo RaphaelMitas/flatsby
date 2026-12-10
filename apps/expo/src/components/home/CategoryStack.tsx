@@ -1,10 +1,9 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import { View } from "react-native";
 
 import { topCategories } from "@flatsby/validators/categories";
 
-import { getCategoryData } from "~/components/shoppingList/ShoppingListCategory";
-import Icon from "~/lib/ui/custom/icons/Icon";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { cn } from "~/lib/utils";
 
 const MAX_CATEGORIES = 4;
@@ -12,12 +11,13 @@ const MAX_CATEGORIES = 4;
 export function CategoryStack({
   counts,
 }: {
-  counts: Partial<Record<CategoryId, number>>;
+  counts: Record<string, number | undefined>;
 }) {
+  const { get } = useCategories("shopping");
   return (
     <View className="flex-row">
       {topCategories(counts, MAX_CATEGORIES).map((categoryId, index) => {
-        const { bgColor, color, iconName } = getCategoryData({ categoryId });
+        const category = get(categoryId);
         return (
           <View
             key={categoryId}
@@ -26,10 +26,10 @@ export function CategoryStack({
             <View
               className={cn(
                 "h-8 w-8 items-center justify-center rounded-full",
-                bgColor,
+                category.bgColor,
               )}
             >
-              <Icon name={iconName} size={16} className={color} />
+              <CategoryLookIcon category={category} size={16} />
             </View>
           </View>
         );

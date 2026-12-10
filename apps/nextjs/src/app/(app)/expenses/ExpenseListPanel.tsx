@@ -26,6 +26,7 @@ import { expenseLinkSchema } from "@flatsby/validators/expenses/list-filter";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { ExpenseCard } from "./ExpenseCard";
 import { ExpenseDebtCard } from "./ExpenseDebtCard";
@@ -46,6 +47,7 @@ export function ExpenseListPanel({
   const t = useTranslations();
   const locale = useLocale();
   const { currentGroup } = useGroupContext();
+  const { getExpense } = useCategories("expense");
 
   const groupId = currentGroup?.id ?? 0;
   const filters = useExpenseFilters(groupId);
@@ -200,6 +202,7 @@ export function ExpenseListPanel({
                   <ExpenseCard
                     key={item.key}
                     expense={item.expense}
+                    category={getExpense(item.expense.subcategory)}
                     meId={groupData.data.thisGroupMember.id}
                     first={item.first}
                     last={item.last}

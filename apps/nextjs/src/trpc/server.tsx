@@ -62,6 +62,9 @@ export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
   }
 }
 
+export const prefetchCategories = (groupId: number) =>
+  getQueryClient().prefetchQuery(trpc.category.list.queryOptions({ groupId }));
+
 export const caller = appRouter.createCaller(createContext);
 
 export async function getCurrentUserWithGroups() {

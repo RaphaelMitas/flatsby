@@ -11,6 +11,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import { describeExpenseRow } from "@flatsby/validators/expenses/formatting";
 
+import { useCategories } from "~/components/categories/useCategories";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
@@ -94,7 +95,13 @@ export function ExpenseCard({
     ),
   );
 
-  const row = describeExpenseRow(expense, { meId, isNotConverted }, t, locale);
+  const category = useCategories("expense").getExpense(expense.subcategory);
+  const row = describeExpenseRow(
+    expense,
+    { meId, isNotConverted, categoryLabel: category.label },
+    t,
+    locale,
+  );
   const accessibilityLabel = [
     row.title,
     row.category,
@@ -168,7 +175,7 @@ export function ExpenseCard({
         >
           <ExpenseDisplay
             row={row}
-            subcategory={expense.subcategory}
+            category={category}
             isSelected={isSelected}
             className={cn(corners, last && "border-b")}
           />

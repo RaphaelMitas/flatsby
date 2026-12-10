@@ -78,6 +78,13 @@ export default function GroupSettingsIndex() {
               iconName="wallet"
             />
           </Link>
+          <Link href="/(tabs)/settings/group-settings/categories" asChild>
+            <SettingsItem
+              testID="category-settings-row"
+              title={t("categorySettings.settingsRow")}
+              iconName="tags"
+            />
+          </Link>
           <Link href="/(tabs)/settings/group-settings/import-expenses" asChild>
             <SettingsItem
               title={t("group.settings.importExpenses")}

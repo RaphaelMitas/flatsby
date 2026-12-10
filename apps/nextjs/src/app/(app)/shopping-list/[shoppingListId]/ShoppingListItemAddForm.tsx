@@ -9,10 +9,11 @@ import { useShoppingListSuggestions } from "@flatsby/api/hooks/useShoppingListSu
 import { cn } from "@flatsby/ui";
 import { Suggestion, Suggestions } from "@flatsby/ui/ai-elements/suggestion";
 import { Button } from "@flatsby/ui/button";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Form, FormField, useForm } from "@flatsby/ui/form";
+import { AI_AUTO_SELECT } from "@flatsby/validators/categories";
 import { createShoppingListItemFormSchema } from "@flatsby/validators/shopping-list";
 
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { CategorySelector } from "./CategorySelector";
 import { ShoppingListItemInputFormField } from "./ShoppingListItemInputFormField";
@@ -29,6 +30,7 @@ export const ShoppingListItemAddForm = ({
   const t = useTranslations("shoppingList.item");
   const trpc = useTRPC();
   const inputRef = useRef<HTMLInputElement>(null);
+  const { get } = useCategories("shopping");
   const form = useForm<
     CreateShoppingListItemFormValues,
     CreateShoppingListItemFormValues
@@ -36,13 +38,13 @@ export const ShoppingListItemAddForm = ({
     schema: createShoppingListItemFormSchema,
     defaultValues: {
       name: "",
-      categoryId: "ai-auto-select",
+      categoryId: AI_AUTO_SELECT,
     },
   });
   const handleSubmit = (values: CreateShoppingListItemFormValues) => {
     form.reset({
       name: "",
-      categoryId: "ai-auto-select",
+      categoryId: AI_AUTO_SELECT,
     });
 
     onSubmit(values);
@@ -65,7 +67,7 @@ export const ShoppingListItemAddForm = ({
         {showSuggestions && (
           <Suggestions>
             {suggestionItems.map((item) => {
-              const category = getCategoryData(item.categoryId);
+              const category = get(item.categoryId);
               return (
                 <Suggestion
                   key={item.name}
@@ -76,8 +78,8 @@ export const ShoppingListItemAddForm = ({
                     inputRef.current?.focus();
                   }}
                 >
-                  <category.icon
-                    className={cn("size-3", category.colorClasses.base)}
+                  <category.Icon
+                    className={cn("size-3", category.classes.text)}
                   />
                   {item.name}
                 </Suggestion>

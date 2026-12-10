@@ -1,17 +1,16 @@
-import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
 import { Text, View } from "react-native";
-import { useTranslations } from "use-intl";
 
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { Card, CardContent } from "~/lib/ui/card";
 import { Checkbox } from "~/lib/ui/checkbox";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
-import { getCategoryData } from "./ShoppingListCategory";
 
 export interface ShoppingItemDisplayProps {
   name: string;
   completed: boolean;
-  categoryId: CategoryIdWithAiAutoSelect | null;
+  categoryId: string | null;
   onCheckedChange: (checked: boolean) => void;
   unsynced?: boolean;
   className?: string;
@@ -29,8 +28,8 @@ export function ShoppingItemDisplay({
   checkboxTestID,
   testID,
 }: ShoppingItemDisplayProps) {
-  const t = useTranslations();
-  const categoryData = categoryId ? getCategoryData({ categoryId }) : null;
+  const { get } = useCategories("shopping");
+  const category = categoryId ? get(categoryId) : null;
 
   return (
     <Card testID={testID}>
@@ -59,11 +58,11 @@ export function ShoppingItemDisplay({
             <Icon name="clock" size={14} color="muted-foreground" />
           </View>
         )}
-        {categoryData && (
+        {category && (
           <View className="flex-row items-center gap-2">
-            {categoryData.icon}
-            <Text className={cn("text-xs font-medium", categoryData.color)}>
-              {t(categoryData.name)}
+            <CategoryLookIcon category={category} size={20} />
+            <Text className={cn("text-xs font-medium", category.color)}>
+              {category.label}
             </Text>
           </View>
         )}

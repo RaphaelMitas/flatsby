@@ -16,8 +16,18 @@ export const testUser = {
   analyticsOptOut: false,
 };
 
+export const legacyExpoHeaders = () =>
+  new Headers({ "x-trpc-source": "expo-react" });
+
+export const capableExpoHeaders = () =>
+  new Headers({
+    "x-trpc-source": "expo-react",
+    "x-flatsby-capabilities": "push, categories",
+  });
+
 export const testContext = (
   user: typeof testUser | null,
+  headers = new Headers(),
 ): Awaited<ReturnType<typeof createTRPCContext>> => ({
   authApi: initAuth({
     baseUrl: "http://localhost:3000",
@@ -35,7 +45,7 @@ export const testContext = (
     trustedOrigins: [],
     sendSignInCode: async () => undefined,
   }).api,
-  headers: new Headers(),
+  headers,
   session: user && {
     session: {
       id: "session-1",

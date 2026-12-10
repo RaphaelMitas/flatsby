@@ -14,7 +14,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@flatsby/ui/card";
-import { getExpenseCategoryData } from "@flatsby/ui/categories/expense-categories";
 import { Separator } from "@flatsby/ui/separator";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
@@ -26,6 +25,7 @@ import {
   memberPerson,
 } from "@flatsby/validators/expenses/formatting";
 
+import { useCategories } from "~/hooks/use-categories";
 import { RateSourceInfo } from "./RateSourceInfo";
 
 interface ExpenseDetailContentProps {
@@ -43,7 +43,7 @@ export function ExpenseDetailContent({
 }: ExpenseDetailContentProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const categoryData = getExpenseCategoryData(expense.subcategory);
+  const category = useCategories("expense").getExpense(expense.subcategory);
 
   const { amount, paid, rate } = formatExpenseAmounts(expense, locale);
   const ledger = inLedgerCurrency(expense);
@@ -164,13 +164,13 @@ export function ExpenseDetailContent({
             <Badge
               className={cn(
                 "w-fit gap-1.5 rounded-full",
-                categoryData.colorClasses.bg,
-                categoryData.colorClasses.base,
-                categoryData.colorClasses.border,
+                category.classes.bg,
+                category.classes.text,
+                category.classes.border,
               )}
             >
-              <categoryData.icon size={14} />
-              {t(categoryData.name)}
+              <category.Icon size={14} />
+              {category.label}
             </Badge>
           </div>
         </CardContent>

@@ -1,29 +1,35 @@
-import type { ExpenseSubcategoryId } from "@flatsby/validators/expenses/categories";
-import { useMemo } from "react";
 import { View } from "react-native";
-import { useTranslations } from "use-intl";
 
-import {
-  AI_AUTO_DETECT,
-  expenseSubcategoryIdsWithAuto,
-  isExpenseSubcategoryId,
-} from "@flatsby/validators/expenses/categories";
+import { AI_AUTO_DETECT } from "@flatsby/validators/expenses/categories";
 
+import type { CategoryLook } from "~/components/categories/useCategories";
 import type {
   BottomSheetPickerItem,
   BottomSheetPickerTriggerProps,
 } from "~/lib/ui/bottom-sheet-picker";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { BottomSheetPickerTrigger } from "~/lib/ui/bottom-sheet-picker";
-import { getExpenseCategoryData } from "./ExpenseCategoryConfig";
 
 export interface ExpenseCategoryPickerProps extends Omit<
   BottomSheetPickerTriggerProps,
   "items" | "title" | "triggerTitle" | "iconButton"
 > {
-  value?: ExpenseSubcategoryId;
-  onChange: (value: ExpenseSubcategoryId | undefined) => void;
+  value?: string;
+  onChange: (value: string | undefined) => void;
   autoDetect: boolean;
 }
+
+const pickerItem = (category: CategoryLook): BottomSheetPickerItem => ({
+  id: category.key,
+  title: category.label,
+  description: category.description ?? undefined,
+  icon: (
+    <View className="flex items-center justify-center">
+      <CategoryLookIcon category={category} size={14} />
+    </View>
+  ),
+});
 
 export function ExpenseCategoryPicker({
   value,
@@ -31,37 +37,25 @@ export function ExpenseCategoryPicker({
   autoDetect,
   ...props
 }: ExpenseCategoryPickerProps) {
-  const t = useTranslations();
-  const categoryItems = useMemo(() => {
-    const items: BottomSheetPickerItem[] = [];
-    for (const subcategoryId of expenseSubcategoryIdsWithAuto) {
-      if (!autoDetect && subcategoryId === AI_AUTO_DETECT) continue;
-      const data = getExpenseCategoryData({ subcategoryId });
-      items.push({
-        id: subcategoryId,
-        title: t(data.name),
-        description: t(data.description),
-        icon: (
-          <View className="flex items-center justify-center">{data.icon}</View>
-        ),
-      });
-    }
-    return items;
-  }, [autoDetect, t]);
-
-  const handleSelect = (item: BottomSheetPickerItem) => {
-    if (item.id === AI_AUTO_DETECT) onChange(undefined);
-    else if (isExpenseSubcategoryId(item.id)) onChange(item.id);
-  };
+  const { ai, getExpense, expenseOptions } = useCategories("expense");
+  const selected = value === undefined ? ai : getExpense(value);
+  const options = expenseOptions();
+  const offered = [
+    ...(autoDetect ? [ai] : []),
+    ...options,
+    ...(options.some(({ key }) => key === selected.key) || selected === ai
+      ? []
+      : [selected]),
+  ];
 
   return (
     <BottomSheetPickerTrigger
-      items={categoryItems}
-      selectedId={value ?? AI_AUTO_DETECT}
-      onSelect={handleSelect}
-      triggerTitle={t(
-        getExpenseCategoryData({ subcategoryId: value ?? AI_AUTO_DETECT }).name,
-      )}
+      items={offered.map(pickerItem)}
+      selectedId={selected.key}
+      onSelect={(item) =>
+        onChange(item.id === AI_AUTO_DETECT ? undefined : item.id)
+      }
+      triggerTitle={selected.label}
       {...props}
     />
   );

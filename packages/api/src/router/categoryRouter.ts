@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, asc, count, eq, like, ne, sql } from "@flatsby/db";
+import { and, count, eq, like, ne, sql } from "@flatsby/db";
 import { groupCategories } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import { groupIdInputSchema } from "@flatsby/validators/group";
@@ -12,21 +12,13 @@ import {
   saveCategorySchema,
 } from "@flatsby/validators/group-categories";
 
+import { categoryRowColumns, categoryRows } from "../effect/categories";
 import { requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
 import { Errors, getApiResultZod } from "../errors";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils } from "../utils";
-
-const rowColumns = {
-  kind: groupCategories.kind,
-  key: groupCategories.key,
-  name: groupCategories.name,
-  icon: groupCategories.icon,
-  color: groupCategories.color,
-  hidden: groupCategories.hidden,
-};
 
 export const categoryRouter = createTRPCRouter({
   list: protectedProcedure
@@ -37,17 +29,7 @@ export const categoryRouter = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* requireMember(input.groupId);
-          const database = yield* Database;
-          return yield* database.query("list categories", (db) =>
-            db
-              .select(rowColumns)
-              .from(groupCategories)
-              .where(eq(groupCategories.groupId, input.groupId))
-              .orderBy(
-                asc(groupCategories.createdAt),
-                asc(groupCategories.key),
-              ),
-          );
+          return yield* categoryRows(input.groupId);
         }),
       ),
     ),
@@ -102,7 +84,7 @@ export const categoryRouter = createTRPCRouter({
                   ],
                   set: look,
                 })
-                .returning(rowColumns);
+                .returning(categoryRowColumns);
               if (!row) throw new Error("Failed to save category");
               return row;
             }),
