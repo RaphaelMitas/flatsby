@@ -20,6 +20,8 @@ import {
 } from "@flatsby/validators/shopping-list";
 
 import type { IconProps } from "~/lib/ui/custom/icons/Icon";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { useCategories } from "~/components/categories/useCategories";
 import { Button } from "~/lib/ui/button";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { SheetModal } from "~/lib/ui/sheet-modal";
@@ -27,7 +29,6 @@ import { cn } from "~/lib/utils";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
 import { ClaimerInitial } from "./ClaimerInitial";
-import { getCategoryData } from "./ShoppingListCategory";
 import { editItemHref } from "./ShoppingListUtils";
 
 interface ShoppingItemDetailsSheetProps {
@@ -119,7 +120,7 @@ function ItemDetails({
 }) {
   const t = useTranslations();
   const locale = useLocale();
-  const categoryData = getCategoryData({ categoryId: item.categoryId });
+  const category = useCategories("shopping").get(item.categoryId);
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
   const history = itemHistory(item, groupMembers, t, locale);
   const claimable = canClaim(item, currentMemberId);
@@ -127,11 +128,7 @@ function ItemDetails({
   return (
     <View>
       <View className="flex-row items-center gap-3">
-        <Icon
-          name={categoryData.iconName}
-          size={28}
-          className={categoryData.color}
-        />
+        <CategoryLookIcon category={category} size={28} />
         <View className="flex-1">
           <Text
             className={cn(
@@ -141,8 +138,8 @@ function ItemDetails({
           >
             {item.name}
           </Text>
-          <Text className={cn("text-sm font-medium", categoryData.color)}>
-            {t(categoryData.name)}
+          <Text className={cn("text-sm font-medium", category.color)}>
+            {category.label}
           </Text>
         </View>
       </View>

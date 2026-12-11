@@ -7,10 +7,6 @@ import "react-swipeable-list/dist/styles.css";
 
 import type { ShoppingListInfiniteData } from "@flatsby/api/types";
 import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
-import type {
   NamedMember,
   ShoppingListItem as ShoppingListItemData,
 } from "@flatsby/validators/shopping-list";
@@ -31,11 +27,11 @@ import {
   updateShoppingListItemInCache,
 } from "@flatsby/api/shoppingListItemsCache";
 import { cn } from "@flatsby/ui";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Checkbox } from "@flatsby/ui/checkbox";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { ShoppingItemDetailsDialog } from "./ShoppingItemDetailsDialog";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
@@ -47,7 +43,7 @@ export interface ShoppingListItemProps {
   item: ShoppingListItemData;
   groupMembers: NamedMember[];
   currentMemberId: number | undefined;
-  selectedCategory: CategoryId | null;
+  selectedCategory: string | null;
 }
 
 const ShoppingListItem = ({
@@ -61,7 +57,7 @@ const ShoppingListItem = ({
   const t = useTranslations();
   const [showEditForm, setShowEditForm] = useState<boolean>(false);
   const [showDetails, setShowDetails] = useState(false);
-  const categoryData = getCategoryData(item.categoryId);
+  const category = useCategories("shopping").get(item.categoryId);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const { invalidateAll } = useShoppingListInvalidation(
@@ -131,7 +127,7 @@ const ShoppingListItem = ({
     categoryId,
   }: {
     name: string;
-    categoryId: CategoryIdWithAiAutoSelect;
+    categoryId: string;
   }) => {
     updateShoppingListItemMutation.mutate({
       ...item,
@@ -238,12 +234,12 @@ const ShoppingListItem = ({
                 <div
                   className={cn(
                     "line-clamp-2 flex items-center gap-2 text-xs",
-                    categoryData.colorClasses.base,
-                    categoryData.colorClasses.hover,
+                    category.classes.text,
+                    category.classes.hover,
                   )}
                 >
-                  <categoryData.icon size={20} />
-                  {!claimer && <span>{t(categoryData.name)}</span>}
+                  <category.Icon size={20} />
+                  {!claimer && <span>{category.label}</span>}
                 </div>
               </button>
               <ShoppingItemDetailsDialog

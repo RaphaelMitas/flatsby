@@ -3,25 +3,24 @@ import { Text, View } from "react-native";
 
 import { amountTone } from "@flatsby/validators/expenses/formatting";
 
+import type { CategoryLook } from "~/components/categories/useCategories";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
-import { getExpenseCategoryData } from "./ExpenseCategoryConfig";
 
 export interface ExpenseDisplayProps {
   row: ReturnType<typeof describeExpenseRow>;
-  subcategory: string;
+  category: CategoryLook;
   isSelected?: boolean;
   className: string;
 }
 
 export function ExpenseDisplay({
   row,
-  subcategory,
+  category,
   isSelected,
   className,
 }: ExpenseDisplayProps) {
-  const category = getExpenseCategoryData({ subcategoryId: subcategory });
-
   return (
     <View
       className={cn(
@@ -39,7 +38,7 @@ export function ExpenseDisplay({
         {row.isSettlement ? (
           <Icon name="arrow-left-right" size={14} color="muted-foreground" />
         ) : (
-          category.icon
+          <CategoryLookIcon category={category} size={14} />
         )}
       </View>
       <View className="flex-1">

@@ -4,6 +4,7 @@ import type {
   Recurrence,
 } from "@flatsby/validators/calendar";
 import type { CurrencyCode } from "@flatsby/validators/expenses/types";
+import type { CategoryKind } from "@flatsby/validators/group-categories";
 import type {
   ItemisedQuestion,
   ItemisedSnapshot,
@@ -38,6 +39,7 @@ import {
   MAX_GROUP_NAME_LENGTH,
   MAX_PLACEHOLDER_NAME_LENGTH,
 } from "@flatsby/validators/group";
+import { MAX_CATEGORY_NAME_LENGTH } from "@flatsby/validators/group-categories";
 import { INVITE_CODE_LENGTH } from "@flatsby/validators/invite";
 import { MAX_PAYPAL_HANDLE_LENGTH } from "@flatsby/validators/payment";
 import { MAX_PIN_TITLE_LENGTH } from "@flatsby/validators/pinboard";
@@ -477,6 +479,23 @@ export const pins = createTable(
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => [index("pin_group_idx").on(table.groupId)],
+);
+
+export const groupCategories = createTable(
+  "group_categories",
+  {
+    groupId: integer("group_id")
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    kind: varchar("kind", { length: 20 }).$type<CategoryKind>().notNull(),
+    key: varchar("key", { length: 50 }).notNull(),
+    name: varchar("name", { length: MAX_CATEGORY_NAME_LENGTH }),
+    icon: varchar("icon", { length: 50 }),
+    color: varchar("color", { length: 20 }),
+    hidden: boolean("hidden").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.groupId, table.kind, table.key] })],
 );
 
 export const itemisedYears = createTable(

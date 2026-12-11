@@ -1,4 +1,3 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
 import type { Href } from "expo-router";
 import superjson from "superjson";
@@ -78,7 +77,7 @@ const groupItemsByDate = (
 export const shoppingListItemsOptions = (
   groupId: number,
   shoppingListId: number,
-  categoryId?: CategoryId,
+  categoryId?: string,
 ) =>
   trpc.shoppingList.getShoppingListItems.infiniteQueryOptions(
     {

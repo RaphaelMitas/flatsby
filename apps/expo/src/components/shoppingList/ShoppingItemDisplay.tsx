@@ -1,19 +1,18 @@
-import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
 import type { ItemClaimer } from "@flatsby/validators/shopping-list";
 import { Text, View } from "react-native";
-import { useTranslations } from "use-intl";
 
+import type { CategoryLook } from "~/components/categories/useCategories";
+import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
 import { Card, CardContent } from "~/lib/ui/card";
 import { Checkbox } from "~/lib/ui/checkbox";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
 import { ClaimerInitial } from "./ClaimerInitial";
-import { getCategoryData } from "./ShoppingListCategory";
 
 export interface ShoppingItemDisplayProps {
   name: string;
   completed: boolean;
-  categoryId: CategoryIdWithAiAutoSelect | null;
+  category: CategoryLook;
   onCheckedChange: (checked: boolean) => void;
   unsynced?: boolean;
   claimer?: ItemClaimer | null;
@@ -26,7 +25,7 @@ export interface ShoppingItemDisplayProps {
 export function ShoppingItemDisplay({
   name,
   completed,
-  categoryId,
+  category,
   onCheckedChange,
   unsynced,
   claimer,
@@ -35,9 +34,6 @@ export function ShoppingItemDisplay({
   checkboxTestID,
   testID,
 }: ShoppingItemDisplayProps) {
-  const t = useTranslations();
-  const categoryData = categoryId ? getCategoryData({ categoryId }) : null;
-
   return (
     <Card testID={testID}>
       <CardContent
@@ -75,16 +71,14 @@ export function ShoppingItemDisplay({
             mine={claimer.mine}
           />
         )}
-        {categoryData && (
-          <View className="flex-row items-center gap-2">
-            {categoryData.icon}
-            {!claimer && (
-              <Text className={cn("text-xs font-medium", categoryData.color)}>
-                {t(categoryData.name)}
-              </Text>
-            )}
-          </View>
-        )}
+        <View className="flex-row items-center gap-2">
+          <CategoryLookIcon category={category} size={20} />
+          {!claimer && (
+            <Text className={cn("text-xs font-medium", category.color)}>
+              {category.label}
+            </Text>
+          )}
+        </View>
       </CardContent>
     </Card>
   );

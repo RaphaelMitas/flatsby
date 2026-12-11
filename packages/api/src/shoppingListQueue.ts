@@ -1,4 +1,3 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import type {
   claimShoppingListItemSchema,
   createShoppingListItemSchema,
@@ -15,6 +14,8 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 import type { z } from "zod/v4";
+
+import { AI_AUTO_SELECT } from "@flatsby/validators/categories";
 
 import type { ApiResult } from "./errors";
 import type { ShoppingListInfiniteData } from "./types";
@@ -43,7 +44,7 @@ interface ShoppingListQueueOptions {
   };
   items: (list?: {
     shoppingListId: number;
-    categoryId?: CategoryId;
+    categoryId?: string;
   }) => QueryFilters;
   refetch: QueryFilters;
   currentMemberId: (list: {
@@ -136,7 +137,7 @@ export const shoppingListQueue = ({
         const { shoppingListId, categoryId } = input;
         const add = (data: ShoppingListInfiniteData | undefined) =>
           addShoppingListItemToCache(data, item);
-        if (categoryId === "ai-auto-select")
+        if (categoryId === AI_AUTO_SELECT)
           await patchItems(items({ shoppingListId }), add);
         else {
           await patchItems(

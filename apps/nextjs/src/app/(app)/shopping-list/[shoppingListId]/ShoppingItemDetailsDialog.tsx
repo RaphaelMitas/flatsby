@@ -21,7 +21,6 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Dialog, DialogContent, DialogTitle } from "@flatsby/ui/dialog";
 import { meFirst } from "@flatsby/validators/group";
 import { initials } from "@flatsby/validators/initials";
@@ -31,6 +30,8 @@ import {
   itemClaimer,
   itemHistory,
 } from "@flatsby/validators/shopping-list";
+
+import { useCategories } from "~/hooks/use-categories";
 
 interface ShoppingItemDetailsDialogProps {
   open: boolean;
@@ -71,7 +72,7 @@ function ItemDetails({
   const t = useTranslations();
   const locale = useLocale();
   const [picking, setPicking] = useState(false);
-  const categoryData = getCategoryData(item.categoryId);
+  const category = useCategories("shopping").get(item.categoryId);
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
   const history = itemHistory(item, groupMembers, t, locale);
   const claimable = !item.isPending && canClaim(item, currentMemberId);
@@ -127,10 +128,7 @@ function ItemDetails({
         <>
           <div className="flex items-center gap-4 pr-6">
             <div className="bg-muted flex size-12 shrink-0 items-center justify-center rounded-xl">
-              <categoryData.icon
-                size={24}
-                className={categoryData.colorClasses.base}
-              />
+              <category.Icon size={24} className={category.classes.text} />
             </div>
             <div className="min-w-0 flex-1">
               <DialogTitle
@@ -141,13 +139,8 @@ function ItemDetails({
               >
                 {item.name}
               </DialogTitle>
-              <div
-                className={cn(
-                  "text-sm font-medium",
-                  categoryData.colorClasses.base,
-                )}
-              >
-                {t(categoryData.name)}
+              <div className={cn("text-sm font-medium", category.classes.text)}>
+                {category.label}
               </div>
             </div>
           </div>

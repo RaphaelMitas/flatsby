@@ -6,7 +6,6 @@ import type { PairActivityItem } from "./schemas";
 import type { DebtEntry, GroupDebtSummary } from "./types";
 import { formatDateShort, omitCurrentYear } from "../dates";
 import { isPlaceholder } from "../group";
-import { expenseCategoryLabelKeys } from "./categories";
 import { centsToDecimal, rateBetween } from "./conversion";
 import { debtsBetweenOthers, expenseBalanceFor } from "./debt";
 
@@ -322,7 +321,6 @@ export function allSquareMessage(
 export function describeExpenseRow(
   expense: Omit<ConvertibleExpense, "expenseSplits"> & {
     description: string;
-    subcategory: string;
     splitMethod: string;
     expenseDate: Date;
     paidByGroupMemberId: number;
@@ -331,7 +329,11 @@ export function describeExpenseRow(
       groupMember: PersonMember & { id: number };
     })[];
   },
-  { meId, isNotConverted }: { meId: number; isNotConverted?: boolean },
+  {
+    meId,
+    isNotConverted,
+    categoryLabel,
+  }: { meId: number; isNotConverted?: boolean; categoryLabel: string },
   t: Translate,
   locale: Intl.LocalesArgument,
 ) {
@@ -346,7 +348,6 @@ export function describeExpenseRow(
   );
   const payer = person(expense.paidByGroupMember.id).name;
   const recipient = expense.expenseSplits[0]?.groupMember;
-  const category = t(expenseCategoryLabelKeys(expense.subcategory).name);
   const { amount, paid } = formatExpenseAmounts(expense, locale);
   const balance = expenseBalanceFor(expense, meId);
   return {
@@ -357,8 +358,8 @@ export function describeExpenseRow(
             from: payer,
             to: person(recipient.id).name,
           })
-        : expense.description || category,
-    category: isSettlement || !expense.description ? null : category,
+        : expense.description || categoryLabel,
+    category: isSettlement || !expense.description ? null : categoryLabel,
     payer: isSettlement ? t("expenses.settlement") : payer,
     date: formatDateShort(new Date(expense.expenseDate), locale),
     amount,

@@ -1,4 +1,5 @@
 import type { SQLWrapper } from "@flatsby/db";
+import type { CategoryId } from "@flatsby/validators/categories";
 import type { ExpenseCategoryGroup } from "@flatsby/validators/expenses/categories";
 import type { ItemisedSnapshot } from "@flatsby/validators/itemised";
 import { Effect } from "effect";
@@ -25,7 +26,11 @@ import {
   shoppingLists,
 } from "@flatsby/db/schema";
 import { localDateIn } from "@flatsby/validators/calendar";
-import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
+import { isCategoryId } from "@flatsby/validators/categories";
+import {
+  getSubcategoryGroup,
+  isExpenseCategoryGroup,
+} from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
 import { sum } from "@flatsby/validators/home";
 import {
@@ -62,6 +67,21 @@ const FASTEST_MINIMUM = sql`interval '5 minutes'`;
 
 const localTime = (column: SQLWrapper, tz: string) =>
   sql`(${column} at time zone 'UTC' at time zone ${tz})`;
+
+const builtinCategoryTotals = (rows: { category: string; total: number }[]) =>
+  categoryTotals(
+    rows.map(({ category, total }) => ({
+      category: isCategoryId(category) ? category : "other",
+      total,
+    })),
+  ).filter((row): row is { category: CategoryId; total: number } =>
+    isCategoryId(row.category),
+  );
+
+const builtinGroupOf = (subcategory: string): ExpenseCategoryGroup => {
+  const group = getSubcategoryGroup(subcategory);
+  return isExpenseCategoryGroup(group) ? group : "other";
+};
 
 const minutesOnList = sql`extract(epoch from ${shoppingListItems.completedAt} - ${shoppingListItems.createdAt}) / 60`;
 
@@ -285,7 +305,7 @@ async function snapshotOf(
 
   const spendingByGroup = new Map<ExpenseCategoryGroup, number>();
   for (const { subcategory, total } of spending) {
-    const group = getSubcategoryGroup(subcategory);
+    const group = builtinGroupOf(subcategory);
     spendingByGroup.set(group, (spendingByGroup.get(group) ?? 0) + total);
   }
 
@@ -296,7 +316,7 @@ async function snapshotOf(
     choreTitles.set(title, (choreTitles.get(title) ?? 0) + total);
   }
 
-  const itemCategories = categoryTotals(categories);
+  const itemCategories = builtinCategoryTotals(categories);
   return {
     ...period,
     currency,

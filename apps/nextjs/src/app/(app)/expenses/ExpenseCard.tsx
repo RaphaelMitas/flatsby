@@ -1,11 +1,11 @@
 "use client";
 
 import type { ExpenseWithSplitsAndMembers } from "@flatsby/api";
+import type { CategoryPresentation } from "@flatsby/ui/categories/category-presentation";
 import { ArrowLeftRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
-import { getExpenseCategoryData } from "@flatsby/ui/categories/expense-categories";
 import {
   amountTone,
   describeExpenseRow,
@@ -13,6 +13,7 @@ import {
 
 interface ExpenseCardProps {
   expense: ExpenseWithSplitsAndMembers;
+  category: CategoryPresentation;
   meId: number;
   first: boolean;
   last: boolean;
@@ -23,6 +24,7 @@ interface ExpenseCardProps {
 
 export function ExpenseCard({
   expense,
+  category,
   meId,
   first,
   last,
@@ -32,8 +34,12 @@ export function ExpenseCard({
 }: ExpenseCardProps) {
   const t = useTranslations();
   const locale = useLocale();
-  const row = describeExpenseRow(expense, { meId, isNotConverted }, t, locale);
-  const category = getExpenseCategoryData(expense.subcategory);
+  const row = describeExpenseRow(
+    expense,
+    { meId, isNotConverted, categoryLabel: category.label },
+    t,
+    locale,
+  );
 
   return (
     <button
@@ -51,15 +57,13 @@ export function ExpenseCard({
       <div
         className={cn(
           "flex h-9 w-9 shrink-0 items-center justify-center rounded-full",
-          row.isSettlement ? "bg-muted" : category.colorClasses.bg,
+          row.isSettlement ? "bg-muted" : category.classes.bg,
         )}
       >
         {row.isSettlement ? (
           <ArrowLeftRight className="text-muted-foreground h-4 w-4" />
         ) : (
-          <category.icon
-            className={cn("h-4 w-4", category.colorClasses.base)}
-          />
+          <category.Icon className={cn("h-4 w-4", category.classes.text)} />
         )}
       </div>
       <div className="min-w-0 flex-1">

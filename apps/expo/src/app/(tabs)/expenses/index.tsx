@@ -40,7 +40,7 @@ export default function ExpensesIndex() {
   if (isLargeScreen) {
     return (
       <View className="flex-1 items-center justify-center gap-4 p-8">
-        <Icon name="receipt" size={64} color="muted-foreground" />
+        <Icon name="receipt-text" size={64} color="muted-foreground" />
         <View className="items-center gap-2">
           <Text className="text-foreground text-lg font-semibold">
             {t("expenses.selectExpense")}

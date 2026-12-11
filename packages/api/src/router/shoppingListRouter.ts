@@ -1,7 +1,4 @@
-import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
+import type { CategoryRow } from "@flatsby/validators/group-categories";
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
@@ -12,13 +9,18 @@ import {
   shoppingLists,
   users,
 } from "@flatsby/db/schema";
-import { messages } from "@flatsby/i18n/messages";
+import { translatorFor } from "@flatsby/i18n/translator";
 import {
+  AI_AUTO_SELECT,
   categoryCountsSchema,
-  categoryIds,
-  categoryIdSchema,
-  isCategoryIdWithAiAutoSelect,
+  categoryKeySchema,
 } from "@flatsby/validators/categories";
+import {
+  categoryLabel,
+  foldCategoryValue,
+  resolveCategories,
+  storedCategoryValue,
+} from "@flatsby/validators/group-categories";
 import {
   claimShoppingListItemSchema,
   createShoppingListItemSchema,
@@ -33,6 +35,12 @@ import {
 } from "@flatsby/validators/shopping-list";
 
 import type { CreditUser } from "../utils/credits";
+import {
+  categoryRows,
+  keepsStoredValue,
+  knownCategoryKeys,
+  readsAsOther,
+} from "../effect/categories";
 import { requireActiveMembers, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -52,7 +60,7 @@ import {
   ValidationUtils,
   withMemberUser,
 } from "../utils";
-import { classify } from "../utils/classify";
+import { classifyCategory } from "../utils/classifyCategory";
 
 export const shoppingList = createTRPCRouter({
   getShoppingListName: protectedProcedure
@@ -311,7 +319,7 @@ export const shoppingList = createTRPCRouter({
       z.object({
         groupId: z.number(),
         shoppingListId: z.number(),
-        categoryId: categoryIdSchema.optional(),
+        categoryId: categoryKeySchema.optional(),
         limit: z.number().min(1).max(100).default(20),
         cursor: z.number().min(0).default(0),
       }),
@@ -329,6 +337,11 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* getListInGroupWithAccess(input.groupId, input.shoppingListId);
+          const knownKeys = yield* knownCategoryKeys(
+            ctx.headers,
+            input.groupId,
+            "shopping",
+          );
           const database = yield* Database;
           const items = yield* database.query(
             "fetch shopping list items",
@@ -336,9 +349,11 @@ export const shoppingList = createTRPCRouter({
               db.query.shoppingListItems.findMany({
                 where: and(
                   eq(shoppingListItems.shoppingListId, input.shoppingListId),
-                  input.categoryId
-                    ? eq(shoppingListItems.categoryId, input.categoryId)
-                    : undefined,
+                  input.categoryId === "other"
+                    ? readsAsOther("shopping", knownKeys)
+                    : input.categoryId
+                      ? eq(shoppingListItems.categoryId, input.categoryId)
+                      : undefined,
                 ),
                 columns: {
                   id: true,
@@ -369,9 +384,11 @@ export const shoppingList = createTRPCRouter({
           return {
             items: items.map((item) => ({
               ...item,
-              categoryId: isCategoryIdWithAiAutoSelect(item.categoryId)
-                ? item.categoryId
-                : "other",
+              categoryId: foldCategoryValue(
+                "shopping",
+                item.categoryId,
+                knownKeys,
+              ),
             })),
             nextCursor,
           };
@@ -392,6 +409,11 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* getListInGroupWithAccess(input.groupId, input.shoppingListId);
+          const knownKeys = yield* knownCategoryKeys(
+            ctx.headers,
+            input.groupId,
+            "shopping",
+          );
           const database = yield* Database;
           const rows = yield* database.query("get category counts", (db) =>
             db
@@ -412,7 +434,12 @@ export const shoppingList = createTRPCRouter({
           const counts: Record<string, number> = {};
           let total = 0;
           for (const row of rows) {
-            counts[row.categoryId] = row.count;
+            const key = foldCategoryValue(
+              "shopping",
+              row.categoryId,
+              knownKeys,
+            );
+            counts[key] = (counts[key] ?? 0) + row.count;
             total += row.count;
           }
           return { counts, total };
@@ -436,6 +463,7 @@ export const shoppingList = createTRPCRouter({
           );
           const categoryId = yield* categoryFor(
             ctx.session.user,
+            input.groupId,
             input.categoryId,
             name,
           );
@@ -474,13 +502,28 @@ export const shoppingList = createTRPCRouter({
           const { item, member } = yield* getShoppingListItemWithAccess(
             input.id,
           );
+          const groupId = item.shoppingList.group.id;
           const isTick =
-            input.categoryId === "ai-auto-select" &&
+            input.categoryId === AI_AUTO_SELECT &&
             name === item.name &&
             input.completed !== item.completed;
-          const categoryId = isTick
+          const keepsCategory =
+            isTick ||
+            (yield* keepsStoredValue(
+              ctx.headers,
+              groupId,
+              "shopping",
+              input.categoryId,
+              item.categoryId,
+            ));
+          const categoryId = keepsCategory
             ? item.categoryId
-            : yield* categoryFor(ctx.session.user, input.categoryId, name);
+            : yield* categoryFor(
+                ctx.session.user,
+                groupId,
+                input.categoryId,
+                name,
+              );
 
           const updateData: Partial<typeof shoppingListItems.$inferInsert> = {
             name,
@@ -607,13 +650,18 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* requireMember(input.groupId);
+          const knownKeys = yield* knownCategoryKeys(
+            ctx.headers,
+            input.groupId,
+            "shopping",
+          );
           const database = yield* Database;
-          return yield* database.query("suggest items", (db) =>
+          const suggestions = yield* database.query("suggest items", (db) =>
             db
               .select({
                 name: sql<string>`min(${shoppingListItems.name})`,
                 frequency: count(shoppingListItems.id),
-                categoryId: sql<CategoryId>`mode() WITHIN GROUP (ORDER BY ${shoppingListItems.categoryId})`,
+                categoryId: sql<string>`mode() WITHIN GROUP (ORDER BY ${shoppingListItems.categoryId})`,
               })
               .from(shoppingListItems)
               .innerJoin(
@@ -630,35 +678,51 @@ export const shoppingList = createTRPCRouter({
               .orderBy(desc(count(shoppingListItems.id)))
               .limit(8),
           );
+          return suggestions.map((suggestion) => ({
+            ...suggestion,
+            categoryId: foldCategoryValue(
+              "shopping",
+              suggestion.categoryId,
+              knownKeys,
+            ),
+          }));
         }),
       );
     }),
 });
 
-const { names, descriptions } = messages.en.shoppingCategories;
-const itemCategoryOptions = categoryIds.map((id) => ({
-  id,
-  description: `${names[id]}: ${descriptions[id]}`,
-}));
+const en = translatorFor("en");
 
-const categoryFor = (
+const itemCategoryOptions = (rows: readonly CategoryRow[]) =>
+  resolveCategories("shopping", rows)
+    .filter((category) => !category.hidden)
+    .map((category) => ({
+      id: category.key,
+      description: category.description
+        ? `${categoryLabel(category, en)}: ${en(category.description)}`
+        : categoryLabel(category, en),
+    }));
+
+const categoryFor = Effect.fn("ShoppingLists.categoryFor")(function* (
   user: CreditUser,
-  categoryId: CategoryIdWithAiAutoSelect,
+  groupId: number,
+  categoryId: string,
   itemName: string,
-) =>
-  categoryId === "ai-auto-select"
-    ? Effect.promise(() =>
-        classify({
-          user,
-          feature: "categorize-item",
-          instructions:
-            "Which grocery category does this shopping list item belong to?", // i18n-ignore: model prompt
-          options: itemCategoryOptions,
-          input: itemName,
-          fallback: "other",
-        }),
-      )
-    : Effect.succeed(categoryId);
+) {
+  if (categoryId !== AI_AUTO_SELECT)
+    return storedCategoryValue("shopping", categoryId);
+  const rows = yield* categoryRows(groupId, "shopping");
+  return yield* Effect.promise(() =>
+    classifyCategory({
+      user,
+      feature: "categorize-item",
+      instructions:
+        "Which grocery category does this shopping list item belong to?", // i18n-ignore: model prompt
+      options: itemCategoryOptions(rows),
+      input: itemName,
+    }),
+  );
+});
 
 const claimAction = (groupMemberId: number | null, currentMemberId: number) => {
   if (groupMemberId === null) return "release";

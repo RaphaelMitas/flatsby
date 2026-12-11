@@ -174,7 +174,7 @@ function MonthEntry({
         className={cn(
           "rounded-sm px-0.5 text-xs font-medium",
           categoryBgColorMap[item.color],
-          categoryTextColorMap[item.color].default,
+          categoryTextColorMap[item.color],
           className,
         )}
         style={{ lineHeight: LINE_HEIGHT - 1 }}

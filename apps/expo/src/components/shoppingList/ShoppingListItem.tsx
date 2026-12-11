@@ -1,4 +1,3 @@
-import type { CategoryId } from "@flatsby/validators/categories";
 import type {
   NamedMember,
   ShoppingListItem as ShoppingListItemType,
@@ -15,6 +14,7 @@ import { useTranslations } from "use-intl";
 
 import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
+import { useCategories } from "~/components/categories/useCategories";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
 import { useIsOnline } from "~/utils/live-query";
@@ -29,7 +29,7 @@ export interface ShoppingListItemProps {
   item: ShoppingListItemType;
   groupMembers: NamedMember[];
   currentMemberId: number | undefined;
-  selectedCategory: CategoryId | null;
+  selectedCategory: string | null;
   onOpenDetails: (itemId: number) => void;
   onDelete: (item: ShoppingListItemType) => void;
 }
@@ -49,6 +49,7 @@ const ShoppingListItem = ({
   const router = useRouter();
   const recordHappyAction = useReviewNudge();
 
+  const category = useCategories("shopping").get(item.categoryId);
   const online = useIsOnline();
 
   const updateShoppingListItemMutation = useMutation(
@@ -119,7 +120,7 @@ const ShoppingListItem = ({
         <ShoppingItemDisplay
           name={item.name}
           completed={item.completed}
-          categoryId={item.categoryId}
+          category={category}
           onCheckedChange={guardPress(handleCheckboxToggle)}
           unsynced={item.isPending && !online}
           claimer={claimer}

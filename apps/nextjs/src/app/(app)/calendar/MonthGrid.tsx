@@ -196,7 +196,7 @@ function MonthEntry({
         item.kind === "event" && [
           "font-medium",
           categoryBgColorMap[item.color],
-          categoryTextColorMap[item.color].default,
+          categoryTextColorMap[item.color],
         ],
         item.kind === "task" &&
           (done

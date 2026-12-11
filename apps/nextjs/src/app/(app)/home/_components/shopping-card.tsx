@@ -4,11 +4,11 @@ import { skipToken, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
-import { getCategoryData } from "@flatsby/ui/categories";
 import { Skeleton } from "@flatsby/ui/skeleton";
 import { topCategories } from "@flatsby/validators/categories";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import {
   HomeCard,
@@ -30,6 +30,7 @@ export function ShoppingCard({
   const t = useTranslations();
   const trpc = useTRPC();
   const { currentShoppingList } = useGroupContext();
+  const { get } = useCategories("shopping");
   const { pace, fadeIn } = useHomePace(groupId, today);
   const opened = useHomeCardOpened(groupId);
   const { data: listsData } = useQuery(
@@ -80,7 +81,7 @@ export function ShoppingCard({
           {shownList.uncheckedItemLength > 0 && (
             <span className="flex -space-x-2">
               {stack.map((id) => {
-                const category = getCategoryData(id);
+                const category = get(id);
                 return (
                   <span
                     key={id}
@@ -89,10 +90,10 @@ export function ShoppingCard({
                     <span
                       className={cn(
                         "grid size-8 place-items-center rounded-full bg-current/15",
-                        category.colorClasses.base,
+                        category.classes.text,
                       )}
                     >
-                      <category.icon className="size-4" />
+                      <category.Icon className="size-4" />
                     </span>
                   </span>
                 );

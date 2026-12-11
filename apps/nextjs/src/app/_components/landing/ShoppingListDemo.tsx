@@ -1,12 +1,16 @@
-import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
+import type { CategoryId } from "@flatsby/validators/categories";
 import { useTranslations } from "next-intl";
+
+import { categoryIconComponents } from "@flatsby/ui/categories/category-icons";
+import { presentCategory } from "@flatsby/ui/categories/category-presentation";
+import { resolveCategories } from "@flatsby/validators/group-categories";
 
 import { ShoppingListItemDisplay } from "~/app/_components/ShoppingListItemDisplay";
 
 interface DemoItem {
   id: number;
   name: "milk" | "bread" | "apples" | "eggs";
-  categoryId: CategoryIdWithAiAutoSelect;
+  categoryId: CategoryId;
   completed: boolean;
 }
 
@@ -17,8 +21,18 @@ const demoItems: DemoItem[] = [
   { id: 4, name: "eggs", categoryId: "dairy", completed: false },
 ];
 
+const builtins = resolveCategories("shopping", []);
+
 export function ShoppingListDemo() {
   const t = useTranslations("marketing.demo");
+  const tRoot = useTranslations();
+  const categoryOf = (categoryId: CategoryId) => {
+    const category = builtins.find(({ key }) => key === categoryId);
+    return (
+      category &&
+      presentCategory(category, categoryIconComponents[category.icon], tRoot)
+    );
+  };
   return (
     <div className="flex flex-col gap-2">
       {demoItems.map((item) => (
@@ -26,7 +40,7 @@ export function ShoppingListDemo() {
           key={item.id}
           name={t(item.name)}
           completed={item.completed}
-          categoryId={item.categoryId}
+          category={categoryOf(item.categoryId)}
         />
       ))}
     </div>

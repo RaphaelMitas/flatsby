@@ -1,5 +1,5 @@
 {
-  "id": "8c6a7b4a-90e6-4d79-8409-15dbd7c79d3b",
+  "id": "75105222-6236-43d9-84c5-ebeea92c3039",
   "prevId": "66a30144-051d-43f0-99c6-a55f8e1261b0",
   "version": "7",
   "dialect": "postgresql",
@@ -754,6 +754,84 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.flat-cove_group_categories": {
+      "name": "flat-cove_group_categories",
+      "schema": "",
+      "columns": {
+        "group_id": {
+          "name": "group_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "icon": {
+          "name": "icon",
+          "type": "varchar(50)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "color": {
+          "name": "color",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "hidden": {
+          "name": "hidden",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "flat-cove_group_categories_group_id_flat-cove_groups_id_fk": {
+          "name": "flat-cove_group_categories_group_id_flat-cove_groups_id_fk",
+          "tableFrom": "flat-cove_group_categories",
+          "tableTo": "flat-cove_groups",
+          "columnsFrom": ["group_id"],
+          "columnsTo": ["id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "flat-cove_group_categories_group_id_kind_key_pk": {
+          "name": "flat-cove_group_categories_group_id_kind_key_pk",
+          "columns": ["group_id", "kind", "key"]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
@@ -1527,12 +1605,6 @@
           "type": "timestamp",
           "primaryKey": false,
           "notNull": false
-        },
-        "claimedByGroupMemberId": {
-          "name": "claimedByGroupMemberId",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -1590,15 +1662,6 @@
           "columnsFrom": ["completedByGroupMemberId"],
           "columnsTo": ["id"],
           "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "flat-cove_shopping_list_item_claimedByGroupMemberId_flat-cove_group_members_id_fk": {
-          "name": "flat-cove_shopping_list_item_claimedByGroupMemberId_flat-cove_group_members_id_fk",
-          "tableFrom": "flat-cove_shopping_list_item",
-          "tableTo": "flat-cove_group_members",
-          "columnsFrom": ["claimedByGroupMemberId"],
-          "columnsTo": ["id"],
-          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

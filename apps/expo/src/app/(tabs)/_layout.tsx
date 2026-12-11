@@ -10,6 +10,7 @@ import { listWindow, localDate } from "@flatsby/validators/calendar";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
 import { calendarRangeOptions } from "~/components/calendar/calendarRangeOptions";
+import { categoryListOptions } from "~/components/categories/useCategories";
 import { shoppingListItemsOptions } from "~/components/shoppingList/ShoppingListUtils";
 import { useThemeColors } from "~/lib/utils";
 import { prefetch, trpc } from "~/utils/api";
@@ -57,6 +58,7 @@ export default function TabLayout() {
     }
 
     if (selectedGroupId) {
+      void prefetch(categoryListOptions(selectedGroupId));
       void prefetch(
         trpc.shoppingList.getShoppingLists.queryOptions({
           groupId: selectedGroupId,

@@ -7,6 +7,7 @@ import {
   getQueryClient,
   HydrateClient,
   prefetch,
+  prefetchCategories,
   trpc,
 } from "~/trpc/server";
 import ShoppingList from "./ShoppingList";
@@ -23,6 +24,7 @@ export default async function ShoppingListDetailPage({
 
   const groupId = await getCurrentGroupId();
   const userWithGroups = await getCurrentUserWithGroups();
+  const categories = prefetchCategories(groupId);
 
   prefetch(
     trpc.shoppingList.getShoppingList.queryOptions({
@@ -60,6 +62,8 @@ export default async function ShoppingListDetailPage({
       console.error(error);
     }
   }
+
+  await categories;
 
   return (
     <HydrateClient>

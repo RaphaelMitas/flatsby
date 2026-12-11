@@ -1,10 +1,6 @@
 "use client";
 
 import type { RouterOutputs } from "@flatsby/api";
-import type {
-  CategoryId,
-  CategoryIdWithAiAutoSelect,
-} from "@flatsby/validators/categories";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import { useRef, useState } from "react";
 import { redirect } from "next/navigation";
@@ -20,11 +16,14 @@ import { InView } from "react-intersection-observer";
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import { cn } from "@flatsby/ui";
-import { CategoryFilter, CategoryFilterSidebar } from "@flatsby/ui/categories";
+import { CategoryFilter } from "@flatsby/ui/categories/category-filter";
+import { CategoryFilterSidebar } from "@flatsby/ui/categories/category-filter-sidebar";
 import LoadingSpinner from "@flatsby/ui/custom/loadingSpinner";
+import { filterableCategories } from "@flatsby/validators/group-categories";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { ListSwitcher } from "./ListSwitcher";
 import ShoppingListItem from "./ShoppingListItem";
@@ -73,9 +72,8 @@ const ShoppingListInner = ({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const listRef = useRef<HTMLDivElement>(null);
-  const [selectedCategory, setSelectedCategory] = useState<CategoryId | null>(
-    null,
-  );
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const { categories, present } = useCategories("shopping");
   const { invalidateAll } = useShoppingListInvalidation(
     groupId,
     shoppingListId,
@@ -124,6 +122,11 @@ const ShoppingListInner = ({
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
+  const filterCategories = filterableCategories(
+    categories,
+    categoryCounts,
+    selectedCategory,
+  ).map(present);
   const categoryTotal =
     categoryCountsData?.success === true
       ? categoryCountsData.data.total
@@ -200,10 +203,7 @@ const ShoppingListInner = ({
     ),
   );
 
-  const handleSubmit = (values: {
-    name: string;
-    categoryId: CategoryIdWithAiAutoSelect;
-  }) => {
+  const handleSubmit = (values: { name: string; categoryId: string }) => {
     createShoppingListItemMutation.mutate({
       name: values.name,
       categoryId: values.categoryId,
@@ -252,6 +252,7 @@ const ShoppingListInner = ({
     <div className="flex min-h-0 flex-1">
       <div className="hidden md:block">
         <CategoryFilterSidebar
+          categories={filterCategories}
           counts={categoryCounts}
           total={categoryTotal}
           selectedCategory={selectedCategory}
@@ -272,6 +273,7 @@ const ShoppingListInner = ({
 
         <div className="md:hidden">
           <CategoryFilter
+            categories={filterCategories}
             counts={categoryCounts}
             total={categoryTotal}
             selectedCategory={selectedCategory}

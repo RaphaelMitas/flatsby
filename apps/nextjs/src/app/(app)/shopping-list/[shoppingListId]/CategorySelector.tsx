@@ -1,10 +1,8 @@
-import type { CategoryIdWithAiAutoSelect } from "@flatsby/validators/categories";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
-import { categories, getCategoryColorClasses } from "@flatsby/ui/categories";
 import { ScrollArea } from "@flatsby/ui/scroll-area";
 import {
   Sheet,
@@ -15,9 +13,11 @@ import {
   SheetTrigger,
 } from "@flatsby/ui/sheet";
 
+import { useCategories } from "~/hooks/use-categories";
+
 interface CategorySelectorProps {
-  value?: CategoryIdWithAiAutoSelect;
-  onChange?: (value: CategoryIdWithAiAutoSelect) => void;
+  value?: string;
+  onChange?: (value: string) => void;
   iconButton?: boolean;
 }
 
@@ -27,8 +27,9 @@ export function CategorySelector({
   onChange,
 }: CategorySelectorProps) {
   const t = useTranslations();
-  const selectedCategory =
-    categories.find((c) => c.id === value) ?? categories[0];
+  const { ai, pickable, get } = useCategories("shopping");
+  const selected = value === undefined ? ai : get(value);
+  const options = [ai, ...pickable(value)];
 
   return (
     <Sheet>
@@ -44,19 +45,15 @@ export function CategorySelector({
           )}
         >
           <span className="flex items-center">
-            {selectedCategory?.icon && (
-              <selectedCategory.icon
-                className={cn(
-                  "h-5 w-5",
-                  getCategoryColorClasses(selectedCategory.id).base,
-                  !iconButton && "mr-2",
-                )}
-              />
-            )}
+            <selected.Icon
+              className={cn(
+                "h-5 w-5",
+                selected.classes.text,
+                !iconButton && "mr-2",
+              )}
+            />
             {!iconButton && (
-              <span className="text-foreground">
-                {selectedCategory && t(selectedCategory.name)}
-              </span>
+              <span className="text-foreground">{selected.label}</span>
             )}
           </span>
           {!iconButton && (
@@ -71,28 +68,27 @@ export function CategorySelector({
           </SheetTitle>
         </SheetHeader>
         <ScrollArea className="mt-4 h-[calc(80vh-6rem)]">
-          {categories.map((category) => (
-            <SheetClose asChild key={category.id} className="h-full">
+          {options.map((category) => (
+            <SheetClose asChild key={category.key} className="h-full">
               <Button
-                data-testid={`category-selector-option-${category.id}`}
+                data-testid={`category-selector-option-${category.key}`}
                 variant="ghost"
-                onClick={() => onChange?.(category.id)}
+                onClick={() => onChange?.(category.key)}
                 className={cn(
                   "flex w-full items-center justify-start gap-4 px-4 py-3",
-                  selectedCategory?.id === category.id && "bg-muted",
+                  selected.key === category.key && "bg-muted",
                 )}
               >
-                <category.icon
-                  className={cn(
-                    "h-6 w-6",
-                    getCategoryColorClasses(category.id).base,
-                  )}
+                <category.Icon
+                  className={cn("h-6 w-6", category.classes.text)}
                 />
                 <div className="flex flex-col text-left">
-                  <div className="font-medium">{t(category.name)}</div>
-                  <div className="text-muted-foreground text-sm">
-                    {t(category.description)}
-                  </div>
+                  <div className="font-medium">{category.label}</div>
+                  {category.description && (
+                    <div className="text-muted-foreground text-sm">
+                      {category.description}
+                    </div>
+                  )}
                 </div>
               </Button>
             </SheetClose>
