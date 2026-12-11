@@ -66,17 +66,11 @@ test.describe("Shopping List Management", () => {
     await addShoppingListItem(authPage, produceItem, "produce");
     await addShoppingListItem(authPage, dairyItem, "dairy");
 
-    const produceFilter = authPage.getByTestId("category-filter-produce");
-    const dairyFilter = authPage.getByTestId("category-filter-dairy");
-
-    if (await produceFilter.isVisible().catch(() => false)) {
-      await produceFilter.click();
-      await expect(authPage.getByText(produceItem)).toBeVisible();
-      await expect(authPage.getByText(dairyItem)).not.toBeVisible();
-    } else if (await dairyFilter.isVisible().catch(() => false)) {
-      await dairyFilter.click();
-      await expect(authPage.getByText(dairyItem)).toBeVisible();
-      await expect(authPage.getByText(produceItem)).not.toBeVisible();
-    }
+    await authPage
+      .getByTestId("category-filter-produce")
+      .filter({ visible: true })
+      .click();
+    await expect(authPage.getByText(produceItem)).toBeVisible();
+    await expect(authPage.getByText(dairyItem)).not.toBeVisible();
   });
 });
