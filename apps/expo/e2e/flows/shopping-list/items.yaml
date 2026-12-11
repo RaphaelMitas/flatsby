@@ -33,6 +33,34 @@ tags:
     timeout: 15000
 - assertVisible: "Produce"
 
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "shopping-list-item-Apples"
+      MARKER_ID: "shopping-list-item-details-claim"
+- tapOn:
+    id: "shopping-list-item-details-claim"
+- extendedWaitUntil:
+    visible:
+      id: "shopping-list-item-Apples-claimed"
+    timeout: 15000
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "shopping-list-item-Apples"
+      MARKER_ID: "shopping-list-item-details-claimer"
+- runFlow:
+    file: ../../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "shopping-list-item-details-claimer"
+      MARKER_ID: "shopping-list-item-claimer-nobody"
+- tapOn:
+    id: "shopping-list-item-claimer-nobody"
+- extendedWaitUntil:
+    notVisible:
+      id: "shopping-list-item-Apples-claimed"
+    timeout: 15000
+
 # Complete the item -> moves to Purchased Items
 - tapOn:
     id: "shopping-list-item-checkbox-Apples"

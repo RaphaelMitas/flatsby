@@ -1,8 +1,11 @@
+import type { Translate } from "@flatsby/i18n/message-key";
 import { z } from "zod/v4";
 
 import { msg } from "@flatsby/i18n/message-key";
 
 import { categoryKeySchema } from "./categories";
+import { formatDateShort } from "./dates";
+import { initials } from "./initials";
 
 export const shoppingListNameSchema = z
   .string()
@@ -92,6 +95,7 @@ export const shoppingListItemSchema = z.object({
   createdByGroupMemberId: z.number().nullable(),
   completedByGroupMemberId: z.number().nullable(),
   completedAt: z.date().nullable(),
+  claimedByGroupMemberId: z.number().nullable(),
   isPending: z.boolean().optional(),
 });
 export type ShoppingListItem = z.infer<typeof shoppingListItemSchema>;
@@ -116,6 +120,13 @@ export const updateShoppingListItemSchema = shoppingListItemSchema.pick({
 export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
   id: true,
 });
+
+export const claimShoppingListItemSchema = shoppingListItemSchema
+  .pick({ id: true })
+  .extend({ groupMemberId: z.number().nullable() });
+export type ClaimShoppingListItemInput = z.infer<
+  typeof claimShoppingListItemSchema
+>;
 
 export const createShoppingListItemFormSchema = shoppingListItemSchema.pick({
   name: true,
@@ -144,3 +155,75 @@ export const suggestItemsOutputSchema = z.object({
   frequency: z.number(),
   categoryId: categoryKeySchema,
 });
+
+export interface ItemClaimer {
+  name: string | null;
+  initial: string;
+  mine: boolean;
+}
+
+export interface NamedMember {
+  id: number;
+  user: { name: string };
+}
+
+export const itemClaimer = (
+  item: Pick<ShoppingListItem, "completed" | "claimedByGroupMemberId">,
+  groupMembers: NamedMember[],
+  currentMemberId: number | undefined,
+): ItemClaimer | null => {
+  if (item.completed || item.claimedByGroupMemberId == null) return null;
+  const mine = item.claimedByGroupMemberId === currentMemberId;
+  const member = groupMembers.find((m) => m.id === item.claimedByGroupMemberId);
+  if (!member) return { name: null, initial: "?", mine };
+  return {
+    name: member.user.name,
+    initial: initials(member.user.name, 1),
+    mine,
+  };
+};
+
+export const canClaim = (
+  item: Pick<ShoppingListItem, "completed">,
+  currentMemberId: number | undefined,
+) => !item.completed && currentMemberId !== undefined;
+
+export const claimerName = (claimer: ItemClaimer, t: Translate) => {
+  if (claimer.mine) return t("shoppingList.item.you");
+  return claimer.name ?? t("shoppingList.item.someone");
+};
+
+export const claimedByLabel = (claimer: ItemClaimer, t: Translate) => {
+  if (claimer.mine) return t("shoppingList.item.claimedByYou");
+  if (claimer.name === null) return t("shoppingList.item.claimedBySomeone");
+  return t("shoppingList.item.claimedBy", { name: claimer.name });
+};
+
+export const itemHistory = (
+  item: Pick<
+    ShoppingListItem,
+    | "createdAt"
+    | "createdByGroupMemberId"
+    | "completed"
+    | "completedAt"
+    | "completedByGroupMemberId"
+  >,
+  groupMembers: NamedMember[],
+  t: Translate,
+  locale: Intl.LocalesArgument,
+) => {
+  const byOn = (memberId: number | null, date: Date) =>
+    t("shoppingList.item.byOn", {
+      name:
+        groupMembers.find((m) => m.id === memberId)?.user.name ??
+        t("common.unknown"),
+      date: formatDateShort(date, locale),
+    });
+  return {
+    added: byOn(item.createdByGroupMemberId, item.createdAt),
+    done:
+      item.completed && item.completedAt
+        ? byOn(item.completedByGroupMemberId, item.completedAt)
+        : null,
+  };
+};

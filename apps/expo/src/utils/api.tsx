@@ -164,6 +164,7 @@ export const shoppingListMutations = shoppingListQueue({
     create: trpc.shoppingList.createShoppingListItem.mutationKey(),
     update: trpc.shoppingList.updateShoppingListItem.mutationKey(),
     delete: trpc.shoppingList.deleteShoppingListItem.mutationKey(),
+    claim: trpc.shoppingList.claimShoppingListItem.mutationKey(),
   },
   items: (list) =>
     trpc.shoppingList.getShoppingListItems.infiniteQueryFilter(list),
@@ -178,6 +179,7 @@ export const shoppingListMutations = shoppingListQueue({
     create: trpcClient.shoppingList.createShoppingListItem.mutate,
     update: trpcClient.shoppingList.updateShoppingListItem.mutate,
     delete: trpcClient.shoppingList.deleteShoppingListItem.mutate,
+    claim: trpcClient.shoppingList.claimShoppingListItem.mutate,
   },
 });
 

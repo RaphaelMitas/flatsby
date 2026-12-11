@@ -13,7 +13,8 @@ import type {
 } from "./receipt-scan";
 import type { CurrencyCode } from "./types";
 import { pickerDate } from "../calendar";
-import { formatCurrencyFromCents, formatExpenseDateShort } from "./formatting";
+import { formatDateShort } from "../dates";
+import { formatCurrencyFromCents } from "./formatting";
 import {
   filledBy,
   isEmptyReceiptScan,
@@ -212,7 +213,7 @@ export function useReceiptScan({
             locale,
           }),
     date: lastScan.expenseDay
-      ? formatExpenseDateShort(pickerDate(lastScan.expenseDay), locale)
+      ? formatDateShort(pickerDate(lastScan.expenseDay), locale)
       : null,
   };
 

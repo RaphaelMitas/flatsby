@@ -134,6 +134,13 @@
       "when": 1796884666327,
       "tag": "0018_group_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796990490655,
+      "tag": "0019_item_claims",
+      "breakpoints": true
     }
   ]
 }

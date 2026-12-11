@@ -1,8 +1,9 @@
 "use client";
 
+import { initials } from "@flatsby/validators/initials";
+
 import { cn } from ".";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
-import { initials } from "./lib/initials";
 
 const sizeConfig = {
   xs: { className: "h-5 w-5", letters: 1, textClass: "text-[10px]" },

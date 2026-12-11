@@ -22,6 +22,7 @@ import {
   storedCategoryValue,
 } from "@flatsby/validators/group-categories";
 import {
+  claimShoppingListItemSchema,
   createShoppingListItemSchema,
   createShoppingListSchema,
   deleteShoppingListItemSchema,
@@ -40,7 +41,7 @@ import {
   knownCategoryKeys,
   readsAsOther,
 } from "../effect/categories";
-import { requireMember } from "../effect/groups";
+import { requireActiveMembers, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
 import {
@@ -51,6 +52,7 @@ import {
   setLastUsed,
 } from "../effect/shoppingLists";
 import { Errors, getApiResultZod } from "../errors";
+import { captureUserEvent } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import {
   escapeLike,
@@ -362,6 +364,7 @@ export const shoppingList = createTRPCRouter({
                   completedAt: true,
                   completedByGroupMemberId: true,
                   createdByGroupMemberId: true,
+                  claimedByGroupMemberId: true,
                 },
                 orderBy: (item, { desc }) => [
                   desc(item.completedAt),
@@ -533,6 +536,7 @@ export const shoppingList = createTRPCRouter({
               : null;
             updateData.completedAt = input.completed ? new Date() : null;
           }
+          if (input.completed) updateData.claimedByGroupMemberId = null;
 
           const database = yield* Database;
           const updated = yield* database.query(
@@ -545,7 +549,61 @@ export const shoppingList = createTRPCRouter({
                 .returning({ id: shoppingListItems.id }),
           );
           const { id } = yield* firstReturned(updated);
+          if (input.completed && item.claimedByGroupMemberId !== null)
+            captureUserEvent({
+              user: ctx.session.user,
+              event: "shopping_item_claim_closed",
+              headers: ctx.headers,
+              additionalProperties: {
+                groupId: item.shoppingList.group.id,
+                byClaimer: item.claimedByGroupMemberId === member.id,
+              },
+            });
           return id;
+        }),
+      ),
+    ),
+
+  claimShoppingListItem: protectedProcedure
+    .input(claimShoppingListItemSchema)
+    .mutation(({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const { item, member } = yield* getShoppingListItemWithAccess(
+            input.id,
+          );
+          if (input.groupMemberId !== null)
+            yield* requireActiveMembers(item.shoppingList.group.id, [
+              input.groupMemberId,
+            ]);
+          const database = yield* Database;
+          const updated = yield* database.query(
+            "claim shopping list item",
+            (db) =>
+              db
+                .update(shoppingListItems)
+                .set({ claimedByGroupMemberId: input.groupMemberId })
+                .where(
+                  and(
+                    eq(shoppingListItems.id, input.id),
+                    eq(shoppingListItems.completed, false),
+                    sql`${shoppingListItems.claimedByGroupMemberId} is distinct from ${input.groupMemberId}`,
+                  ),
+                )
+                .returning({ id: shoppingListItems.id }),
+          );
+          if (updated.length > 0)
+            captureUserEvent({
+              user: ctx.session.user,
+              event: "shopping_item_claim_changed",
+              headers: ctx.headers,
+              additionalProperties: {
+                groupId: item.shoppingList.group.id,
+                action: claimAction(input.groupMemberId, member.id),
+              },
+            });
+          return input.id;
         }),
       ),
     ),
@@ -665,3 +723,8 @@ const categoryFor = Effect.fn("ShoppingLists.categoryFor")(function* (
     }),
   );
 });
+
+const claimAction = (groupMemberId: number | null, currentMemberId: number) => {
+  if (groupMemberId === null) return "release";
+  return groupMemberId === currentMemberId ? "claim" : "assign";
+};

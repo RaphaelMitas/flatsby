@@ -13,12 +13,13 @@ import {
   testUser,
 } from "./testContext";
 
-const { fakeDb, set } = vi.hoisted(() => {
+const { fakeDb, set, captureUserEvent } = vi.hoisted(() => {
   const set = vi.fn((_values: Record<string, unknown>) => ({
     where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }),
   }));
   return {
     set,
+    captureUserEvent: vi.fn(),
     fakeDb: {
       query: {
         shoppingListItems: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -33,6 +34,7 @@ const { fakeDb, set } = vi.hoisted(() => {
 
 vi.mock("@flatsby/db/client", () => ({ db: fakeDb }));
 vi.mock("../utils/classify", () => ({ classify: vi.fn(async () => "other") }));
+vi.mock("../lib/posthog", () => ({ captureUserEvent }));
 
 const custom = "custom-3f9a1c2e";
 const rowless = "custom-0000beef";
@@ -40,8 +42,16 @@ const rowless = "custom-0000beef";
 const callerWith = (headers?: Headers) =>
   shoppingList.createCaller(testContext(testUser, headers));
 
+const claim = (groupMemberId: number | null) =>
+  callerWith().claimShoppingListItem({ id: 4, groupMemberId });
+
 const groupHasRows = (...keys: string[]) =>
   fakeDb.select.mockReturnValueOnce(queryChain(keys.map((key) => ({ key }))));
+
+const groupHasActiveMembers = (...ids: number[]) =>
+  fakeDb.select.mockReturnValueOnce(
+    queryChain(ids.map((id) => ({ id, isActive: true }))),
+  );
 
 const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
   kind: "shopping",
@@ -65,6 +75,7 @@ const storedItem = (categoryId: string) =>
     name: "Milk",
     categoryId,
     completed: false,
+    claimedByGroupMemberId: 2,
     shoppingList: {
       group: {
         id: 3,
@@ -82,6 +93,7 @@ const item = (id: number, categoryId: string) => ({
   completedAt: null,
   completedByGroupMemberId: null,
   createdByGroupMemberId: 1,
+  claimedByGroupMemberId: null,
 });
 
 beforeEach(() => {
@@ -340,6 +352,70 @@ describe("shoppingList.suggestItems", () => {
     await expect(suggest(capableExpoHeaders())).resolves.toMatchObject({
       data: [{ categoryId: custom }, { categoryId: "other" }],
     });
+  });
+});
+
+describe("shoppingList item claims", () => {
+  it("assigns any active member of the item's group, and releases", async () => {
+    groupHasActiveMembers(5);
+    await expect(claim(5)).resolves.toMatchObject({ success: true });
+    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: 5 });
+
+    await expect(claim(null)).resolves.toMatchObject({ success: true });
+    expect(set).toHaveBeenLastCalledWith({ claimedByGroupMemberId: null });
+  });
+
+  it("reports whether a claim was yours, someone else's, or a release", async () => {
+    const claimActions = () =>
+      captureUserEvent.mock.calls
+        .map(([event]) => event)
+        .filter((event) => event.event === "shopping_item_claim_changed")
+        .map((event) => [
+          event.additionalProperties.action,
+          event.additionalProperties.groupId,
+        ]);
+    groupHasActiveMembers(1);
+    await claim(1);
+    groupHasActiveMembers(5);
+    await claim(5);
+    await claim(null);
+
+    expect(claimActions()).toEqual([
+      ["claim", 3],
+      ["assign", 3],
+      ["release", 3],
+    ]);
+  });
+
+  it("refuses to assign someone who is not an active member of the item's group", async () => {
+    groupHasActiveMembers();
+
+    await expect(claim(8)).resolves.toMatchObject({ success: false });
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("refuses a claim on an item in a group the caller is not in", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue({
+      id: 4,
+      completed: false,
+      claimedByGroupMemberId: null,
+      shoppingList: { group: { id: 9, groupMembers: [] } },
+    });
+
+    await expect(claim(1)).resolves.toMatchObject({ success: false });
+    expect(set).not.toHaveBeenCalled();
+  });
+
+  it("clears the claim when the item is ticked, and keeps it on untick", async () => {
+    await update({ categoryId: "ai-auto-select", completed: true });
+    expect(set).toHaveBeenLastCalledWith(
+      expect.objectContaining({ claimedByGroupMemberId: null }),
+    );
+
+    groupHasRows();
+    await update({ categoryId: "ai-auto-select", completed: false });
+    expect(set).toHaveBeenCalledTimes(2);
+    expect(set.mock.lastCall?.[0]).not.toHaveProperty("claimedByGroupMemberId");
   });
 });
 

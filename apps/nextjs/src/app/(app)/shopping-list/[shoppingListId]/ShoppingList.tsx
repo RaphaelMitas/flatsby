@@ -180,6 +180,7 @@ const ShoppingListInner = ({
                         completed: false,
                         createdByGroupMemberId: currentMember?.id ?? null,
                         completedByGroupMemberId: null,
+                        claimedByGroupMemberId: null,
                         completedAt: null,
                         createdByGroupMember: currentMember,
                         completedByGroupMember: null,
@@ -300,6 +301,7 @@ const ShoppingListInner = ({
                   shoppingListId={shoppingListId}
                   item={row.item}
                   groupMembers={shoppingList?.group.groupMembers ?? []}
+                  currentMemberId={currentMember?.id}
                   selectedCategory={selectedCategory}
                 />
               ),

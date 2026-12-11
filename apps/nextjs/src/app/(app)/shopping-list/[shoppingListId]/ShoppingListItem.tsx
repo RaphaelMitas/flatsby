@@ -1,11 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 
 import "react-swipeable-list/dist/styles.css";
 
-import type { ShoppingListItem as ShoppingListItemData } from "@flatsby/validators/shopping-list";
+import type { ShoppingListInfiniteData } from "@flatsby/api/types";
+import type {
+  NamedMember,
+  ShoppingListItem as ShoppingListItemData,
+} from "@flatsby/validators/shopping-list";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Trash } from "lucide-react";
 import {
@@ -18,22 +22,18 @@ import {
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import {
+  claimShoppingListItemInCache,
   removeShoppingListItemFromCache,
   updateShoppingListItemInCache,
 } from "@flatsby/api/shoppingListItemsCache";
 import { cn } from "@flatsby/ui";
-import { Button } from "@flatsby/ui/button";
 import { Checkbox } from "@flatsby/ui/checkbox";
-import {
-  Popover,
-  PopoverClose,
-  PopoverContent,
-  PopoverTrigger,
-} from "@flatsby/ui/popover";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
+import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
 import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
+import { ShoppingItemDetailsDialog } from "./ShoppingItemDetailsDialog";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
 import { useShoppingListInvalidation } from "./useShoppingListInvalidation";
 
@@ -41,7 +41,8 @@ export interface ShoppingListItemProps {
   groupId: number;
   shoppingListId: number;
   item: ShoppingListItemData;
-  groupMembers: { id: number; user: { name: string } }[];
+  groupMembers: NamedMember[];
+  currentMemberId: number | undefined;
   selectedCategory: string | null;
 }
 
@@ -50,11 +51,12 @@ const ShoppingListItem = ({
   shoppingListId,
   item,
   groupMembers,
+  currentMemberId,
   selectedCategory,
 }: ShoppingListItemProps) => {
   const t = useTranslations();
-  const locale = useLocale();
   const [showEditForm, setShowEditForm] = useState<boolean>(false);
+  const [showDetails, setShowDetails] = useState(false);
   const category = useCategories("shopping").get(item.categoryId);
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -72,51 +74,47 @@ const ShoppingListItem = ({
     },
   );
 
+  const optimisticItems = <TInput,>(
+    patch: (
+      old: ShoppingListInfiniteData | undefined,
+      input: TInput,
+    ) => ShoppingListInfiniteData | undefined,
+  ) =>
+    resultMutation({
+      onMutate: async (input: TInput) => {
+        await queryClient.cancelQueries({ queryKey: itemsQueryKey });
+        const previous = queryClient.getQueryData(itemsQueryKey);
+        queryClient.setQueryData(itemsQueryKey, (old) => patch(old, input));
+        return [{ queryKey: itemsQueryKey, previous }];
+      },
+      rollback: restoreSnapshot(queryClient),
+      onSettled: () => {
+        invalidateAll();
+      },
+    });
+
   const updateShoppingListItemMutation = useMutation(
     trpc.shoppingList.updateShoppingListItem.mutationOptions(
-      resultMutation({
-        onMutate: async (variables) => {
-          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-          const previousItems = queryClient.getQueryData(itemsQueryKey);
-          queryClient.setQueryData(itemsQueryKey, (old) =>
-            updateShoppingListItemInCache(old, variables),
-          );
-          return [{ queryKey: itemsQueryKey, previous: previousItems }];
-        },
-        rollback: restoreSnapshot(queryClient),
-        onSettled: () => {
-          invalidateAll();
-        },
-      }),
+      optimisticItems(updateShoppingListItemInCache),
     ),
   );
 
   const deleteShoppingListItemMutation = useMutation(
     trpc.shoppingList.deleteShoppingListItem.mutationOptions(
-      resultMutation({
-        onMutate: async ({ id }) => {
-          await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-          const previousItems = queryClient.getQueryData(itemsQueryKey);
-          queryClient.setQueryData(itemsQueryKey, (old) =>
-            removeShoppingListItemFromCache(old, id),
-          );
-          return [{ queryKey: itemsQueryKey, previous: previousItems }];
-        },
-        rollback: restoreSnapshot(queryClient),
-        onSettled: () => {
-          invalidateAll();
-        },
-      }),
+      optimisticItems((old, { id }: { id: number }) =>
+        removeShoppingListItemFromCache(old, id),
+      ),
     ),
   );
 
-  const createdByMember = groupMembers.find(
-    (m) => m.id === item.createdByGroupMemberId,
-  );
-  const completedByMember = groupMembers.find(
-    (m) => m.id === item.completedByGroupMemberId,
+  const claimShoppingListItemMutation = useMutation(
+    trpc.shoppingList.claimShoppingListItem.mutationOptions(
+      optimisticItems(claimShoppingListItemInCache),
+    ),
   );
 
+  const claimer = itemClaimer(item, groupMembers, currentMemberId);
+  const claimLabel = claimer ? claimedByLabel(claimer, t) : undefined;
   const handleCheckboxChange = (completed: boolean) => {
     updateShoppingListItemMutation.mutate({
       ...item,
@@ -204,95 +202,61 @@ const ShoppingListItem = ({
                   className="md:group-hover:bg-background md:group-hover:text-foreground cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
                 />
               </div>
-              <Popover>
-                <PopoverTrigger className="flex flex-1 justify-between gap-2 truncate p-3 pl-0">
-                  <div
-                    className={cn(
-                      "md:group-hover:text-background flex-1 truncate text-left text-sm font-medium",
-                      item.completed && "text-muted-foreground line-through",
-                    )}
-                  >
-                    {item.name}
-                  </div>
-                  <div
-                    className={cn(
-                      "line-clamp-2 flex items-center gap-2 text-xs",
-                      category.classes.text,
-                      category.classes.hover,
-                    )}
-                  >
-                    <category.Icon size={20} />
-                    <span>{category.label}</span>
-                  </div>
-                </PopoverTrigger>
-                <PopoverContent
-                  side="top"
-                  className="mx-4 w-[calc(100vw-2rem)] max-w-prose sm:w-fit"
-                >
-                  <PopoverClose className="w-full">
-                    <div className="flex justify-between gap-4">
-                      <div className="flex flex-col gap-2">
-                        <div className="text-left text-sm font-medium">
-                          {item.name}
-                        </div>
-                        <div className="text-muted-foreground line-clamp-2 flex gap-2 text-xs">
-                          {item.completed
-                            ? t("shoppingList.item.doneBy", {
-                                name:
-                                  completedByMember?.user.name ??
-                                  t("shoppingList.item.unknownMember"),
-                                date:
-                                  item.completedAt?.toLocaleDateString(
-                                    locale,
-                                  ) ?? "",
-                              })
-                            : t("shoppingList.item.addedBy", {
-                                name:
-                                  createdByMember?.user.name ??
-                                  t("shoppingList.item.unknownMember"),
-                                date: item.createdAt.toLocaleDateString(locale),
-                              })}
-                        </div>
-                      </div>
-
-                      <div
-                        className={cn(
-                          "flex flex-col items-center justify-center gap-2 text-xs text-nowrap",
-                          category.classes.text,
-                          category.classes.hover,
-                        )}
-                      >
-                        <category.Icon size={20} />
-                        <span>{category.label}</span>
-                      </div>
-                    </div>
-                  </PopoverClose>
-                  {!item.isPending && (
-                    <div className="mt-4 flex gap-2 md:hidden">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        data-testid={`shopping-list-item-details-edit-${item.id}`}
-                        onClick={() => setShowEditForm(true)}
-                      >
-                        <Pencil />
-                        {t("common.edit")}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="text-destructive flex-1"
-                        data-testid={`shopping-list-item-details-delete-${item.id}`}
-                        onClick={handleDeleteItem}
-                      >
-                        <Trash />
-                        {t("common.delete")}
-                      </Button>
-                    </div>
+              <button
+                type="button"
+                onClick={() => setShowDetails(true)}
+                className="flex flex-1 cursor-pointer justify-between gap-2 truncate p-3 pl-0"
+              >
+                <div
+                  className={cn(
+                    "md:group-hover:text-background flex-1 truncate text-left text-sm font-medium",
+                    item.completed && "text-muted-foreground line-through",
                   )}
-                </PopoverContent>
-              </Popover>
+                >
+                  {item.name}
+                </div>
+                {claimer && (
+                  <span
+                    data-testid={`shopping-list-item-claimed-${item.id}`}
+                    role="img"
+                    title={claimLabel}
+                    aria-label={claimLabel}
+                    className={cn(
+                      "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
+                      claimer.mine
+                        ? "bg-primary text-primary-foreground md:group-hover:bg-background md:group-hover:text-foreground"
+                        : "bg-background text-muted-foreground",
+                    )}
+                  >
+                    {claimer.initial}
+                  </span>
+                )}
+                <div
+                  className={cn(
+                    "line-clamp-2 flex items-center gap-2 text-xs",
+                    category.classes.text,
+                    category.classes.hover,
+                  )}
+                >
+                  <category.Icon size={20} />
+                  {!claimer && <span>{category.label}</span>}
+                </div>
+              </button>
+              <ShoppingItemDetailsDialog
+                open={showDetails}
+                onOpenChange={setShowDetails}
+                item={item}
+                groupMembers={groupMembers}
+                currentMemberId={currentMemberId}
+                onAssign={(groupMemberId) =>
+                  claimShoppingListItemMutation.mutate({
+                    id: item.id,
+                    groupMemberId,
+                  })
+                }
+                onEdit={() => setShowEditForm(true)}
+                onDelete={handleDeleteItem}
+              />
               <div className="ml-2 hidden gap-2 md:flex">
                 <Pencil
                   data-testid={
