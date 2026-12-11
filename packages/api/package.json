@@ -90,11 +90,11 @@
     "@flatsby/i18n": "workspace:*",
     "@flatsby/validators": "workspace:*",
     "@posthog/ai": "8.24.2",
-    "@posthog/core": "^1.71.5",
+    "@posthog/core": "^1.72.0",
     "@trpc/server": "catalog:",
     "ai": "catalog:",
     "effect": "^4.2.1",
-    "posthog-node": "^6.8.2",
+    "posthog-node": "^6.8.3",
     "superjson": "catalog:",
     "use-intl": "catalog:",
     "zod": "catalog:"
