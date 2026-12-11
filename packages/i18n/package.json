@@ -23,8 +23,8 @@
     "use-intl": "catalog:"
   },
   "devDependencies": {
-    "@babel/parser": "^8.1.5",
-    "@babel/types": "^8.1.5",
+    "@babel/parser": "^8.1.6",
+    "@babel/types": "^8.1.6",
     "@biomejs/biome": "catalog:",
     "@flatsby/prettier-config": "workspace:*",
     "@flatsby/tsconfig": "workspace:*",
