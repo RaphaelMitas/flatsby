@@ -26,7 +26,7 @@ import {
 } from "@flatsby/api/trpcFailure";
 import {
   CAPABILITIES_HEADER,
-  CATEGORIES_CAPABILITY,
+  CLIENT_CAPABILITIES,
 } from "@flatsby/validators/group-categories";
 
 import { consentedSessionId } from "./analytics/posthog";
@@ -118,7 +118,7 @@ export async function apiHeaders() {
     Platform.OS === "android" ? "Android" : (Device.osName ?? "iOS"),
   );
   headers.set("x-app-version", Application.nativeApplicationVersion ?? "");
-  headers.set(CAPABILITIES_HEADER, CATEGORIES_CAPABILITY);
+  headers.set(CAPABILITIES_HEADER, CLIENT_CAPABILITIES);
   headers.set("x-app-build", Application.nativeBuildVersion ?? "");
   headers.set("x-expo-update-id", Updates.updateId ?? "");
 

@@ -1,17 +1,19 @@
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, eq } from "@flatsby/db";
+import { eq } from "@flatsby/db";
 import { groupCategories } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import { groupIdInputSchema } from "@flatsby/validators/group";
 import {
   categoryRowSchema,
+  categoryTakesColor,
   hasCategoryChange,
   MAX_CUSTOM_CATEGORY_ROWS,
-  MAX_VISIBLE_CUSTOM_CATEGORIES,
   saveCategorySchema,
   savedCategoryLook,
+  SUBCATEGORY_KIND,
+  visibleCustomLimit,
 } from "@flatsby/validators/group-categories";
 
 import { categoryRowColumns, categoryRows } from "../effect/categories";
@@ -53,39 +55,53 @@ export const categoryRouter = createTRPCRouter({
               if (isCustomCategoryKey(key)) {
                 const rows = await tx
                   .select({
+                    kind: groupCategories.kind,
                     key: groupCategories.key,
+                    parent: groupCategories.parent,
                     hidden: groupCategories.hidden,
                   })
                   .from(groupCategories)
-                  .where(
-                    and(
-                      eq(groupCategories.groupId, groupId),
-                      eq(groupCategories.kind, kind),
-                    ),
-                  );
-                const others = rows.filter(
+                  .where(eq(groupCategories.groupId, groupId));
+                const sameKind = rows.filter((row) => row.kind === kind);
+                const others = sameKind.filter(
                   (row) => isCustomCategoryKey(row.key) && row.key !== key,
                 );
-                const stored = rows.find((row) => row.key === key);
-                if (!stored && !(look.name && look.icon && look.color))
+                const stored = sameKind.find((row) => row.key === key);
+                const isComplete =
+                  look.name &&
+                  look.icon &&
+                  (look.color || !categoryTakesColor(kind));
+                if (!stored && !isComplete)
                   return Errors.validation(
                     "categorySettings.validation.nameRequired",
                   );
+                const group = stored ? stored.parent : (input.parent ?? null);
+                const hasGroup =
+                  group !== null &&
+                  (!isCustomCategoryKey(group) ||
+                    rows.some(
+                      (row) => row.kind === "expense" && row.key === group,
+                    ));
+                if (kind === SUBCATEGORY_KIND && !hasGroup)
+                  return Errors.validation(
+                    "categorySettings.errors.saveFailed",
+                  );
                 const hidden = look.hidden ?? stored?.hidden ?? false;
+                const max = visibleCustomLimit(kind);
                 const isFull =
                   others.length >= MAX_CUSTOM_CATEGORY_ROWS ||
                   (!hidden &&
-                    others.filter((row) => !row.hidden).length >=
-                      MAX_VISIBLE_CUSTOM_CATEGORIES);
+                    others.filter((row) => !row.hidden && row.parent === group)
+                      .length >= max);
                 if (isFull)
                   return Errors.validation(
                     "categorySettings.errors.limitReached",
-                    { max: MAX_VISIBLE_CUSTOM_CATEGORIES },
+                    { max },
                   );
               }
               const [row] = await tx
                 .insert(groupCategories)
-                .values({ groupId, kind, key, ...look })
+                .values({ groupId, kind, key, parent: input.parent, ...look })
                 .onConflictDoUpdate({
                   target: [
                     groupCategories.groupId,

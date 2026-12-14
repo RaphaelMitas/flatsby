@@ -11,6 +11,7 @@ import { queryChain, sqlParams } from "./queryChain";
 import {
   capableExpoHeaders,
   legacyExpoHeaders,
+  subcategoryExpoHeaders,
   testContext,
   testUser,
 } from "./testContext";
@@ -72,7 +73,9 @@ const expense = (id: number, subcategory: string) => ({
 const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
   kind: "expense",
   key: custom,
+  parent: null,
   name: null,
+  description: null,
   icon: null,
   color: null,
   hidden: false,
@@ -82,8 +85,11 @@ const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
 const callerWith = (headers?: Headers) =>
   expenseRouter.createCaller(testContext(testUser, headers));
 
+const groupHolds = (...rows: CategoryRow[]) =>
+  fakeDb.select.mockReturnValueOnce(queryChain(rows));
+
 const groupHasRows = (...keys: string[]) =>
-  fakeDb.select.mockReturnValueOnce(queryChain(keys.map((key) => ({ key }))));
+  groupHolds(...keys.map((key) => row({ key })));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -114,10 +120,11 @@ describe("expense.getGroupExpenses", () => {
     ]);
   });
 
-  it("shows an old app only built-in categories, without loading the rows", async () => {
+  it("shows an old app only built-in categories", async () => {
+    groupHasRows(custom);
+
     const result = await list(legacyExpoHeaders());
 
-    expect(fakeDb.select).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       success: true,
       data: {
@@ -162,6 +169,8 @@ describe("expense.getGroupExpenses", () => {
   });
 
   it("filters other for an old app as everything that is not built-in", async () => {
+    groupHasRows(custom);
+
     await list(legacyExpoHeaders(), "other");
 
     expect(where()).not.toContain(custom);
@@ -194,6 +203,131 @@ describe("expense.getGroupExpenses", () => {
 
     expect(where()).toContain(custom);
     expect(where()).not.toContain("gas");
+  });
+});
+
+describe("a household's own subcategories", () => {
+  const bakery = "custom-000000b1";
+  const vet = "custom-000000b2";
+  const household = () =>
+    groupHolds(
+      row({ key: custom, name: "Pets" }),
+      row({ kind: "expense-sub", key: bakery, parent: "food-drinks" }),
+      row({ kind: "expense-sub", key: vet, parent: custom }),
+    );
+  const list = (headers?: Headers, category?: string) =>
+    callerWith(headers).getGroupExpenses({ groupId: 3, category });
+  const where = () =>
+    sqlParams(fakeDb.query.expenses.findMany.mock.calls[0]?.[0]?.where);
+
+  beforeEach(() => {
+    fakeDb.query.expenses.findMany.mockResolvedValue([
+      expense(1, bakery),
+      expense(2, vet),
+    ]);
+  });
+
+  it.each([
+    [
+      "an app that knows subcategories",
+      subcategoryExpoHeaders(),
+      [bakery, vet],
+    ],
+    [
+      "an app from before subcategories",
+      capableExpoHeaders(),
+      ["other-food-drinks", custom],
+    ],
+    [
+      "an app from before custom categories",
+      legacyExpoHeaders(),
+      ["other-food-drinks", "other"],
+    ],
+  ])(
+    "show %s the nearest thing it can read, in the right group",
+    async (_name, headers, [first, second]) => {
+      household();
+
+      await expect(list(headers)).resolves.toMatchObject({
+        data: {
+          items: [
+            { subcategory: first, category: "food-drinks" },
+            {
+              subcategory: second,
+              category: second === "other" ? "other" : custom,
+            },
+          ],
+        },
+      });
+    },
+  );
+
+  it("are found by their group's filter", async () => {
+    household();
+    await list(undefined, "food-drinks");
+    expect(where()).toContain(bakery);
+    expect(where()).not.toContain(vet);
+
+    fakeDb.query.expenses.findMany.mockClear();
+    household();
+    await list(undefined, custom);
+    expect(where()).toEqual(expect.arrayContaining([custom, vet]));
+  });
+
+  it("stay out of the other filter, also for an app that reads them as the rest of their group", async () => {
+    household();
+
+    await list(capableExpoHeaders(), "other");
+
+    expect(where()).toEqual(expect.arrayContaining([custom, bakery, vet]));
+  });
+
+  it("file a new expense under their group", async () => {
+    household();
+    fakeDb.insert.mockImplementation(() => queryChain([expense(9, bakery)]));
+
+    await expect(
+      callerWith().createExpense({
+        groupId: 3,
+        paidByGroupMemberId: 1,
+        amountInCents: 1000,
+        currency: "EUR",
+        description: "Brötchen",
+        expenseDate: joinedOn,
+        splits: [{ groupMemberId: 1, amountInCents: 1000, percentage: null }],
+        splitMethod: "equal",
+        subcategory: bakery,
+      }),
+    ).resolves.toMatchObject({
+      data: { subcategory: bakery, category: "food-drinks" },
+    });
+    expect(fakeDb.insert.mock.results[0]?.value.args.values[0]).toMatchObject({
+      subcategory: bakery,
+      category: "food-drinks",
+    });
+  });
+
+  it("survive an edit from an app that sent back the stand-in it was shown", async () => {
+    fakeDb.query.expenses.findFirst.mockResolvedValue({
+      ...expense(9, bakery),
+      group: { groupMembers: [{ userId: testUser.id, isActive: true }] },
+    });
+    fakeDb.select.mockReturnValueOnce(queryChain([{ groupMemberId: 1 }]));
+    household();
+    fakeDb.select.mockReturnValueOnce(
+      queryChain([
+        { splitMethod: "equal", amountInCents: 1000, currency: "EUR" },
+      ]),
+    );
+    fakeDb.update.mockImplementation(() => queryChain(undefined));
+
+    await expect(
+      callerWith(capableExpoHeaders()).updateExpense({
+        expenseId: 9,
+        subcategory: "other-food-drinks",
+      }),
+    ).resolves.toMatchObject({ success: true });
+    expect(fakeDb.update).not.toHaveBeenCalled();
   });
 });
 
@@ -238,6 +372,8 @@ describe("expense.createExpense", () => {
   });
 
   it("stores a custom key as sent and returns other to an old app", async () => {
+    groupHasRows(custom);
+
     await expect(
       callerWith(legacyExpoHeaders()).createExpense({
         ...input,
@@ -329,6 +465,7 @@ describe("expense.updateExpense", () => {
     );
 
   it("keeps a custom key when an old app sends back the other it was shown", async () => {
+    groupHasRows(custom);
     lockedRow();
 
     await expect(update(legacyExpoHeaders())).resolves.toMatchObject({

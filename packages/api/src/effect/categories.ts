@@ -1,37 +1,46 @@
-import type { CategoryKind } from "@flatsby/validators/group-categories";
+import type {
+  CategoryKind,
+  CategoryReach,
+  CategorySupport,
+} from "@flatsby/validators/group-categories";
 import { Effect } from "effect";
 
-import { and, asc, eq, notInArray } from "@flatsby/db";
+import { and, asc, eq, inArray, notInArray } from "@flatsby/db";
 import {
   expenses,
   groupCategories,
   shoppingListItems,
 } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
+import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import {
   builtinCategoryValues,
   CAPABILITIES_HEADER,
   CATEGORIES_CAPABILITY,
+  categoryReach,
   keepsStoredCategory,
+  noCategoryReach,
+  rowKindsOf,
+  SUBCATEGORIES_CAPABILITY,
 } from "@flatsby/validators/group-categories";
 
 import { Database } from "./services/Database";
 
-const noCustomKeys: ReadonlySet<string> = new Set();
-
-const declaresCategories = (headers: Headers) =>
-  (headers.get(CAPABILITIES_HEADER) ?? "")
+const categorySupportOf = (headers: Headers): CategorySupport => {
+  if (headers.get("x-trpc-source") !== "expo-react") return "subcategories";
+  const declared = (headers.get(CAPABILITIES_HEADER) ?? "")
     .split(",")
-    .map((token) => token.trim())
-    .includes(CATEGORIES_CAPABILITY);
-
-const isLegacyCategoryClient = (headers: Headers) =>
-  headers.get("x-trpc-source") === "expo-react" && !declaresCategories(headers);
+    .map((token) => token.trim());
+  if (declared.includes(SUBCATEGORIES_CAPABILITY)) return "subcategories";
+  return declared.includes(CATEGORIES_CAPABILITY) ? "categories" : "none";
+};
 
 export const categoryRowColumns = {
   kind: groupCategories.kind,
   key: groupCategories.key,
+  parent: groupCategories.parent,
   name: groupCategories.name,
+  description: groupCategories.description,
   icon: groupCategories.icon,
   color: groupCategories.color,
   hidden: groupCategories.hidden,
@@ -49,18 +58,19 @@ export const categoryRows = Effect.fn("Categories.categoryRows")(function* (
       .where(
         and(
           eq(groupCategories.groupId, groupId),
-          kind && eq(groupCategories.kind, kind),
+          kind && inArray(groupCategories.kind, rowKindsOf(kind)),
         ),
       )
       .orderBy(asc(groupCategories.createdAt), asc(groupCategories.key)),
   );
 });
 
-export const knownCategoryKeys = Effect.fn("Categories.knownCategoryKeys")(
+export const categoryReachOf = Effect.fn("Categories.categoryReachOf")(
   function* (headers: Headers, groupId: number, kind: CategoryKind) {
-    if (isLegacyCategoryClient(headers)) return noCustomKeys;
+    const support = categorySupportOf(headers);
+    if (support === "none" && kind === "shopping") return noCategoryReach;
     const rows = yield* categoryRows(groupId, kind);
-    return new Set(rows.map(({ key }) => key).filter(isCustomCategoryKey));
+    return categoryReach(kind, rows, support);
   },
 );
 
@@ -72,11 +82,23 @@ export const keepsStoredValue = Effect.fn("Categories.keepsStoredValue")(
     sent: string,
     stored: string,
   ) {
-    if (!keepsStoredCategory(kind, sent, stored, noCustomKeys)) return false;
-    const knownKeys = yield* knownCategoryKeys(headers, groupId, kind);
-    return keepsStoredCategory(kind, sent, stored, knownKeys);
+    if (!isCustomCategoryKey(stored))
+      return keepsStoredCategory(kind, sent, stored, noCategoryReach);
+    const reach = yield* categoryReachOf(headers, groupId, kind);
+    return keepsStoredCategory(kind, sent, stored, reach);
   },
 );
+
+export const expenseGroupOf = Effect.fn("Categories.expenseGroupOf")(function* (
+  groupId: number,
+  subcategory: string,
+) {
+  if (!isCustomCategoryKey(subcategory))
+    return getSubcategoryGroup(subcategory);
+  const rows = yield* categoryRows(groupId, "expense");
+  const { parents } = categoryReach("expense", rows, "subcategories");
+  return getSubcategoryGroup(subcategory, parents);
+});
 
 const categoryColumns = {
   shopping: shoppingListItems.categoryId,
@@ -85,9 +107,10 @@ const categoryColumns = {
 
 export const readsAsOther = (
   kind: CategoryKind,
-  knownKeys: ReadonlySet<string>,
+  { known, standIns }: CategoryReach,
 ) =>
   notInArray(categoryColumns[kind], [
     ...builtinCategoryValues[kind].filter((value) => value !== "other"),
-    ...knownKeys,
+    ...known,
+    ...standIns.keys(),
   ]);

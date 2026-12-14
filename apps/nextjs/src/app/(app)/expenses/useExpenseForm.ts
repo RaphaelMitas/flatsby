@@ -14,7 +14,6 @@ import { useForm, useWatch } from "react-hook-form";
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import { toast } from "@flatsby/ui/toast";
-import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import { isExchangeRateFinal } from "@flatsby/validators/expenses/conversion";
 import { emptySplit } from "@flatsby/validators/expenses/distribution";
 import {
@@ -26,6 +25,7 @@ import { isCurrencyCode } from "@flatsby/validators/expenses/types";
 import { useExpenseConversion } from "@flatsby/validators/expenses/useExpenseConversion";
 import { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
 
+import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { useExpenseInvalidation } from "./useExpenseInvalidation";
 
@@ -64,6 +64,7 @@ export function useExpenseForm({
   const t = useTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
+  const { groupOf } = useCategories("expense");
   const [view, setView] = useState<"details" | "split">("details");
 
   const isEditMode = !!expense;
@@ -172,7 +173,7 @@ export function useExpenseForm({
               convertedAmountInCents: input.convertedAmountInCents ?? null,
               convertedCurrency: input.convertedCurrency ?? null,
               description: input.description,
-              category: getSubcategoryGroup(input.subcategory),
+              category: groupOf(input.subcategory),
               subcategory: input.subcategory ?? "other",
               expenseDate: input.expenseDate,
               createdByGroupMemberId: currentMember.id,
@@ -300,7 +301,7 @@ export function useExpenseForm({
                 ...old.data,
                 ...input,
                 category: input.subcategory
-                  ? getSubcategoryGroup(input.subcategory)
+                  ? groupOf(input.subcategory)
                   : old.data.category,
                 subcategory: input.subcategory ?? old.data.subcategory,
                 expenseSplits: input.splits

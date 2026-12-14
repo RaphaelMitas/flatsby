@@ -72,5 +72,8 @@ export function useCategories(kind: CategoryKind) {
         : presentExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>
       resolved.expenseOptions(selected).map(presentExpense),
+    subcategoriesOf: resolved.subcategoriesOf,
+    groupOf: (subcategory?: string) =>
+      resolved.getExpense(subcategory ?? "other").group.key,
   };
 }

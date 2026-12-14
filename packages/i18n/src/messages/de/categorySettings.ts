@@ -12,11 +12,23 @@ export const categorySettings = {
   editTitle: "Kategorie bearbeiten",
   yours: "Eure Kategorien",
   hiddenSection: "Ausgeblendet",
+  subcategories: {
+    title: "Unterkategorien",
+    add: "Unterkategorie hinzufügen",
+    newTitle: "Neue Unterkategorie",
+    editTitle: "Unterkategorie bearbeiten",
+    count:
+      "{count, plural, =0 {Keine Unterkategorien} one {# Unterkategorie} other {# Unterkategorien}}",
+  },
   builtinHint:
     "Wenn du eine Kategorie änderst, ändert sie sich für die ganze WG, auch bei allem, was schon darin einsortiert ist.",
   form: {
     name: "Name",
     namePlaceholder: "Drogerie",
+    description: "Beschreibung",
+    descriptionPlaceholder: "Was hier reingehört",
+    descriptionHint:
+      "Steht bei der Kategorieauswahl und hilft beim automatischen Einsortieren.",
     icon: "Symbol",
     color: "Farbe",
     hidden: "Ausblenden",
@@ -29,6 +41,7 @@ export const categorySettings = {
   validation: {
     nameRequired: "Gib ihr einen Namen",
     nameTooLong: "Der Name ist zu lang",
+    descriptionTooLong: "Die Beschreibung ist zu lang",
     iconRequired: "Wähle ein Symbol",
     colorRequired: "Wähle eine Farbe",
   },

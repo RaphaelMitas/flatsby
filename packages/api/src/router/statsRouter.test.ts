@@ -33,13 +33,12 @@ const statistics = (
   keys: { shopping: string[]; expense: string[] },
 ) => {
   const day = localDateIn(timeZone);
-  const keyRows = (values: string[]) =>
-    queryChain(values.map((key) => ({ key })));
+  const keyRows = (kind: string, values: string[]) =>
+    queryChain(values.map((key) => ({ kind, key, parent: null })));
   if (headers.has("x-flatsby-capabilities")) {
-    fakeDb.select
-      .mockReturnValueOnce(keyRows(keys.shopping))
-      .mockReturnValueOnce(keyRows(keys.expense));
+    fakeDb.select.mockReturnValueOnce(keyRows("shopping", keys.shopping));
   }
+  fakeDb.select.mockReturnValueOnce(keyRows("expense", keys.expense));
   fakeDb.select
     .mockReturnValueOnce(
       queryChain([

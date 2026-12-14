@@ -41,7 +41,7 @@ import {
   statisticsWindow,
 } from "@flatsby/validators/statistics";
 
-import { knownCategoryKeys } from "../effect/categories";
+import { categoryReachOf } from "../effect/categories";
 import { getGroupWithAccess } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -165,12 +165,12 @@ export const statsRouter = createTRPCRouter({
             eq(calendarItems.groupId, input.groupId),
             eq(calendarItems.kind, "task"),
           );
-          const shoppingKeys = yield* knownCategoryKeys(
+          const shoppingReach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "shopping",
           );
-          const expenseKeys = yield* knownCategoryKeys(
+          const expenseReach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "expense",
@@ -289,11 +289,12 @@ export const statsRouter = createTRPCRouter({
                     subcategory: foldCategoryValue(
                       "expense",
                       row.subcategory,
-                      expenseKeys,
+                      expenseReach,
                     ),
                   }),
                 ),
                 period,
+                expenseReach.parents,
               ),
               shopping: shoppingStatistics(
                 items.map((row) => ({
@@ -301,7 +302,7 @@ export const statsRouter = createTRPCRouter({
                   category: foldCategoryValue(
                     "shopping",
                     row.category,
-                    shoppingKeys,
+                    shoppingReach,
                   ),
                 })),
                 period,

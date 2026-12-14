@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { presentExpenseCategory } from "@flatsby/ui/categories/category-presentation";
 import {
-  resolveCategories,
+  resolveExpenseCategories,
   resolveExpenseCategory,
 } from "@flatsby/validators/group-categories";
 
@@ -26,7 +26,7 @@ function member(id: number, name: string, role: Member["role"]): Member {
   };
 }
 
-const builtinGroups = resolveCategories("expense", []);
+const builtinCategories = resolveExpenseCategories([]);
 
 const alex = member(1, "Alex", "admin");
 const sam = member(2, "Sam", "member");
@@ -117,7 +117,7 @@ export function ExpenseDemo() {
           key={expense.id}
           expense={expense}
           category={presentExpenseCategory(
-            resolveExpenseCategory(expense.subcategory, builtinGroups),
+            resolveExpenseCategory(expense.subcategory, builtinCategories),
             Icon,
             tRoot,
           )}

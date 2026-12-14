@@ -1,7 +1,10 @@
 import type { ExpenseListFilter } from "@flatsby/validators/expenses/list-filter";
 import type { CreateExpenseInput } from "@flatsby/validators/expenses/schemas";
 import type { SplitMethod } from "@flatsby/validators/expenses/types";
-import type { CategoryRow } from "@flatsby/validators/group-categories";
+import type {
+  CategoryReach,
+  CategoryRow,
+} from "@flatsby/validators/group-categories";
 import { Array as Arr, Effect } from "effect";
 import { z } from "zod/v4";
 
@@ -34,9 +37,11 @@ import { bulkCreateExpensesSchema } from "@flatsby/validators/expenses/splitwise
 import { validateExpenseSplitsStrict } from "@flatsby/validators/expenses/validation";
 import {
   categoryLabel,
+  expenseCategoryLabel,
   foldCategoryValue,
-  resolveCategories,
+  resolveExpenseCategories,
   storedCategoryValue,
+  SUBCATEGORY_KIND,
   visibleExpenseCategories,
 } from "@flatsby/validators/group-categories";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
@@ -45,9 +50,10 @@ import type { ApiError } from "../errors";
 import type { Database as DbClient } from "../types";
 import type { CreditUser } from "../utils/credits";
 import {
+  categoryReachOf,
   categoryRows,
+  expenseGroupOf,
   keepsStoredValue,
-  knownCategoryKeys,
   readsAsOther,
 } from "../effect/categories";
 import { getExpenseWithAccess } from "../effect/expenses";
@@ -149,7 +155,7 @@ function listFilterConditions(
     from,
     to,
   }: ExpenseListFilter,
-  knownKeys: ReadonlySet<string>,
+  reach: CategoryReach,
 ) {
   const paid =
     memberId === undefined
@@ -175,8 +181,11 @@ function listFilterConditions(
     category
       ? and(
           category === "other"
-            ? readsAsOther("expense", knownKeys)
-            : inArray(expenses.subcategory, subcategoriesOf(category)),
+            ? readsAsOther("expense", reach)
+            : inArray(
+                expenses.subcategory,
+                subcategoriesOf(category, reach.parents),
+              ),
           ne(expenses.splitMethod, "settlement"),
         )
       : undefined,
@@ -209,7 +218,7 @@ const withExpenseMembers = ({
 function withDerivedCategory<T extends { id: number; subcategory: string }>(
   row: T,
   userId: string,
-  knownKeys: ReadonlySet<string>,
+  reach: CategoryReach,
 ) {
   if (
     !isExpenseSubcategoryId(row.subcategory) &&
@@ -225,8 +234,12 @@ function withDerivedCategory<T extends { id: number; subcategory: string }>(
       },
     });
   }
-  const subcategory = foldCategoryValue("expense", row.subcategory, knownKeys);
-  return { ...row, category: getSubcategoryGroup(subcategory), subcategory };
+  const subcategory = foldCategoryValue("expense", row.subcategory, reach);
+  return {
+    ...row,
+    category: getSubcategoryGroup(subcategory, reach.parents),
+    subcategory,
+  };
 }
 
 export const expenseRouter = createTRPCRouter({
@@ -256,6 +269,12 @@ export const expenseRouter = createTRPCRouter({
             ctx.session.user,
             input,
           );
+          const reach = yield* categoryReachOf(
+            ctx.headers,
+            input.groupId,
+            "expense",
+          );
+          const category = getSubcategoryGroup(subcategory, reach.parents);
           const database = yield* Database;
           const created = yield* database.query(
             "transaction: create expense with splits",
@@ -275,7 +294,7 @@ export const expenseRouter = createTRPCRouter({
                       ? null
                       : (input.convertedCurrency ?? null),
                     description: input.description,
-                    category: getSubcategoryGroup(subcategory),
+                    category,
                     subcategory,
                     expenseDate: input.expenseDate,
                     createdByGroupMemberId: group.thisGroupMember.id,
@@ -330,12 +349,7 @@ export const expenseRouter = createTRPCRouter({
               },
             });
           }
-          const knownKeys = yield* knownCategoryKeys(
-            ctx.headers,
-            input.groupId,
-            "expense",
-          );
-          return withDerivedCategory(created, ctx.session.user.id, knownKeys);
+          return withDerivedCategory(created, ctx.session.user.id, reach);
         }),
       );
     }),
@@ -371,6 +385,10 @@ export const expenseRouter = createTRPCRouter({
             ))
               ? undefined
               : storedCategoryValue("expense", input.subcategory);
+          const category =
+            subcategory === undefined
+              ? undefined
+              : yield* expenseGroupOf(expense.groupId, subcategory);
           yield* requireActiveMembers(
             expense.groupId,
             [
@@ -459,7 +477,7 @@ export const expenseRouter = createTRPCRouter({
                 }
                 if (subcategory !== undefined) {
                   updateData.subcategory = subcategory;
-                  updateData.category = getSubcategoryGroup(subcategory);
+                  updateData.category = category;
                 }
                 if (input.expenseDate !== undefined) {
                   updateData.expenseDate = input.expenseDate;
@@ -536,11 +554,7 @@ export const expenseRouter = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           const { groupId } = yield* getExpenseWithAccess(input.expenseId);
-          const knownKeys = yield* knownCategoryKeys(
-            ctx.headers,
-            groupId,
-            "expense",
-          );
+          const reach = yield* categoryReachOf(ctx.headers, groupId, "expense");
           const database = yield* Database;
           const expense = yield* database.findOneOrFail("expense", (db) =>
             findExpense(db, input.expenseId),
@@ -548,7 +562,7 @@ export const expenseRouter = createTRPCRouter({
           return withDerivedCategory(
             withExpenseMembers(expense),
             ctx.session.user.id,
-            knownKeys,
+            reach,
           );
         }),
       ),
@@ -567,7 +581,7 @@ export const expenseRouter = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* getGroupWithAccess(input.groupId);
-          const knownKeys = yield* knownCategoryKeys(
+          const reach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "expense",
@@ -578,7 +592,7 @@ export const expenseRouter = createTRPCRouter({
               where: and(
                 eq(expenses.groupId, input.groupId),
                 input.cursor && before(input.cursor),
-                ...listFilterConditions(db, input, knownKeys),
+                ...listFilterConditions(db, input, reach),
               ),
               limit: input.limit + 1,
               orderBy: (expenses, { desc }) => [
@@ -603,7 +617,7 @@ export const expenseRouter = createTRPCRouter({
                 withDerivedCategory(
                   withExpenseMembers(item),
                   ctx.session.user.id,
-                  knownKeys,
+                  reach,
                 ),
               ),
               nextCursor,
@@ -872,14 +886,19 @@ export const expenseRouter = createTRPCRouter({
 const en = translatorFor("en");
 
 const expenseCategoryOptions = (rows: readonly CategoryRow[]) =>
-  visibleExpenseCategories(resolveCategories("expense", rows)).map(
-    (category) => ({
+  visibleExpenseCategories(resolveExpenseCategories(rows)).map((category) => {
+    const label = expenseCategoryLabel(category, en);
+    const named =
+      category.kind === SUBCATEGORY_KIND
+        ? `${categoryLabel(category.group, en)}: ${label}`
+        : label;
+    return {
       id: category.key,
-      description: category.group.builtin
-        ? `${categoryLabel(category.group, en)}: ${categoryLabel(category, en)}`
-        : categoryLabel(category, en),
-    }),
-  );
+      description: category.description
+        ? `${named}: ${category.description}`
+        : named,
+    };
+  });
 
 const subcategoryForNewExpense = Effect.fn("Expenses.subcategoryForNewExpense")(
   function* (user: CreditUser, input: CreateExpenseInput) {

@@ -10,11 +10,23 @@ export const categorySettings = {
   editTitle: "Edit category",
   yours: "Your categories",
   hiddenSection: "Hidden",
+  subcategories: {
+    title: "Subcategories",
+    add: "Add subcategory",
+    newTitle: "New subcategory",
+    editTitle: "Edit subcategory",
+    count:
+      "{count, plural, =0 {No subcategories} one {# subcategory} other {# subcategories}}",
+  },
   builtinHint:
     "Changing a category changes it for everyone in the group, items already filed under it included.",
   form: {
     name: "Name",
     namePlaceholder: "Drugstore",
+    description: "Description",
+    descriptionPlaceholder: "What belongs in here",
+    descriptionHint:
+      "Shown when picking a category, and used to file things automatically.",
     icon: "Icon",
     color: "Color",
     hidden: "Hide",
@@ -27,6 +39,7 @@ export const categorySettings = {
   validation: {
     nameRequired: "Give it a name",
     nameTooLong: "That name is too long",
+    descriptionTooLong: "That description is too long",
     iconRequired: "Pick an icon",
     colorRequired: "Pick a color",
   },

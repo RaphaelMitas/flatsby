@@ -1,5 +1,6 @@
 "use client";
 
+import type { CategoryColorKey } from "@flatsby/validators/expenses/category-colors";
 import type {
   ResolvedCategory,
   SaveCategoryInput,
@@ -33,22 +34,28 @@ import { Switch } from "@flatsby/ui/switch";
 import { categoryIcons } from "@flatsby/validators/category-icons";
 import { pickableCategoryColors } from "@flatsby/validators/expenses/category-colors";
 import {
+  categoryTakesColor,
+  categoryTakesDescription,
   categoryTakesIcon,
   hasCategoryChange,
+  MAX_CATEGORY_DESCRIPTION_LENGTH,
   MAX_CATEGORY_NAME_LENGTH,
   resetCategoryInput,
   saveCategorySchema,
   shownCategoryLook,
+  SUBCATEGORY_KIND,
 } from "@flatsby/validators/group-categories";
 
 export function CategoryDialog({
   defaults,
   category,
+  groupColor,
   onClose,
   onSave,
 }: {
   defaults: SaveCategoryInput;
-  category: ResolvedCategory | undefined;
+  category?: ResolvedCategory;
+  groupColor?: CategoryColorKey;
   onClose: () => void;
   onSave: (input: SaveCategoryInput) => void;
 }) {
@@ -59,17 +66,30 @@ export function CategoryDialog({
     category,
   );
   const defaultLabel = category?.defaultName ? t(category.defaultName) : null;
+  const defaultDescription = category?.defaultDescription
+    ? t(category.defaultDescription)
+    : null;
+  const description = shown.description ?? defaultDescription;
   const PreviewIcon = shown.icon && categoryIconComponents[shown.icon];
-  const preview = shown.color && categoryClasses(shown.color);
+  const previewColor = shown.color ?? groupColor;
+  const preview = previewColor && categoryClasses(previewColor);
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-h-11/12 overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {category
-              ? t("categorySettings.editTitle")
-              : t("categorySettings.newTitle")}
+            {defaults.kind === SUBCATEGORY_KIND
+              ? t(
+                  category
+                    ? "categorySettings.subcategories.editTitle"
+                    : "categorySettings.subcategories.newTitle",
+                )
+              : t(
+                  category
+                    ? "categorySettings.editTitle"
+                    : "categorySettings.newTitle",
+                )}
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
@@ -90,15 +110,22 @@ export function CategoryDialog({
                   <PreviewIcon className={cn("size-5", preview?.text)} />
                 )}
               </span>
-              <span
-                className={cn(
-                  "line-clamp-1 font-semibold",
-                  !shown.name && !defaultLabel && "text-muted-foreground",
+              <span className="flex min-w-0 flex-col">
+                <span
+                  className={cn(
+                    "line-clamp-1 font-semibold",
+                    !shown.name && !defaultLabel && "text-muted-foreground",
+                  )}
+                >
+                  {shown.name ||
+                    defaultLabel ||
+                    t("categorySettings.form.namePlaceholder")}
+                </span>
+                {description && (
+                  <span className="text-muted-foreground line-clamp-2 text-sm">
+                    {description}
+                  </span>
                 )}
-              >
-                {shown.name ||
-                  defaultLabel ||
-                  t("categorySettings.form.namePlaceholder")}
               </span>
             </div>
 
@@ -131,6 +158,45 @@ export function CategoryDialog({
                 </FormItem>
               )}
             />
+
+            {categoryTakesDescription(defaults.kind, defaults.key) && (
+              <FormField
+                control={form.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t("categorySettings.form.description")}
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        ref={field.ref}
+                        name={field.name}
+                        onBlur={field.onBlur}
+                        value={shown.description ?? ""}
+                        onChange={(event) =>
+                          field.onChange(
+                            event.target.value.trim()
+                              ? event.target.value
+                              : null,
+                          )
+                        }
+                        data-testid="category-description-input"
+                        placeholder={
+                          defaultDescription ??
+                          t("categorySettings.form.descriptionPlaceholder")
+                        }
+                        maxLength={MAX_CATEGORY_DESCRIPTION_LENGTH}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t("categorySettings.form.descriptionHint")}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {categoryTakesIcon(defaults.kind, defaults.key) && (
               <FormField
@@ -171,40 +237,42 @@ export function CategoryDialog({
               />
             )}
 
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("categorySettings.form.color")}</FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    {pickableCategoryColors.map((key) => {
-                      const selected = shown.color === key;
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          data-testid={`category-color-${key}`}
-                          aria-label={t(`categorySettings.colors.${key}`)}
-                          aria-pressed={selected}
-                          onClick={() => field.onChange(key)}
-                          className={cn(
-                            "ring-offset-background grid size-8 place-items-center rounded-full",
-                            categoryClasses(key).fill,
-                            selected && "ring-ring ring-2 ring-offset-2",
-                          )}
-                        >
-                          {selected && (
-                            <Check className="text-background size-4" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {categoryTakesColor(defaults.kind) && (
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("categorySettings.form.color")}</FormLabel>
+                    <div className="flex flex-wrap gap-2">
+                      {pickableCategoryColors.map((key) => {
+                        const selected = shown.color === key;
+                        return (
+                          <button
+                            key={key}
+                            type="button"
+                            data-testid={`category-color-${key}`}
+                            aria-label={t(`categorySettings.colors.${key}`)}
+                            aria-pressed={selected}
+                            onClick={() => field.onChange(key)}
+                            className={cn(
+                              "ring-offset-background grid size-8 place-items-center rounded-full",
+                              categoryClasses(key).fill,
+                              selected && "ring-ring ring-2 ring-offset-2",
+                            )}
+                          >
+                            {selected && (
+                              <Check className="text-background size-4" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             {defaults.key !== "other" && (
               <FormField
