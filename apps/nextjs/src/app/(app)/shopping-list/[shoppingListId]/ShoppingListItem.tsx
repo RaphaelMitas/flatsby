@@ -178,8 +178,9 @@ const ShoppingListItem = ({
           data-testid={`shopping-list-item-${item.id}`}
           key={item.id}
           className={cn(
-            "group bg-muted flex w-full items-center rounded-lg pr-4",
-            !item.isPending && "md:hover:bg-foreground hover:text-background",
+            "flex w-full items-center rounded-lg pr-4 transition-colors",
+            showEditForm ? "bg-card border" : "bg-muted",
+            !item.isPending && !showEditForm && "md:hover:bg-muted-hover",
           )}
         >
           {showEditForm ? (
@@ -201,14 +202,14 @@ const ShoppingListItem = ({
                   onCheckedChange={(checked) =>
                     handleCheckboxChange(checked === true)
                   }
-                  className="md:group-hover:bg-background md:group-hover:text-foreground cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
+                  className="cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
                 />
               </div>
               <Popover>
                 <PopoverTrigger className="flex flex-1 justify-between gap-2 truncate p-3 pl-0">
                   <div
                     className={cn(
-                      "md:group-hover:text-background flex-1 truncate text-left text-sm font-medium",
+                      "flex-1 truncate text-left text-sm font-medium",
                       item.completed && "text-muted-foreground line-through",
                     )}
                   >
@@ -218,7 +219,6 @@ const ShoppingListItem = ({
                     className={cn(
                       "line-clamp-2 flex items-center gap-2 text-xs",
                       category.classes.text,
-                      category.classes.hover,
                     )}
                   >
                     <category.Icon size={20} />
@@ -259,7 +259,6 @@ const ShoppingListItem = ({
                         className={cn(
                           "flex flex-col items-center justify-center gap-2 text-xs text-nowrap",
                           category.classes.text,
-                          category.classes.hover,
                         )}
                       >
                         <category.Icon size={20} />
@@ -302,7 +301,7 @@ const ShoppingListItem = ({
                   }
                   size={24}
                   className={cn(
-                    "md:group-hover:text-background md:group-hover:hover:text-info min-w-max",
+                    "text-muted-foreground hover:text-info min-w-max transition-colors",
                     item.isPending ? "opacity-50" : "cursor-pointer",
                   )}
                   onClick={
@@ -317,7 +316,7 @@ const ShoppingListItem = ({
                   }
                   size={24}
                   className={cn(
-                    "md:group-hover:text-background md:group-hover:hover:text-error min-w-max",
+                    "text-muted-foreground hover:text-error min-w-max transition-colors",
                     item.isPending ? "opacity-50" : "cursor-pointer",
                   )}
                   onClick={item.isPending ? undefined : handleDeleteItem}

@@ -5,6 +5,10 @@
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
 @source "../../../../packages/validators/src/**/*.ts";
 
+@theme inline {
+  --color-muted-hover: color-mix(in oklab, var(--muted) 94%, var(--foreground));
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant light (&:where(.light, .light *));
 @custom-variant auto (&:where(.auto, .auto *));

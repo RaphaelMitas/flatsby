@@ -10,7 +10,6 @@ import {
   categoryBgColorMap,
   categoryBorderColorMap,
   categoryFillColorMap,
-  categoryHoverTextColorMap,
   categoryTextColorMap,
 } from "@flatsby/validators/expenses/category-colors";
 import {
@@ -22,7 +21,6 @@ import {
 
 export const categoryClasses = (color: CategoryColorKey) => ({
   text: categoryTextColorMap[color],
-  hover: categoryHoverTextColorMap[color],
   bg: categoryBgColorMap[color],
   border: categoryBorderColorMap[color],
   fill: categoryFillColorMap[color],
