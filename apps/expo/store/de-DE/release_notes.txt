@@ -1,5 +1,4 @@
-• Die neue Startseite vergleicht den Monat eures Haushalts mit dem letzten: Ausgaben, Einkäufe und Aufgaben.
-• Die Statistik zeigt deinen Anteil an den Ausgaben des Haushalts, je Kategorie und Monat.
-• Die Pinnwand hält fest, wonach jeder Mitbewohner einmal fragt. Ein WLAN-Eintrag zeigt einen QR-Code zum Verbinden und lässt sich aus dem Foto eines vorhandenen Codes ausfüllen.
-• Wähle die Farben von Flatsby aus einer Vorlage oder stell sie selbst ein.
+• Tippe auf einen Eintrag und sag „Ich besorge das“, damit niemand doppelt kauft, oder gib ihn an einen Mitbewohner weiter.
+• Macht die Kategorien zu euren: umbenennen, Symbol und Farbe ändern, Unnötiges ausblenden, eigene hinzufügen und Ausgaben in Unterkategorien sortieren.
+• Der Jahresbon eures Haushalts: Spielt euer Jahr gemeinsam durch, schätzt die großen Zahlen und teilt den Bon.
 • Kleine Fehlerbehebungen und Verbesserungen.
