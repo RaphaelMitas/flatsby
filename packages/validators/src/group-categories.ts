@@ -33,7 +33,7 @@ export type CategoryKind = (typeof categoryKinds)[number];
 export const categoryKindSchema = z.enum(categoryKinds);
 
 export const SUBCATEGORY_KIND = "expense-sub";
-export const categoryRowKinds = [...categoryKinds, SUBCATEGORY_KIND] as const;
+const categoryRowKinds = [...categoryKinds, SUBCATEGORY_KIND] as const;
 export type CategoryRowKind = (typeof categoryRowKinds)[number];
 export const categoryRowKindSchema = z.enum(categoryRowKinds);
 
@@ -43,7 +43,7 @@ export const rowKindsOf = (kind: CategoryKind): CategoryRowKind[] =>
 export const MAX_CATEGORY_NAME_LENGTH = 30;
 export const MAX_CATEGORY_DESCRIPTION_LENGTH = 80;
 export const MAX_VISIBLE_CUSTOM_CATEGORIES = 30;
-export const MAX_VISIBLE_CUSTOM_SUBCATEGORIES = 20;
+const MAX_VISIBLE_CUSTOM_SUBCATEGORIES = 20;
 export const MAX_CUSTOM_CATEGORY_ROWS = 200;
 
 export const visibleCustomLimit = (kind: CategoryRowKind) =>
@@ -145,8 +145,21 @@ export const holdsSubcategories = (group: string) =>
   group !== "other" &&
   (isExpenseCategoryGroup(group) || isCustomCategoryKey(group));
 
-export const restOfGroupKey = (group: string) =>
+const restOfGroupKey = (group: string) =>
   isExpenseCategoryGroup(group) && group !== "other" ? `other-${group}` : group;
+
+export const categoryFormTitle = (
+  kind: CategoryRowKind,
+  isEditing: boolean,
+) => {
+  if (kind === SUBCATEGORY_KIND)
+    return isEditing
+      ? msg("categorySettings.subcategories.editTitle")
+      : msg("categorySettings.subcategories.newTitle");
+  return isEditing
+    ? msg("categorySettings.editTitle")
+    : msg("categorySettings.newTitle");
+};
 
 const categoryNameSchema = z
   .string()

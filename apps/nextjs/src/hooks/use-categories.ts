@@ -73,7 +73,6 @@ export function useCategories(kind: CategoryKind) {
     expenseOptions: (selected?: string) =>
       resolved.expenseOptions(selected).map(presentExpense),
     subcategoriesOf: resolved.subcategoriesOf,
-    groupOf: (subcategory?: string) =>
-      resolved.getExpense(subcategory ?? "other").group.key,
+    groupOf: resolved.groupOf,
   };
 }

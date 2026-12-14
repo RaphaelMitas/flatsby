@@ -26,7 +26,6 @@ import {
   resolveCategories,
   resolveExpenseCategories,
   resolveExpenseCategory,
-  restOfGroupKey,
   saveCategorySchema,
   savedCategoryLook,
   storedCategoryValue,
@@ -629,11 +628,15 @@ describe("expense categories", () => {
     ).toEqual(expenseSubcategories.map(({ id }) => id));
   });
 
-  it("names the rest of every built-in group after a real subcategory of it", () => {
-    for (const group of expenseCategoryGroups) {
-      expect(getSubcategoryGroup(restOfGroupKey(group))).toBe(group);
+  it("stands a custom subcategory in as a real subcategory of its built-in group", () => {
+    for (const parent of expenseCategoryGroups) {
+      const { standIns } = categoryReach(
+        "expense",
+        [row({ kind: "expense-sub", key: custom, parent })],
+        "categories",
+      );
+      expect(getSubcategoryGroup(standIns.get(custom) ?? "")).toBe(parent);
     }
-    expect(restOfGroupKey(custom)).toBe(custom);
   });
 });
 

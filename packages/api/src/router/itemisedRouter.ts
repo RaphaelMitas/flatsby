@@ -11,7 +11,6 @@ import {
   count,
   desc,
   eq,
-  inArray,
   isNotNull,
   isNull,
   sql,
@@ -21,7 +20,6 @@ import {
   calendarOccurrences,
   expenses,
   expenseSplits,
-  groupCategories,
   itemisedGuesses,
   itemisedYears,
   shoppingListItems,
@@ -34,10 +32,7 @@ import {
   isExpenseCategoryGroup,
 } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
-import {
-  categoryReach,
-  rowKindsOf,
-} from "@flatsby/validators/group-categories";
+import { categoryReach } from "@flatsby/validators/group-categories";
 import { sum } from "@flatsby/validators/home";
 import {
   heatOf,
@@ -52,7 +47,7 @@ import { categoryTotals } from "@flatsby/validators/statistics";
 
 import type { Days } from "../statsSql";
 import type { Database as DbClient } from "../types";
-import { categoryRowColumns } from "../effect/categories";
+import { selectCategoryRows } from "../effect/categories";
 import { getGroupWithAccess, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -302,15 +297,7 @@ async function snapshotOf(
         ),
       )
       .groupBy(calendarOccurrences.date, calendarItems.title),
-    db
-      .select(categoryRowColumns)
-      .from(groupCategories)
-      .where(
-        and(
-          eq(groupCategories.groupId, groupId),
-          inArray(groupCategories.kind, rowKindsOf("expense")),
-        ),
-      ),
+    selectCategoryRows(db, groupId, "expense"),
   ]);
 
   const shares: Record<string, number> = {};

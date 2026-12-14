@@ -266,6 +266,31 @@ describe("category", () => {
       ).resolves.toMatchObject({ success: true });
     });
 
+    it("refuses a key a custom group already holds, and the other way round", async () => {
+      asMember();
+      groupHolds([
+        { kind: "expense", key: custom, parent: null, hidden: false },
+      ]);
+      await expect(caller.save(bakery)).resolves.toMatchObject({
+        success: false,
+      });
+
+      groupHolds([
+        { kind: "expense-sub", key: pets, parent: "transport", hidden: false },
+      ]);
+      await expect(
+        caller.save({
+          groupId: 3,
+          kind: "expense",
+          key: pets,
+          name: "Haustier",
+          icon: "paw-print",
+          color: "blue",
+        }),
+      ).resolves.toMatchObject({ success: false });
+      expect(fakeDb.insert).not.toHaveBeenCalled();
+    });
+
     it("refuses a new one without a group", async () => {
       asMember();
       groupHolds([]);

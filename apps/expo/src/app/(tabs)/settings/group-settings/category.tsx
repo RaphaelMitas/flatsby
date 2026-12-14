@@ -19,6 +19,7 @@ import {
   pickableCategoryColors,
 } from "@flatsby/validators/expenses/category-colors";
 import {
+  categoryFormTitle,
   categoryRowKindSchema,
   categoryTakesColor,
   categoryTakesDescription,
@@ -97,7 +98,6 @@ function CategoryForm({
   const router = useRouter();
   const save = useSaveCategory(defaults.groupId);
   const hasIcon = categoryTakesIcon(defaults.kind, defaults.key);
-  const isSubcategory = defaults.kind === SUBCATEGORY_KIND;
 
   const form = useForm({ schema: saveCategorySchema, defaultValues: defaults });
   const shown = shownCategoryLook(
@@ -114,17 +114,7 @@ function CategoryForm({
     <AppScrollView contentContainerClassName="p-4 pb-8">
       <Stack.Screen
         options={{
-          title: category
-            ? t(
-                isSubcategory
-                  ? "categorySettings.subcategories.editTitle"
-                  : "categorySettings.editTitle",
-              )
-            : t(
-                isSubcategory
-                  ? "categorySettings.subcategories.newTitle"
-                  : "categorySettings.newTitle",
-              ),
+          title: t(categoryFormTitle(defaults.kind, category !== undefined)),
         }}
       />
       <Form {...form}>

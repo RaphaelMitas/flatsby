@@ -82,7 +82,12 @@ export const categoryRouter = createTRPCRouter({
                     rows.some(
                       (row) => row.kind === "expense" && row.key === group,
                     ));
-                if (kind === SUBCATEGORY_KIND && !hasGroup)
+                const isTakenByAnotherKind =
+                  !stored && rows.some((row) => row.key === key);
+                if (
+                  isTakenByAnotherKind ||
+                  (kind === SUBCATEGORY_KIND && !hasGroup)
+                )
                   return Errors.validation(
                     "categorySettings.errors.saveFailed",
                   );

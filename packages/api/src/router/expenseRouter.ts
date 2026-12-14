@@ -39,6 +39,8 @@ import {
   categoryLabel,
   expenseCategoryLabel,
   foldCategoryValue,
+  keepsStoredCategory,
+  noCategoryReach,
   resolveExpenseCategories,
   storedCategoryValue,
   SUBCATEGORY_KIND,
@@ -52,8 +54,6 @@ import type { CreditUser } from "../utils/credits";
 import {
   categoryReachOf,
   categoryRows,
-  expenseGroupOf,
-  keepsStoredValue,
   readsAsOther,
 } from "../effect/categories";
 import { getExpenseWithAccess } from "../effect/expenses";
@@ -374,21 +374,25 @@ export const expenseRouter = createTRPCRouter({
             expense.paidByGroupMemberId,
             ...storedSplits.map((split) => split.groupMemberId),
           ]);
+          const reach =
+            input.subcategory !== undefined &&
+            [expense.subcategory, input.subcategory].some(isCustomCategoryKey)
+              ? yield* categoryReachOf(ctx.headers, expense.groupId, "expense")
+              : noCategoryReach;
           const subcategory =
             input.subcategory === undefined ||
-            (yield* keepsStoredValue(
-              ctx.headers,
-              expense.groupId,
+            keepsStoredCategory(
               "expense",
               input.subcategory,
               expense.subcategory,
-            ))
+              reach,
+            )
               ? undefined
               : storedCategoryValue("expense", input.subcategory);
           const category =
             subcategory === undefined
               ? undefined
-              : yield* expenseGroupOf(expense.groupId, subcategory);
+              : getSubcategoryGroup(subcategory, reach.parents);
           yield* requireActiveMembers(
             expense.groupId,
             [

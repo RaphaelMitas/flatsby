@@ -35,10 +35,17 @@ export function useResolvedCategories(
       categories.map((category) => [category.key, category]),
     );
     const expenseCategories = resolveExpenseCategories(rows ?? noRows);
-    const other = resolveExpenseCategory("other", expenseCategories).group;
+    const other =
+      byKey.get("other") ??
+      resolveExpenseCategory("other", expenseCategories).group;
     const noteUnknown = (key: string) => {
       if (rows && isCustomCategoryKey(key) && !refetchedKeys.has(key))
         unknownKeys.add(key);
+    };
+    const getExpense = (subcategory: string) => {
+      const resolved = resolveExpenseCategory(subcategory, expenseCategories);
+      if (resolved.key !== subcategory) noteUnknown(subcategory);
+      return resolved;
     };
 
     return {
@@ -50,11 +57,7 @@ export function useResolvedCategories(
         if (!category) noteUnknown(key);
         return category ?? other;
       },
-      getExpense: (subcategory: string) => {
-        const resolved = resolveExpenseCategory(subcategory, expenseCategories);
-        if (resolved.key !== subcategory) noteUnknown(subcategory);
-        return resolved;
-      },
+      getExpense,
       expenseOptions: (selected?: string) => {
         const options = visibleExpenseCategories(expenseCategories);
         const current =
@@ -67,6 +70,7 @@ export function useResolvedCategories(
       },
       subcategoriesOf: (group: string) =>
         subcategoriesOfGroup(expenseCategories, group),
+      groupOf: (subcategory = "other") => getExpense(subcategory).group.key,
     };
   }, [kind, rows]);
 }

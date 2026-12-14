@@ -12,7 +12,6 @@ import {
   shoppingListItems,
 } from "@flatsby/db/schema";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
-import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import {
   builtinCategoryValues,
   CAPABILITIES_HEADER,
@@ -24,6 +23,7 @@ import {
   SUBCATEGORIES_CAPABILITY,
 } from "@flatsby/validators/group-categories";
 
+import type { Database as DbClient } from "../types";
 import { Database } from "./services/Database";
 
 const categorySupportOf = (headers: Headers): CategorySupport => {
@@ -46,22 +46,29 @@ export const categoryRowColumns = {
   hidden: groupCategories.hidden,
 };
 
+export const selectCategoryRows = (
+  db: DbClient,
+  groupId: number,
+  kind?: CategoryKind,
+) =>
+  db
+    .select(categoryRowColumns)
+    .from(groupCategories)
+    .where(
+      and(
+        eq(groupCategories.groupId, groupId),
+        kind && inArray(groupCategories.kind, rowKindsOf(kind)),
+      ),
+    )
+    .orderBy(asc(groupCategories.createdAt), asc(groupCategories.key));
+
 export const categoryRows = Effect.fn("Categories.categoryRows")(function* (
   groupId: number,
   kind?: CategoryKind,
 ) {
   const database = yield* Database;
   return yield* database.query("list categories", (db) =>
-    db
-      .select(categoryRowColumns)
-      .from(groupCategories)
-      .where(
-        and(
-          eq(groupCategories.groupId, groupId),
-          kind && inArray(groupCategories.kind, rowKindsOf(kind)),
-        ),
-      )
-      .orderBy(asc(groupCategories.createdAt), asc(groupCategories.key)),
+    selectCategoryRows(db, groupId, kind),
   );
 });
 
@@ -88,17 +95,6 @@ export const keepsStoredValue = Effect.fn("Categories.keepsStoredValue")(
     return keepsStoredCategory(kind, sent, stored, reach);
   },
 );
-
-export const expenseGroupOf = Effect.fn("Categories.expenseGroupOf")(function* (
-  groupId: number,
-  subcategory: string,
-) {
-  if (!isCustomCategoryKey(subcategory))
-    return getSubcategoryGroup(subcategory);
-  const rows = yield* categoryRows(groupId, "expense");
-  const { parents } = categoryReach("expense", rows, "subcategories");
-  return getSubcategoryGroup(subcategory, parents);
-});
 
 const categoryColumns = {
   shopping: shoppingListItems.categoryId,

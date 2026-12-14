@@ -124,7 +124,6 @@ export function useCategories(kind: CategoryKind) {
     expenseOptions: (selected?: string) =>
       resolved.expenseOptions(selected).map(lookExpense),
     subcategoriesOf: resolved.subcategoriesOf,
-    groupOf: (subcategory?: string) =>
-      resolved.getExpense(subcategory ?? "other").group.key,
+    groupOf: resolved.groupOf,
   };
 }

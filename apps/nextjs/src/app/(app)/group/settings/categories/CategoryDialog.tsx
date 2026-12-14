@@ -34,6 +34,7 @@ import { Switch } from "@flatsby/ui/switch";
 import { categoryIcons } from "@flatsby/validators/category-icons";
 import { pickableCategoryColors } from "@flatsby/validators/expenses/category-colors";
 import {
+  categoryFormTitle,
   categoryTakesColor,
   categoryTakesDescription,
   categoryTakesIcon,
@@ -43,7 +44,6 @@ import {
   resetCategoryInput,
   saveCategorySchema,
   shownCategoryLook,
-  SUBCATEGORY_KIND,
 } from "@flatsby/validators/group-categories";
 
 export function CategoryDialog({
@@ -79,17 +79,7 @@ export function CategoryDialog({
       <DialogContent className="max-h-11/12 overflow-y-auto sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {defaults.kind === SUBCATEGORY_KIND
-              ? t(
-                  category
-                    ? "categorySettings.subcategories.editTitle"
-                    : "categorySettings.subcategories.newTitle",
-                )
-              : t(
-                  category
-                    ? "categorySettings.editTitle"
-                    : "categorySettings.newTitle",
-                )}
+            {t(categoryFormTitle(defaults.kind, category !== undefined))}
           </DialogTitle>
         </DialogHeader>
         <Form {...form}>
