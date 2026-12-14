@@ -1,6 +1,6 @@
 import type { PostHogCustomStorage } from "posthog-react-native";
 import { useSyncExternalStore } from "react";
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import { PostHog } from "posthog-react-native";
 import { z } from "zod/v4";
 
@@ -9,20 +9,12 @@ import { redactInvitePath } from "@flatsby/validators/invite";
 import { isE2ETestingEnabled } from "~/utils/e2e";
 
 const posthogDisabled = isE2ETestingEnabled() || __DEV__;
-const posthogApiKey = String(
-  process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? "",
-).trim();
+const posthogApiKey = String(process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? "");
 if (!posthogApiKey && !posthogDisabled)
   throw new Error("EXPO_PUBLIC_POSTHOG_API_KEY is not set");
-const posthogToken = posthogApiKey || "phc-disabled";
 
 const POSTHOG_FILE = ".posthog-rn.json";
-const POSTHOG_FILES = [
-  POSTHOG_FILE,
-  ".posthog-rn-logs.json",
-  `.posthog-rn-${posthogToken}.json`,
-  `.posthog-rn-logs-${posthogToken}.json`,
-];
+const POSTHOG_FILE_PREFIX = ".posthog-rn";
 
 let consent = false;
 
@@ -45,7 +37,7 @@ function fileStorage(lease: Client["lease"]): PostHogCustomStorage {
 
 function createClient(persistent: boolean): Client {
   const lease = { active: persistent };
-  const posthog = new PostHog(posthogToken, {
+  const posthog = new PostHog(posthogApiKey || "phc-disabled", {
     disabled: posthogDisabled,
     host: "https://eu.i.posthog.com",
     persistence: persistent ? "file" : "memory",
@@ -121,10 +113,9 @@ async function apply(persistent: boolean) {
 }
 
 export function deletePostHogFiles() {
-  for (const name of POSTHOG_FILES) {
-    const file = new File(Paths.document, name);
-    if (file.exists) file.delete();
-  }
+  for (const entry of new Directory(Paths.document).list())
+    if (entry instanceof File && entry.name.startsWith(POSTHOG_FILE_PREFIX))
+      entry.delete();
 }
 
 const legacyFileSchema = z.object({
