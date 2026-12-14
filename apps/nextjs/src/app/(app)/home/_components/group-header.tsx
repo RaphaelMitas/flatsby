@@ -32,7 +32,6 @@ export function GroupHeader() {
   }
 
   const memberCount = (count: number) => t("group.memberCount", { count });
-  const current = groups.find(({ id }) => id === currentGroup.id);
   const Backdrop = season.HomeBackdrop;
 
   const header = (
@@ -41,7 +40,7 @@ export function GroupHeader() {
         testId="home-group-switcher"
         icon={House}
         title={currentGroup.name}
-        subtitle={current ? memberCount(current.memberCount) : ""}
+        subtitle={memberCount(currentGroup.memberCount)}
         menuTitle={t("group.switcher.title")}
         items={groups.map((group) => ({
           id: group.id,

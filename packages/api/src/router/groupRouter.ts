@@ -494,9 +494,9 @@ export const groupRouter = createTRPCRouter({
                     ),
                   )
                   .returning({ id: groupMembers.id });
-                return undone
-                  ? undefined
-                  : Errors.notFound("groupMember", target.id);
+                if (!undone) return Errors.notFound("groupMember", target.id);
+                await GroupUtils.releaseItemClaims(tx, target.id);
+                return undefined;
               },
             ),
           );

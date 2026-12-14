@@ -97,7 +97,14 @@ export const GroupUtils = {
       .update(shoppingListItems)
       .set({ completedByGroupMemberId: null })
       .where(eq(shoppingListItems.completedByGroupMemberId, groupMemberId));
+    await GroupUtils.releaseItemClaims(tx, groupMemberId);
   },
+
+  releaseItemClaims: (tx: DbTransaction, groupMemberId: number) =>
+    tx
+      .update(shoppingListItems)
+      .set({ claimedByGroupMemberId: null })
+      .where(eq(shoppingListItems.claimedByGroupMemberId, groupMemberId)),
 
   deleteGroupExpenses: async (tx: DbTransaction, groupId: number) => {
     await tx

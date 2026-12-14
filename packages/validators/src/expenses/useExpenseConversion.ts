@@ -1,8 +1,9 @@
 import { useState } from "react";
 
 import type { CurrencyCode } from "./types";
+import { formatDateShort } from "../dates";
 import { rateBetween } from "./conversion";
-import { formatExpenseDateShort, formatRate } from "./formatting";
+import { formatRate } from "./formatting";
 import { isCurrencyCode } from "./types";
 
 interface ExchangeRateQuery {
@@ -84,7 +85,7 @@ export function useExpenseConversion({
       : null;
   const source =
     !isOwnRate && fetched.data
-      ? ` · ECB, ${formatExpenseDateShort(new Date(`${fetched.data.date}T00:00`), locale)}`
+      ? ` · ECB, ${formatDateShort(new Date(`${fetched.data.date}T00:00`), locale)}`
       : "";
 
   return {

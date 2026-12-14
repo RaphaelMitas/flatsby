@@ -4,6 +4,7 @@ import type { ConvertibleExpense } from "./conversion";
 import type { DebtKind } from "./debt";
 import type { PairActivityItem } from "./schemas";
 import type { DebtEntry, GroupDebtSummary } from "./types";
+import { formatDateShort, omitCurrentYear } from "../dates";
 import { isPlaceholder } from "../group";
 import { centsToDecimal, rateBetween } from "./conversion";
 import { debtsBetweenOthers, expenseBalanceFor } from "./debt";
@@ -106,20 +107,6 @@ export function formatRate(
     maximumFractionDigits: 4,
   }).format(rate);
   return `1 ${from} = ${formatted} ${to}`;
-}
-
-const omitCurrentYear = (date: Date) =>
-  date.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined;
-
-export function formatExpenseDateShort(
-  date: Date,
-  locale: Intl.LocalesArgument,
-): string {
-  return date.toLocaleDateString(locale, {
-    month: "short",
-    day: "numeric",
-    year: omitCurrentYear(date),
-  });
 }
 
 type ExpenseListItem<T> =
@@ -374,7 +361,7 @@ export function describeExpenseRow(
         : expense.description || categoryLabel,
     category: isSettlement || !expense.description ? null : categoryLabel,
     payer: isSettlement ? t("expenses.settlement") : payer,
-    date: formatExpenseDateShort(new Date(expense.expenseDate), locale),
+    date: formatDateShort(new Date(expense.expenseDate), locale),
     amount,
     paid:
       paid ??
@@ -399,7 +386,7 @@ export function describePairActivity(
 ) {
   const paidByMe = item.paidByGroupMemberId === meId;
   const payer = person(item.paidByGroupMemberId).name;
-  const date = formatExpenseDateShort(item.expenseDate, locale);
+  const date = formatDateShort(item.expenseDate, locale);
   const amount = formatCurrencyFromCents({
     cents: item.amountInCents,
     currency: item.currency,

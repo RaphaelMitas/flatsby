@@ -1,13 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChevronRight, Tags } from "lucide-react";
+import { Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import { Card } from "@flatsby/ui/card";
-
 import { useGroupContext } from "~/app/_components/context/group-context";
+import { SettingsLinkRow } from "~/app/_components/SettingsLinkRow";
 import DangerZone from "./DangerZone";
 import ExpenseSettings from "./ExpenseSettings";
 import GroupDetails from "./GroupDetails";
@@ -39,21 +37,16 @@ export function GroupSettingsContent() {
         <GroupDetails groupId={groupId} />
         <ManageMembers groupId={groupId} />
         <ExpenseSettings groupId={groupId} />
-        <Card>
-          <Link
-            href="/group/settings/categories"
-            data-testid="category-settings-row"
-            className="hover:bg-muted/50 flex items-center gap-3 rounded-xl p-6 transition-colors"
-          >
+        <SettingsLinkRow
+          href="/group/settings/categories"
+          testId="category-settings-row"
+          leading={
             <span className="bg-muted grid size-9 shrink-0 place-items-center rounded-full">
               <Tags className="size-4" />
             </span>
-            <span className="flex-1 font-semibold">
-              {t("categorySettings.settingsRow")}
-            </span>
-            <ChevronRight className="text-muted-foreground size-4" />
-          </Link>
-        </Card>
+          }
+          title={t("categorySettings.settingsRow")}
+        />
         <ImportExpenses groupId={groupId} groupName={currentGroup.name} />
         <DangerZone groupId={groupId} />
       </div>

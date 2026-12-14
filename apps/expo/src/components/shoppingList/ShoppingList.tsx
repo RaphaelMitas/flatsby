@@ -1,3 +1,4 @@
+import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import type { FlashListRef } from "@shopify/flash-list";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -20,8 +21,10 @@ import { useRefreshControl } from "~/lib/components/pull-to-refresh";
 import { BottomSheetPickerProvider } from "~/lib/ui/bottom-sheet-picker";
 import { shoppingListMutations, trpc } from "~/utils/api";
 import { holdWhileMutating, useLivePolling } from "~/utils/live-query";
+import DeleteConfirmationModal from "../DeleteConfirmationModal";
 import { CategoryFilterPills } from "./CategoryFilter/CategoryFilterPills";
 import { CategoryFilterSidebar } from "./CategoryFilter/CategoryFilterSidebar";
+import { ShoppingItemDetailsSheet } from "./ShoppingItemDetailsSheet";
 import ShoppingListItem from "./ShoppingListItem";
 import { ShoppingListItemAddForm } from "./ShoppingListItemAddForm";
 import {
@@ -45,6 +48,9 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const listRef = useRef<FlashListRef<ListItem>>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const { categories, look } = useCategories("shopping");
+  const detailsRef = useRef<BottomSheetModal>(null);
+  const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
+  const [deleting, setDeleting] = useState<ShoppingListItemType | null>(null);
 
   const { data: shoppingListData } = useSuspenseQuery(
     trpc.shoppingList.getShoppingList.queryOptions({ groupId, shoppingListId }),
@@ -92,6 +98,9 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     shoppingListData.success === true
       ? shoppingListData.data.shoppingList
       : null;
+  const currentMemberId = shoppingListData.success
+    ? shoppingListData.data.currentMember.id
+    : undefined;
   const allItems =
     itemsData?.pages
       .flatMap((page) => (page.success === true ? page.data.items : []))
@@ -101,6 +110,12 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       ) ?? [];
 
   const { uncheckedSections, checkedSections } = groupShoppingList(allItems);
+  const groupMembers = shoppingList?.group.groupMembers ?? [];
+
+  const openDetails = (itemId: number) => {
+    setDetailsItemId(itemId);
+    detailsRef.current?.present();
+  };
 
   const categoryCounts =
     categoryCountsData?.success === true ? categoryCountsData.data.counts : {};
@@ -167,6 +182,9 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const createShoppingListItemMutation = useMutation(
     shoppingListMutations.create,
   );
+  const deleteShoppingListItemMutation = useMutation(
+    shoppingListMutations.delete,
+  );
 
   const handleSubmit = (values: { name: string; categoryId: string }) => {
     createShoppingListItemMutation.mutate({
@@ -202,8 +220,11 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
               groupId={groupId}
               shoppingListId={shoppingListId}
               item={item.item}
-              groupMembers={shoppingList?.group.groupMembers ?? []}
+              groupMembers={groupMembers}
+              currentMemberId={currentMemberId}
               selectedCategory={selectedCategory}
+              onOpenDetails={openDetails}
+              onDelete={setDeleting}
             />
           </View>
         );
@@ -282,6 +303,34 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
           </AppKeyboardStickyView>
         </View>
       </View>
+      <ShoppingItemDetailsSheet
+        sheetRef={detailsRef}
+        item={
+          detailsItemId === null
+            ? undefined
+            : allItems.find(
+                (item) =>
+                  item.id === shoppingListMutations.realId(detailsItemId),
+              )
+        }
+        groupMembers={groupMembers}
+        currentMemberId={currentMemberId}
+        onDelete={setDeleting}
+      />
+      <DeleteConfirmationModal
+        visible={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => {
+          if (deleting)
+            deleteShoppingListItemMutation.mutate({ id: deleting.id });
+          setDeleting(null);
+        }}
+        itemName={deleting?.name ?? ""}
+        title={t("item.deleteTitle")}
+        description={t("item.deleteDescription", {
+          name: deleting?.name ?? "",
+        })}
+      />
     </BottomSheetPickerProvider>
   );
 };

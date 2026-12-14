@@ -1,4 +1,7 @@
-import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
+import type {
+  ClaimShoppingListItemInput,
+  ShoppingListItem,
+} from "@flatsby/validators/shopping-list";
 
 import type { ShoppingListInfiniteData } from "./types";
 
@@ -36,8 +39,23 @@ export const updateShoppingListItemInCache = (
             categoryId,
             completed,
             completedAt: completed ? (item.completedAt ?? new Date()) : null,
+            claimedByGroupMemberId: completed
+              ? null
+              : item.claimedByGroupMemberId,
             isPending: true,
           }
+        : item,
+    ),
+  );
+
+export const claimShoppingListItemInCache = (
+  data: ShoppingListInfiniteData | undefined,
+  { id, groupMemberId }: ClaimShoppingListItemInput,
+) =>
+  mapItems(data, (items) =>
+    items.map((item) =>
+      item.id === id
+        ? { ...item, claimedByGroupMemberId: groupMemberId, isPending: true }
         : item,
     ),
   );
