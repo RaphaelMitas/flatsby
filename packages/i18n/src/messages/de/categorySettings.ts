@@ -3,6 +3,7 @@ import type { Messages } from "../../messages";
 export const categorySettings = {
   title: "Kategorien",
   settingsRow: "Kategorien",
+  editLink: "Kategorien bearbeiten",
   kinds: {
     shopping: "Einkauf",
     expense: "Ausgaben",

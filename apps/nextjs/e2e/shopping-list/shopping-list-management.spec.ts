@@ -21,6 +21,19 @@ test.describe("Shopping List Management", () => {
     await expect(switcher).toContainText(newListName, { timeout: 10000 });
   });
 
+  test("Edit Categories: the list dialog opens the group's categories", async ({
+    authPage,
+  }) => {
+    const listId = await createShoppingList(authPage);
+
+    await authPage.getByTestId("shopping-list-switcher").click();
+    await authPage.getByTestId(`shopping-list-switcher-more-${listId}`).click();
+    await authPage.getByTestId("shopping-list-edit-categories").click();
+
+    await authPage.waitForURL("/group/settings/categories");
+    await expect(authPage.getByTestId("category-kind-shopping")).toBeVisible();
+  });
+
   test("Delete List: deleting the open list leaves it and removes its items", async ({
     authPage,
   }) => {
