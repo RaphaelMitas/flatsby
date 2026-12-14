@@ -1,0 +1,2 @@
+ALTER TABLE "flat-cove_shopping_list_item" ADD COLUMN "claimedByGroupMemberId" integer;--> statement-breakpoint
+ALTER TABLE "flat-cove_shopping_list_item" ADD CONSTRAINT "flat-cove_shopping_list_item_claimedByGroupMemberId_flat-cove_group_members_id_fk" FOREIGN KEY ("claimedByGroupMemberId") REFERENCES "public"."flat-cove_group_members"("id") ON DELETE set null ON UPDATE no action;

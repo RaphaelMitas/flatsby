@@ -141,6 +141,13 @@
       "when": 1797242043634,
       "tag": "0019_category_subcategories",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797246845281,
+      "tag": "0020_item_claims",
+      "breakpoints": true
     }
   ]
 }
