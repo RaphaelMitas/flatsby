@@ -99,13 +99,23 @@ export default function EditShoppingList() {
       </Form>
 
       <Button
+        testID="shopping-list-edit-categories"
+        title={t("categorySettings.editLink")}
+        variant="ghost"
+        icon="tags"
+        className="mt-6"
+        onPress={() =>
+          router.push("/(tabs)/settings/group-settings/categories")
+        }
+      />
+
+      <Button
         testID="shopping-list-delete"
         title={t("shoppingList.delete.title")}
         variant="ghost"
         icon="trash-2"
         iconColor="destructive"
         textClassName="text-destructive"
-        className="mt-6"
         onPress={() => setShowDeleteModal(true)}
       />
 
