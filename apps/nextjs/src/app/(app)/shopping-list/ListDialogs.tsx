@@ -3,10 +3,11 @@
 import type { ShoppingListFormValues } from "@flatsby/validators/shopping-list";
 import type { Control } from "react-hook-form";
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Trash } from "lucide-react";
+import { Tags, Trash } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 
@@ -227,6 +228,15 @@ export function EditListDialog({
               onOpenChange(false);
             }}
           />
+          <Button variant="ghost" asChild>
+            <Link
+              href="/group/settings/categories"
+              data-testid="shopping-list-edit-categories"
+            >
+              <Tags className="size-4" />
+              {t("categorySettings.editLink")}
+            </Link>
+          </Button>
           <Button
             variant="ghost"
             data-testid="shopping-list-delete"

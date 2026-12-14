@@ -55,6 +55,9 @@ dist/
 # turbo
 .turbo
 
+# metro
+.metro-health-check*
+
 # service account keys
 serviceAccount*.json
 
