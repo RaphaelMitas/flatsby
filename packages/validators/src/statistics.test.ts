@@ -15,6 +15,13 @@ import {
   statisticsWindow,
 } from "./statistics";
 
+const noParents = new Map<string, string>();
+
+const spendingOf = (
+  days: Parameters<typeof spendingStatistics>[0],
+  period: Parameters<typeof spendingStatistics>[1],
+) => spendingStatistics(days, period, noParents);
+
 const month = (range: string, today: string) => {
   const period = statisticsPeriod(range, today, "2020-01-01");
   if (!period) throw new Error(`${range} is not shown on ${today}`);
@@ -99,8 +106,35 @@ describe("convertedShares", () => {
 describe("spendingStatistics", () => {
   const period = month("2026-11", "2026-11-19");
 
+  it("counts a household's own subcategory under the group it was added to", () => {
+    const { categories } = spendingStatistics(
+      [
+        { day: "2026-11-04", subcategory: "coffee", household: 9, share: 3 },
+        {
+          day: "2026-11-05",
+          subcategory: "custom-0000cafe",
+          household: 6,
+          share: 2,
+        },
+        {
+          day: "2026-11-06",
+          subcategory: "custom-0000beef",
+          household: 30,
+          share: 10,
+        },
+      ],
+      period,
+      new Map([["custom-0000cafe", "food-drinks"]]),
+    );
+
+    expect(categories).toEqual([
+      { category: "custom-0000beef", household: 30, share: 10 },
+      { category: "food-drinks", household: 15, share: 5 },
+    ]);
+  });
+
   it("counts a category the member has no share in for the household only", () => {
-    const spending = spendingStatistics(
+    const spending = spendingOf(
       [{ day: "2026-11-04", subcategory: "rent", household: 800, share: 0 }],
       period,
     );
@@ -109,7 +143,7 @@ describe("spendingStatistics", () => {
   });
 
   it("compares a whole month with the whole longer month before", () => {
-    const { pace } = spendingStatistics(
+    const { pace } = spendingOf(
       [
         { day: "2027-01-31", subcategory: "rent", household: 6, share: 6 },
         { day: "2027-02-10", subcategory: "rent", household: 4, share: 4 },
@@ -126,7 +160,7 @@ describe("spendingStatistics", () => {
   });
 
   it("keeps the same six months when an older month is picked", () => {
-    const spending = spendingStatistics(
+    const spending = spendingOf(
       [
         { day: "2026-08-02", subcategory: "rent", household: 300, share: 100 },
         { day: "2026-11-04", subcategory: "rent", household: 90, share: 30 },
@@ -141,7 +175,7 @@ describe("spendingStatistics", () => {
   });
 
   it("zero-fills six months ending today and leaves out later days", () => {
-    const spending = spendingStatistics(
+    const spending = spendingOf(
       [
         { day: "2026-05-31", subcategory: "rent", household: 99, share: 99 },
         { day: "2026-08-02", subcategory: "rent", household: 300, share: 100 },
@@ -167,7 +201,7 @@ describe("statistics with a custom category", () => {
   const custom = "custom-3f9a1c2e";
 
   it("gives a custom expense category its own slice next to the built-in groups", () => {
-    const spending = spendingStatistics(
+    const spending = spendingOf(
       [
         { day: "2026-11-02", subcategory: custom, household: 300, share: 150 },
         {
@@ -228,7 +262,7 @@ describe("statistics with a custom category", () => {
 
 describe("scrubbing a picked month", () => {
   const size = { width: 270, height: 100 };
-  const { pace } = spendingStatistics(
+  const { pace } = spendingOf(
     [
       { day: "2026-01-30", subcategory: "rent", household: 9000, share: 5000 },
       { day: "2026-02-10", subcategory: "rent", household: 300, share: 100 },

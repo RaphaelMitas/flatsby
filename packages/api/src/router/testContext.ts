@@ -25,6 +25,12 @@ export const capableExpoHeaders = () =>
     "x-flatsby-capabilities": "push, categories",
   });
 
+export const subcategoryExpoHeaders = () =>
+  new Headers({
+    "x-trpc-source": "expo-react",
+    "x-flatsby-capabilities": "categories,subcategories",
+  });
+
 export const testContext = (
   user: typeof testUser | null,
   headers = new Headers(),

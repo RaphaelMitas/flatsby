@@ -24,7 +24,9 @@ const withSaved = (input: SaveCategoryInput) => (rows: CategoryRow[]) => {
         {
           kind,
           key,
+          parent: input.parent ?? null,
           name: null,
+          description: null,
           icon: null,
           color: null,
           hidden: false,

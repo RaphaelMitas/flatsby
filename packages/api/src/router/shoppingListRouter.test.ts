@@ -41,12 +41,16 @@ const callerWith = (headers?: Headers) =>
   shoppingList.createCaller(testContext(testUser, headers));
 
 const groupHasRows = (...keys: string[]) =>
-  fakeDb.select.mockReturnValueOnce(queryChain(keys.map((key) => ({ key }))));
+  fakeDb.select.mockReturnValueOnce(
+    queryChain(keys.map((key) => row({ key }))),
+  );
 
 const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
   kind: "shopping",
   key: custom,
+  parent: null,
   name: null,
+  description: null,
   icon: null,
   color: null,
   hidden: false,
