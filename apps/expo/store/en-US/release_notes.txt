@@ -1,5 +1,4 @@
-• A new home compares your household's month with last month: spending, shopping and chores.
-• Statistics show your share of what the household spent, by category and month.
-• The pinboard holds what every flatmate asks once. A WiFi entry shows a QR code to join, and you can fill it by scanning a photo of an existing code.
-• Pick the colors Flatsby uses, from a preset or your own.
+• Tap a shopping item and say "I'll get it" so nobody buys it twice, or hand it to a flatmate.
+• Make the categories your own: rename them, change icons and colors, hide what you don't need, add your own, and give expenses subcategories.
+• Your household's year, itemised: play it back together, guess the big numbers and share the year receipt.
 • Small fixes and improvements.
