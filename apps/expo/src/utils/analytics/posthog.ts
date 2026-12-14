@@ -1,6 +1,6 @@
 import type { PostHogCustomStorage } from "posthog-react-native";
 import { useSyncExternalStore } from "react";
-import { File, Paths } from "expo-file-system";
+import { Directory, File, Paths } from "expo-file-system";
 import { PostHog } from "posthog-react-native";
 import { z } from "zod/v4";
 
@@ -14,7 +14,7 @@ if (!posthogApiKey && !posthogDisabled)
   throw new Error("EXPO_PUBLIC_POSTHOG_API_KEY is not set");
 
 const POSTHOG_FILE = ".posthog-rn.json";
-const POSTHOG_FILES = [POSTHOG_FILE, ".posthog-rn-logs.json"];
+const POSTHOG_FILE_PREFIX = ".posthog-rn";
 
 let consent = false;
 
@@ -113,10 +113,9 @@ async function apply(persistent: boolean) {
 }
 
 export function deletePostHogFiles() {
-  for (const name of POSTHOG_FILES) {
-    const file = new File(Paths.document, name);
-    if (file.exists) file.delete();
-  }
+  for (const entry of new Directory(Paths.document).list())
+    if (entry instanceof File && entry.name.startsWith(POSTHOG_FILE_PREFIX))
+      entry.delete();
 }
 
 const legacyFileSchema = z.object({
