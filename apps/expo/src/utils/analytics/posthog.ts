@@ -9,12 +9,20 @@ import { redactInvitePath } from "@flatsby/validators/invite";
 import { isE2ETestingEnabled } from "~/utils/e2e";
 
 const posthogDisabled = isE2ETestingEnabled() || __DEV__;
-const posthogApiKey = String(process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? "");
+const posthogApiKey = String(
+  process.env.EXPO_PUBLIC_POSTHOG_API_KEY ?? "",
+).trim();
 if (!posthogApiKey && !posthogDisabled)
   throw new Error("EXPO_PUBLIC_POSTHOG_API_KEY is not set");
+const posthogToken = posthogApiKey || "phc-disabled";
 
 const POSTHOG_FILE = ".posthog-rn.json";
-const POSTHOG_FILES = [POSTHOG_FILE, ".posthog-rn-logs.json"];
+const POSTHOG_FILES = [
+  POSTHOG_FILE,
+  ".posthog-rn-logs.json",
+  `.posthog-rn-${posthogToken}.json`,
+  `.posthog-rn-logs-${posthogToken}.json`,
+];
 
 let consent = false;
 
@@ -37,7 +45,7 @@ function fileStorage(lease: Client["lease"]): PostHogCustomStorage {
 
 function createClient(persistent: boolean): Client {
   const lease = { active: persistent };
-  const posthog = new PostHog(posthogApiKey || "phc-disabled", {
+  const posthog = new PostHog(posthogToken, {
     disabled: posthogDisabled,
     host: "https://eu.i.posthog.com",
     persistence: persistent ? "file" : "memory",
