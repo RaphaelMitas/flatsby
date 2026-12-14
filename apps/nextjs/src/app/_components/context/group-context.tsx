@@ -20,10 +20,12 @@ interface ShoppingList {
   createdAt: Date;
 }
 
+type GroupWithMemberCount = Group & { memberCount: number };
+
 interface GroupContextValue {
-  currentGroup: Group | null;
+  currentGroup: GroupWithMemberCount | null;
   currentShoppingList: ShoppingList | null;
-  groups: (Group & { memberCount: number })[];
+  groups: GroupWithMemberCount[];
 
   hasGroups: boolean;
   hasCurrentGroup: boolean;
@@ -59,8 +61,9 @@ export function GroupContextProvider({ children }: { children: ReactNode }) {
 
   const currentGroup = useMemo(() => {
     if (!userWithGroups?.success) return null;
-    return userWithGroups.data.user?.lastGroupUsed ?? null;
-  }, [userWithGroups]);
+    const lastGroupUsedId = userWithGroups.data.user?.lastGroupUsed?.id;
+    return groups.find(({ id }) => id === lastGroupUsedId) ?? null;
+  }, [userWithGroups, groups]);
 
   const currentShoppingList = useMemo(() => {
     if (!userWithGroups?.success) return null;
