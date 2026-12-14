@@ -16,7 +16,8 @@ const config = {
     "@flatsby/validators",
   ],
   reactCompiler: true,
-  experimental: { globalNotFound: true },
+  agentRules: false,
+  experimental: { globalNotFound: true, agentUpgrade: false },
   compiler: {
     reactRemoveProperties:
       process.env.E2E_TESTING !== "true"

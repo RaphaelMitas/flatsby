@@ -9,6 +9,7 @@ export const settings = {
     app: "App",
     legal: "Legal",
   },
+  groupSettingsHint: "Looking for group settings?",
   items: {
     appearance: "Appearance",
     changeGroup: "Change Group",

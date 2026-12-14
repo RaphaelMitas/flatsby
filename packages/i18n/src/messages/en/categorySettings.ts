@@ -1,6 +1,7 @@
 export const categorySettings = {
   title: "Categories",
   settingsRow: "Categories",
+  editLink: "Edit categories",
   kinds: {
     shopping: "Shopping",
     expense: "Expenses",

@@ -11,6 +11,11 @@ import { userEmailSchema, userImageSchema, userNameSchema } from "./user";
 
 export const MAX_GROUP_NAME_LENGTH = 256;
 
+export const meFirst = <T extends { id: number }>(
+  members: Iterable<T>,
+  meId: number | undefined,
+) => [...members].sort((a, b) => Number(b.id === meId) - Number(a.id === meId));
+
 export const groupNameSchema = z
   .string()
   .min(1, {

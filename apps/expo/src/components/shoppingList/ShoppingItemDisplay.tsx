@@ -1,3 +1,4 @@
+import type { ItemClaimer } from "@flatsby/validators/shopping-list";
 import { Text, View } from "react-native";
 
 import type { CategoryLook } from "~/components/categories/useCategories";
@@ -6,6 +7,7 @@ import { Card, CardContent } from "~/lib/ui/card";
 import { Checkbox } from "~/lib/ui/checkbox";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
+import { ClaimerInitial } from "./ClaimerInitial";
 
 export interface ShoppingItemDisplayProps {
   name: string;
@@ -13,6 +15,8 @@ export interface ShoppingItemDisplayProps {
   category: CategoryLook;
   onCheckedChange: (checked: boolean) => void;
   unsynced?: boolean;
+  claimer?: ItemClaimer | null;
+  claimedBy?: string;
   className?: string;
   checkboxTestID?: string;
   testID?: string;
@@ -24,6 +28,8 @@ export function ShoppingItemDisplay({
   category,
   onCheckedChange,
   unsynced,
+  claimer,
+  claimedBy,
   className,
   checkboxTestID,
   testID,
@@ -55,11 +61,23 @@ export function ShoppingItemDisplay({
             <Icon name="clock" size={14} color="muted-foreground" />
           </View>
         )}
+        {claimer && (
+          <ClaimerInitial
+            testID={testID && `${testID}-claimed`}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={claimedBy}
+            letter={claimer.initial}
+            mine={claimer.mine}
+          />
+        )}
         <View className="flex-row items-center gap-2">
           <CategoryLookIcon category={category} size={20} />
-          <Text className={cn("text-xs font-medium", category.color)}>
-            {category.label}
-          </Text>
+          {!claimer && (
+            <Text className={cn("text-xs font-medium", category.color)}>
+              {category.label}
+            </Text>
+          )}
         </View>
       </CardContent>
     </Card>
