@@ -11,13 +11,11 @@ import {
   groupCategories,
   shoppingListItems,
 } from "@flatsby/db/schema";
-import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
   builtinCategoryValues,
   CAPABILITIES_HEADER,
   CATEGORIES_CAPABILITY,
   categoryReach,
-  keepsStoredCategory,
   noCategoryReach,
   rowKindsOf,
   SUBCATEGORIES_CAPABILITY,
@@ -78,21 +76,6 @@ export const categoryReachOf = Effect.fn("Categories.categoryReachOf")(
     if (support === "none" && kind === "shopping") return noCategoryReach;
     const rows = yield* categoryRows(groupId, kind);
     return categoryReach(kind, rows, support);
-  },
-);
-
-export const keepsStoredValue = Effect.fn("Categories.keepsStoredValue")(
-  function* (
-    headers: Headers,
-    groupId: number,
-    kind: CategoryKind,
-    sent: string,
-    stored: string,
-  ) {
-    if (!isCustomCategoryKey(stored))
-      return keepsStoredCategory(kind, sent, stored, noCategoryReach);
-    const reach = yield* categoryReachOf(headers, groupId, kind);
-    return keepsStoredCategory(kind, sent, stored, reach);
   },
 );
 

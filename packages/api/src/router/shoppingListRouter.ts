@@ -15,10 +15,13 @@ import {
   categoryCountsSchema,
   categoryKeySchema,
 } from "@flatsby/validators/categories";
+import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
   categoryDescription,
   categoryLabel,
   foldCategoryValue,
+  keepsStoredCategory,
+  noCategoryReach,
   resolveCategories,
   storedCategoryValue,
 } from "@flatsby/validators/group-categories";
@@ -38,7 +41,6 @@ import type { CreditUser } from "../utils/credits";
 import {
   categoryReachOf,
   categoryRows,
-  keepsStoredValue,
   readsAsOther,
 } from "../effect/categories";
 import { requireMember } from "../effect/groups";
@@ -499,13 +501,14 @@ export const shoppingList = createTRPCRouter({
             input.completed !== item.completed;
           const keepsCategory =
             isTick ||
-            (yield* keepsStoredValue(
-              ctx.headers,
-              groupId,
+            keepsStoredCategory(
               "shopping",
               input.categoryId,
               item.categoryId,
-            ));
+              isCustomCategoryKey(item.categoryId)
+                ? yield* categoryReachOf(ctx.headers, groupId, "shopping")
+                : noCategoryReach,
+            );
           const categoryId = keepsCategory
             ? item.categoryId
             : yield* categoryFor(

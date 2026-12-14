@@ -30,7 +30,6 @@ import {
 
 export const categoryKinds = ["shopping", "expense"] as const;
 export type CategoryKind = (typeof categoryKinds)[number];
-export const categoryKindSchema = z.enum(categoryKinds);
 
 export const SUBCATEGORY_KIND = "expense-sub";
 const categoryRowKinds = [...categoryKinds, SUBCATEGORY_KIND] as const;
@@ -42,7 +41,7 @@ export const rowKindsOf = (kind: CategoryKind): CategoryRowKind[] =>
 
 export const MAX_CATEGORY_NAME_LENGTH = 30;
 export const MAX_CATEGORY_DESCRIPTION_LENGTH = 80;
-export const MAX_VISIBLE_CUSTOM_CATEGORIES = 30;
+const MAX_VISIBLE_CUSTOM_CATEGORIES = 30;
 const MAX_VISIBLE_CUSTOM_SUBCATEGORIES = 20;
 export const MAX_CUSTOM_CATEGORY_ROWS = 200;
 

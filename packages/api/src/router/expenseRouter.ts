@@ -36,6 +36,7 @@ import {
 import { bulkCreateExpensesSchema } from "@flatsby/validators/expenses/splitwise-import";
 import { validateExpenseSplitsStrict } from "@flatsby/validators/expenses/validation";
 import {
+  categoryDescription,
   categoryLabel,
   expenseCategoryLabel,
   foldCategoryValue,
@@ -898,9 +899,9 @@ const expenseCategoryOptions = (rows: readonly CategoryRow[]) =>
         : label;
     return {
       id: category.key,
-      description: category.description
-        ? `${named}: ${category.description}`
-        : named,
+      description: [named, categoryDescription(category, en)]
+        .filter(Boolean)
+        .join(": "),
     };
   });
 
