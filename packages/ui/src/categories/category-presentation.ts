@@ -13,7 +13,12 @@ import {
   categoryHoverTextColorMap,
   categoryTextColorMap,
 } from "@flatsby/validators/expenses/category-colors";
-import { categoryLabel } from "@flatsby/validators/group-categories";
+import {
+  categoryDescription,
+  categoryLabel,
+  expenseCategoryHint,
+  expenseCategoryLabel,
+} from "@flatsby/validators/group-categories";
 
 export const categoryClasses = (color: CategoryColorKey) => ({
   text: categoryTextColorMap[color],
@@ -38,7 +43,7 @@ export const presentCategory = (
 ): CategoryPresentation => ({
   key: category.key,
   label: categoryLabel(category, t),
-  description: category.description && t(category.description),
+  description: categoryDescription(category, t),
   Icon,
   classes: categoryClasses(category.color),
 });
@@ -49,8 +54,8 @@ export const presentExpenseCategory = (
   t: Translate,
 ): CategoryPresentation => ({
   key: category.key,
-  label: categoryLabel(category, t),
-  description: category.group.builtin ? categoryLabel(category.group, t) : null,
+  label: expenseCategoryLabel(category, t),
+  description: expenseCategoryHint(category, t),
   Icon,
-  classes: categoryClasses(category.group.color),
+  classes: categoryClasses(category.color),
 });

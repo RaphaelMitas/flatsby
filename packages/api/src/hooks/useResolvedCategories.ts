@@ -7,7 +7,9 @@ import { useEffect, useMemo } from "react";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
   resolveCategories,
+  resolveExpenseCategories,
   resolveExpenseCategory,
+  subcategoriesOfGroup,
   visibleExpenseCategories,
 } from "@flatsby/validators/group-categories";
 
@@ -32,10 +34,18 @@ export function useResolvedCategories(
     const byKey = new Map(
       categories.map((category) => [category.key, category]),
     );
-    const other = resolveExpenseCategory("other", categories).group;
+    const expenseCategories = resolveExpenseCategories(rows ?? noRows);
+    const other =
+      byKey.get("other") ??
+      resolveExpenseCategory("other", expenseCategories).group;
     const noteUnknown = (key: string) => {
       if (rows && isCustomCategoryKey(key) && !refetchedKeys.has(key))
         unknownKeys.add(key);
+    };
+    const getExpense = (subcategory: string) => {
+      const resolved = resolveExpenseCategory(subcategory, expenseCategories);
+      if (resolved.key !== subcategory) noteUnknown(subcategory);
+      return resolved;
     };
 
     return {
@@ -47,21 +57,20 @@ export function useResolvedCategories(
         if (!category) noteUnknown(key);
         return category ?? other;
       },
-      getExpense: (subcategory: string) => {
-        const resolved = resolveExpenseCategory(subcategory, categories);
-        if (resolved.key !== subcategory) noteUnknown(subcategory);
-        return resolved;
-      },
+      getExpense,
       expenseOptions: (selected?: string) => {
-        const options = visibleExpenseCategories(categories);
+        const options = visibleExpenseCategories(expenseCategories);
         const current =
           selected === undefined
             ? undefined
-            : resolveExpenseCategory(selected, categories);
+            : resolveExpenseCategory(selected, expenseCategories);
         return !current || options.some(({ key }) => key === current.key)
           ? options
           : [...options, current];
       },
+      subcategoriesOf: (group: string) =>
+        subcategoriesOfGroup(expenseCategories, group),
+      groupOf: (subcategory = "other") => getExpense(subcategory).group.key,
     };
   }, [kind, rows]);
 }

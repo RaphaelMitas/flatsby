@@ -7,13 +7,13 @@ import { Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useTranslations } from "use-intl";
 
-import {
-  isCustomCategoryLimitReached,
-  MAX_VISIBLE_CUSTOM_CATEGORIES,
-} from "@flatsby/validators/group-categories";
+import { holdsSubcategories } from "@flatsby/validators/group-categories";
 
+import {
+  AddCategoryRow,
+  CategorySettingsRow,
+} from "~/components/categories/CategorySettingsRow";
 import { useCategories } from "~/components/categories/useCategories";
-import { SettingsItem } from "~/components/settings/SettingsItem";
 import { SettingsSection } from "~/components/settings/SettingsSection";
 import { AppScrollView } from "~/lib/components/keyboard-aware-scroll-view";
 import { SafeAreaView } from "~/lib/ui/safe-area";
@@ -23,7 +23,7 @@ export default function CategorySettingsScreen() {
   const t = useTranslations();
   const router = useRouter();
   const [kind, setKind] = useState<CategoryKind>("shopping");
-  const { categories, look } = useCategories(kind);
+  const { categories, look, subcategoriesOf } = useCategories(kind);
 
   const edit = (key?: string) =>
     router.push({
@@ -31,24 +31,35 @@ export default function CategorySettingsScreen() {
       params: { kind, ...(key && { key }) },
     });
 
+  const openGroup = (group: string) =>
+    router.push({
+      pathname: "/(tabs)/settings/group-settings/subcategories",
+      params: { group },
+    });
+
   const row = (category: ResolvedCategory) => {
-    const { label, iconName, color, bgColor } = look(category);
+    const isGroup = kind === "expense" && holdsSubcategories(category.key);
     return (
-      <SettingsItem
+      <CategorySettingsRow
         key={category.key}
         testID={`category-row-${category.key}`}
-        title={label}
-        iconName={iconName}
-        iconClassName={color}
-        iconBackgroundClassName={bgColor}
-        onPress={() => edit(category.key)}
+        look={look(category)}
+        subtitle={
+          isGroup
+            ? t("categorySettings.subcategories.count", {
+                count: subcategoriesOf(category.key).filter(
+                  ({ hidden }) => !hidden,
+                ).length,
+              })
+            : undefined
+        }
+        onPress={() => (isGroup ? openGroup(category.key) : edit(category.key))}
       />
     );
   };
 
   const shown = categories.filter(({ hidden }) => !hidden);
   const hidden = categories.filter((category) => category.hidden);
-  const isFull = isCustomCategoryLimitReached(categories);
 
   return (
     <SafeAreaView>
@@ -78,18 +89,12 @@ export default function CategorySettingsScreen() {
 
         <SettingsSection title={t("categorySettings.yours")}>
           {shown.filter(({ builtin }) => !builtin).map(row)}
-          <SettingsItem
-            testID="category-add"
+          <AddCategoryRow
+            kind={kind}
+            categories={categories}
             title={t("categorySettings.add")}
-            subtitle={
-              isFull
-                ? t("categorySettings.errors.limitReached", {
-                    max: MAX_VISIBLE_CUSTOM_CATEGORIES,
-                  })
-                : undefined
-            }
-            iconName="plus"
-            onPress={isFull ? undefined : () => edit()}
+            testID="category-add"
+            onPress={() => edit()}
           />
         </SettingsSection>
 

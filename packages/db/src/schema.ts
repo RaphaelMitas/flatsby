@@ -4,7 +4,7 @@ import type {
   Recurrence,
 } from "@flatsby/validators/calendar";
 import type { CurrencyCode } from "@flatsby/validators/expenses/types";
-import type { CategoryKind } from "@flatsby/validators/group-categories";
+import type { CategoryRowKind } from "@flatsby/validators/group-categories";
 import type {
   ItemisedQuestion,
   ItemisedSnapshot,
@@ -39,7 +39,10 @@ import {
   MAX_GROUP_NAME_LENGTH,
   MAX_PLACEHOLDER_NAME_LENGTH,
 } from "@flatsby/validators/group";
-import { MAX_CATEGORY_NAME_LENGTH } from "@flatsby/validators/group-categories";
+import {
+  MAX_CATEGORY_DESCRIPTION_LENGTH,
+  MAX_CATEGORY_NAME_LENGTH,
+} from "@flatsby/validators/group-categories";
 import { INVITE_CODE_LENGTH } from "@flatsby/validators/invite";
 import { MAX_PAYPAL_HANDLE_LENGTH } from "@flatsby/validators/payment";
 import { MAX_PIN_TITLE_LENGTH } from "@flatsby/validators/pinboard";
@@ -487,9 +490,13 @@ export const groupCategories = createTable(
     groupId: integer("group_id")
       .notNull()
       .references(() => groups.id, { onDelete: "cascade" }),
-    kind: varchar("kind", { length: 20 }).$type<CategoryKind>().notNull(),
+    kind: varchar("kind", { length: 20 }).$type<CategoryRowKind>().notNull(),
     key: varchar("key", { length: 50 }).notNull(),
+    parent: varchar("parent", { length: 50 }),
     name: varchar("name", { length: MAX_CATEGORY_NAME_LENGTH }),
+    description: varchar("description", {
+      length: MAX_CATEGORY_DESCRIPTION_LENGTH,
+    }),
     icon: varchar("icon", { length: 50 }),
     color: varchar("color", { length: 20 }),
     hidden: boolean("hidden").default(false).notNull(),

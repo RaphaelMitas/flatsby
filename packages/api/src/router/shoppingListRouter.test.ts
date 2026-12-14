@@ -46,7 +46,9 @@ const claim = (groupMemberId: number | null) =>
   callerWith().claimShoppingListItem({ id: 4, groupMemberId });
 
 const groupHasRows = (...keys: string[]) =>
-  fakeDb.select.mockReturnValueOnce(queryChain(keys.map((key) => ({ key }))));
+  fakeDb.select.mockReturnValueOnce(
+    queryChain(keys.map((key) => row({ key }))),
+  );
 
 const groupHasActiveMembers = (...ids: number[]) =>
   fakeDb.select.mockReturnValueOnce(
@@ -56,7 +58,9 @@ const groupHasActiveMembers = (...ids: number[]) =>
 const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
   kind: "shopping",
   key: custom,
+  parent: null,
   name: null,
+  description: null,
   icon: null,
   color: null,
   hidden: false,

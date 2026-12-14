@@ -103,6 +103,12 @@ export default function SettingsLayout() {
           }}
         />
         <Stack.Screen
+          name="group-settings/subcategories"
+          options={{
+            title: t("categorySettings.subcategories.title"),
+          }}
+        />
+        <Stack.Screen
           name="group-settings/category"
           options={{
             title: t("categorySettings.editTitle"),

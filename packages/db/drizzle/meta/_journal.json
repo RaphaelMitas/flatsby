@@ -138,8 +138,15 @@
     {
       "idx": 19,
       "version": "7",
-      "when": 1796990490655,
-      "tag": "0019_item_claims",
+      "when": 1797242043634,
+      "tag": "0019_category_subcategories",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797246845281,
+      "tag": "0020_item_claims",
       "breakpoints": true
     }
   ]

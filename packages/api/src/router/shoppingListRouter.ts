@@ -15,9 +15,13 @@ import {
   categoryCountsSchema,
   categoryKeySchema,
 } from "@flatsby/validators/categories";
+import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
+  categoryDescription,
   categoryLabel,
   foldCategoryValue,
+  keepsStoredCategory,
+  noCategoryReach,
   resolveCategories,
   storedCategoryValue,
 } from "@flatsby/validators/group-categories";
@@ -36,9 +40,8 @@ import {
 
 import type { CreditUser } from "../utils/credits";
 import {
+  categoryReachOf,
   categoryRows,
-  keepsStoredValue,
-  knownCategoryKeys,
   readsAsOther,
 } from "../effect/categories";
 import { requireActiveMembers, requireMember } from "../effect/groups";
@@ -337,7 +340,7 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* getListInGroupWithAccess(input.groupId, input.shoppingListId);
-          const knownKeys = yield* knownCategoryKeys(
+          const reach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "shopping",
@@ -350,7 +353,7 @@ export const shoppingList = createTRPCRouter({
                 where: and(
                   eq(shoppingListItems.shoppingListId, input.shoppingListId),
                   input.categoryId === "other"
-                    ? readsAsOther("shopping", knownKeys)
+                    ? readsAsOther("shopping", reach)
                     : input.categoryId
                       ? eq(shoppingListItems.categoryId, input.categoryId)
                       : undefined,
@@ -384,11 +387,7 @@ export const shoppingList = createTRPCRouter({
           return {
             items: items.map((item) => ({
               ...item,
-              categoryId: foldCategoryValue(
-                "shopping",
-                item.categoryId,
-                knownKeys,
-              ),
+              categoryId: foldCategoryValue("shopping", item.categoryId, reach),
             })),
             nextCursor,
           };
@@ -409,7 +408,7 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* getListInGroupWithAccess(input.groupId, input.shoppingListId);
-          const knownKeys = yield* knownCategoryKeys(
+          const reach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "shopping",
@@ -434,11 +433,7 @@ export const shoppingList = createTRPCRouter({
           const counts: Record<string, number> = {};
           let total = 0;
           for (const row of rows) {
-            const key = foldCategoryValue(
-              "shopping",
-              row.categoryId,
-              knownKeys,
-            );
+            const key = foldCategoryValue("shopping", row.categoryId, reach);
             counts[key] = (counts[key] ?? 0) + row.count;
             total += row.count;
           }
@@ -509,13 +504,14 @@ export const shoppingList = createTRPCRouter({
             input.completed !== item.completed;
           const keepsCategory =
             isTick ||
-            (yield* keepsStoredValue(
-              ctx.headers,
-              groupId,
+            keepsStoredCategory(
               "shopping",
               input.categoryId,
               item.categoryId,
-            ));
+              isCustomCategoryKey(item.categoryId)
+                ? yield* categoryReachOf(ctx.headers, groupId, "shopping")
+                : noCategoryReach,
+            );
           const categoryId = keepsCategory
             ? item.categoryId
             : yield* categoryFor(
@@ -650,7 +646,7 @@ export const shoppingList = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           yield* requireMember(input.groupId);
-          const knownKeys = yield* knownCategoryKeys(
+          const reach = yield* categoryReachOf(
             ctx.headers,
             input.groupId,
             "shopping",
@@ -683,7 +679,7 @@ export const shoppingList = createTRPCRouter({
             categoryId: foldCategoryValue(
               "shopping",
               suggestion.categoryId,
-              knownKeys,
+              reach,
             ),
           }));
         }),
@@ -698,9 +694,12 @@ const itemCategoryOptions = (rows: readonly CategoryRow[]) =>
     .filter((category) => !category.hidden)
     .map((category) => ({
       id: category.key,
-      description: category.description
-        ? `${categoryLabel(category, en)}: ${en(category.description)}`
-        : categoryLabel(category, en),
+      description: [
+        categoryLabel(category, en),
+        categoryDescription(category, en),
+      ]
+        .filter(Boolean)
+        .join(": "),
     }));
 
 const categoryFor = Effect.fn("ShoppingLists.categoryFor")(function* (
