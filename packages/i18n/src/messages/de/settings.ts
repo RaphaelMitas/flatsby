@@ -12,6 +12,7 @@ export const settings = {
     app: "App",
     legal: "Rechtliches",
   },
+  groupSettingsHint: "Suchst du die Gruppeneinstellungen?",
   items: {
     appearance: "Darstellung",
     changeGroup: "Gruppe wechseln",

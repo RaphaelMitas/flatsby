@@ -20,6 +20,7 @@ import {
 } from "~/trpc/server";
 import { AnalyticsSettings } from "./AnalyticsSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
+import { CurrentGroupSettingsRow } from "./CurrentGroupSettingsRow";
 import DeleteUser from "./DeleteUser";
 import ExportUserData from "./ExportUserData";
 import { LanguageSettings } from "./LanguageSettings";
@@ -46,6 +47,7 @@ export default async function Page() {
               {t("title")}
             </h1>
           </div>
+          <CurrentGroupSettingsRow />
           <ManageUser />
           <PaypalHandleCard />
           <Passkeys />
