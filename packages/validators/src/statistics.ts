@@ -233,10 +233,13 @@ export const convertedShares = (
       )?.amountInCents ?? 0,
   }));
 
-const byCategoryGroup = (rows: SpendingDay[]) => {
+const byCategoryGroup = (
+  rows: SpendingDay[],
+  parents: ReadonlyMap<string, string>,
+) => {
   const groups = new Map<string, SpendingDay[]>();
   for (const row of rows) {
-    const group = getSubcategoryGroup(row.subcategory);
+    const group = getSubcategoryGroup(row.subcategory, parents);
     groups.set(group, [...(groups.get(group) ?? []), row]);
   }
   return groups;
@@ -245,6 +248,7 @@ const byCategoryGroup = (rows: SpendingDay[]) => {
 export function spendingStatistics(
   days: SpendingDay[],
   period: StatisticsPeriod,
+  parents: ReadonlyMap<string, string>,
 ): Statistics["spending"] {
   const shown = within(days, statisticsWindow(period));
   const inRange = within(days, period);
@@ -261,7 +265,7 @@ export function spendingStatistics(
         period.to,
       ).current,
     },
-    categories: [...byCategoryGroup(inRange)]
+    categories: [...byCategoryGroup(inRange, parents)]
       .map(([category, rows]) => ({ category, ...spendingTotals(rows) }))
       .filter(({ share }) => share > 0)
       .sort((a, b) => b.share - a.share || b.household - a.household),

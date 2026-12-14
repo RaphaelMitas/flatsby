@@ -16,7 +16,6 @@ import { useWatch } from "react-hook-form";
 import { useLocale, useTranslations } from "use-intl";
 
 import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
-import { getSubcategoryGroup } from "@flatsby/validators/expenses/categories";
 import { isExchangeRateFinal } from "@flatsby/validators/expenses/conversion";
 import { emptySplit } from "@flatsby/validators/expenses/distribution";
 import {
@@ -216,7 +215,7 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
               convertedAmountInCents: input.convertedAmountInCents ?? null,
               convertedCurrency: input.convertedCurrency ?? null,
               description: input.description,
-              category: getSubcategoryGroup(input.subcategory),
+              category: categories.groupOf(input.subcategory),
               subcategory: input.subcategory ?? "other",
               expenseDate: input.expenseDate,
               createdByGroupMemberId: currentMember.id,
@@ -340,7 +339,7 @@ export function ExpenseForm({ group, expense }: ExpenseFormProps) {
                 ...old.data,
                 ...input,
                 category: input.subcategory
-                  ? getSubcategoryGroup(input.subcategory)
+                  ? categories.groupOf(input.subcategory)
                   : old.data.category,
                 subcategory: input.subcategory ?? old.data.subcategory,
                 expenseSplits: input.splits

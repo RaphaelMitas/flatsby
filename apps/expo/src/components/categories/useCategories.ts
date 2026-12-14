@@ -17,7 +17,12 @@ import {
   categoryFillColorMap,
   categoryTextColorMap,
 } from "@flatsby/validators/expenses/category-colors";
-import { categoryLabel } from "@flatsby/validators/group-categories";
+import {
+  categoryDescription,
+  categoryLabel,
+  expenseCategoryHint,
+  expenseCategoryLabel,
+} from "@flatsby/validators/group-categories";
 
 import type { IconProps } from "~/lib/ui/custom/icons/Icon";
 import { trpc } from "~/utils/api";
@@ -90,7 +95,7 @@ export function useCategories(kind: CategoryKind) {
     lookOf(
       category.key,
       categoryLabel(category, t),
-      category.description && t(category.description),
+      categoryDescription(category, t),
       category.icon,
       category.color,
     );
@@ -98,10 +103,10 @@ export function useCategories(kind: CategoryKind) {
   const lookExpense = (category: ResolvedExpenseCategory) =>
     lookOf(
       category.key,
-      categoryLabel(category, t),
-      category.group.builtin ? categoryLabel(category.group, t) : null,
+      expenseCategoryLabel(category, t),
+      expenseCategoryHint(category, t),
       category.icon,
-      category.group.color,
+      category.color,
     );
 
   const ai = aiLooks[kind](t);
@@ -118,5 +123,7 @@ export function useCategories(kind: CategoryKind) {
         : lookExpense(resolved.getExpense(subcategory)),
     expenseOptions: (selected?: string) =>
       resolved.expenseOptions(selected).map(lookExpense),
+    subcategoriesOf: resolved.subcategoriesOf,
+    groupOf: resolved.groupOf,
   };
 }

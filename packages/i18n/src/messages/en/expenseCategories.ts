@@ -1,6 +1,7 @@
 export const expenseCategories = {
   aiAutoDetect: "AI Auto Detect",
   aiAutoDetectDescription: "AI will detect the category from the description",
+  otherOf: "Other {name}",
   groups: {
     "food-drinks": "Food & Drinks",
     transport: "Transport",

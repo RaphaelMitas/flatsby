@@ -136,4 +136,61 @@ test.describe("Category Settings", () => {
       .first();
     await expect(card).toContainText(categoryName);
   });
+
+  test("renamed and custom subcategories show in the expense picker with their descriptions", async ({
+    authPage,
+  }) => {
+    const suffix = Date.now() % 100000;
+    const renamed = { name: `Espresso ${suffix}`, description: "Beans too" };
+    const added = { name: `Bakery ${suffix}`, description: "Bread rolls" };
+    await openCategorySettings(authPage, "expense");
+
+    const group = authPage.getByTestId("category-row-food-drinks");
+    await group.click();
+    await expect(group).toHaveAttribute("aria-expanded", "true");
+
+    const coffee = authPage.getByTestId("subcategory-row-coffee");
+    await coffee.click();
+    await authPage.getByTestId("category-name-input").fill(renamed.name);
+    await authPage
+      .getByTestId("category-description-input")
+      .fill(renamed.description);
+    await saveCategory(authPage);
+    await expect(coffee).toContainText(renamed.name);
+
+    await authPage.getByTestId("subcategory-add-food-drinks").click();
+    await authPage.getByTestId("category-name-input").fill(added.name);
+    await authPage
+      .getByTestId("category-description-input")
+      .fill(added.description);
+    await saveCategory(authPage);
+    const addedRow = authPage
+      .getByTestId(/^subcategory-row-custom-[0-9a-f]{8}$/)
+      .filter({ hasText: added.name });
+    await expect(addedRow).toBeVisible();
+    const addedKey = (await addedRow.getAttribute("data-testid"))?.replace(
+      "subcategory-row-",
+      "",
+    );
+    if (!addedKey) {
+      throw new Error(`No row for subcategory "${added.name}"`);
+    }
+
+    await authPage.goto("/expenses");
+    const addButton = authPage
+      .getByTestId("expense-add-button")
+      .filter({ visible: true });
+    await waitForHydration(addButton);
+    await addButton.click();
+    await authPage.getByTestId("expense-form-category").click();
+
+    const coffeeOption = authPage.getByTestId("expense-category-option-coffee");
+    await expect(coffeeOption).toContainText(renamed.name);
+    await expect(coffeeOption).toContainText(renamed.description);
+    const addedOption = authPage.getByTestId(
+      `expense-category-option-${addedKey}`,
+    );
+    await expect(addedOption).toContainText(added.name);
+    await expect(addedOption).toContainText(added.description);
+  });
 });

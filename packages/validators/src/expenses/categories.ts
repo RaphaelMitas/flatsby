@@ -266,18 +266,28 @@ const subcategoryIdSet = new Set<string>(expenseSubcategories.map((s) => s.id));
 
 const categoryGroupSet = new Set<string>(expenseCategoryGroups);
 
-export function getSubcategoryGroup(subcategory: string | undefined): string {
+const noParents: ReadonlyMap<string, string> = new Map();
+
+export function getSubcategoryGroup(
+  subcategory: string | undefined,
+  parents = noParents,
+): string {
   if (subcategory === undefined) return "other";
-  if (isCustomCategoryKey(subcategory)) return subcategory;
+  if (isCustomCategoryKey(subcategory))
+    return parents.get(subcategory) ?? subcategory;
   return subcategoryRecord[subcategory]?.group ?? "other";
 }
 
-export const subcategoriesOf = (group: string): string[] =>
-  isCustomCategoryKey(group)
+export const subcategoriesOf = (group: string, parents = noParents) => [
+  ...(isCustomCategoryKey(group)
     ? [group]
     : expenseSubcategories
         .filter((subcategory) => subcategory.group === group)
-        .map((subcategory) => subcategory.id);
+        .map((subcategory): string => subcategory.id)),
+  ...[...parents]
+    .filter(([, parent]) => parent === group)
+    .map(([subcategory]) => subcategory),
+];
 
 export function isExpenseSubcategoryId(
   value: string,

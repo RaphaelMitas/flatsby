@@ -31,15 +31,32 @@ const drogerie = {
   hidden: false,
 } satisfies SaveCategoryInput;
 
-const { groupId: _groupId, ...savedRow } = drogerie;
+const { groupId: _groupId, ...look } = drogerie;
+const savedRow = { ...look, parent: null, description: null };
 
-const customRows = (rows: number, visible: number) =>
+interface StoredRow {
+  kind: string;
+  key: string;
+  parent: string | null;
+  hidden: boolean;
+}
+
+const customRows = (
+  rows: number,
+  visible: number,
+  { kind, parent }: Pick<StoredRow, "kind" | "parent"> = {
+    kind: "shopping",
+    parent: null,
+  },
+): StoredRow[] =>
   Array.from({ length: rows }, (_, index) => ({
+    kind,
     key: `custom-${index.toString(16).padStart(8, "0")}`,
+    parent,
     hidden: index >= visible,
   }));
 
-const groupHolds = (rows: { key: string; hidden: boolean }[]) =>
+const groupHolds = (rows: StoredRow[]) =>
   fakeDb.select
     .mockReturnValueOnce(queryChain([{ id: 3 }]))
     .mockReturnValueOnce(queryChain(rows));
@@ -167,7 +184,10 @@ describe("category", () => {
 
   it("keeps a hidden category out of the visible cap when an edit leaves hidden alone", async () => {
     asMember();
-    groupHolds([...customRows(30, 30), { key: drogerie.key, hidden: true }]);
+    groupHolds([
+      ...customRows(30, 30),
+      { kind: "shopping", key: drogerie.key, parent: null, hidden: true },
+    ]);
     const { groupId, kind, key } = drogerie;
 
     await expect(
@@ -197,6 +217,150 @@ describe("category", () => {
     await expect(
       caller.save({ ...drogerie, hidden: true }),
     ).resolves.toMatchObject({ success: false });
+  });
+
+  describe("subcategories", () => {
+    const pets = "custom-0000beef";
+    const bakery = {
+      groupId: 3,
+      kind: "expense-sub",
+      key: custom,
+      parent: "food-drinks",
+      name: "Bäcker",
+      description: "Brot, Brötchen",
+      icon: "croissant",
+    } satisfies SaveCategoryInput;
+    const inFood = { kind: "expense-sub", parent: "food-drinks" };
+
+    it("adds one to a built-in group with its group and description", async () => {
+      asMember();
+      groupHolds([]);
+
+      await expect(caller.save(bakery)).resolves.toMatchObject({
+        success: true,
+      });
+      expect(upsert()?.values?.[0]).toMatchObject({
+        kind: "expense-sub",
+        key: custom,
+        parent: "food-drinks",
+        description: "Brot, Brötchen",
+      });
+      expect(upsert()?.onConflictDoUpdate?.[0].set).toEqual({
+        name: "Bäcker",
+        description: "Brot, Brötchen",
+        icon: "croissant",
+      });
+    });
+
+    it("adds one to a custom group only while that group exists", async () => {
+      asMember();
+      groupHolds([]);
+      await expect(
+        caller.save({ ...bakery, parent: pets }),
+      ).resolves.toMatchObject({ success: false });
+      expect(fakeDb.insert).not.toHaveBeenCalled();
+
+      groupHolds([{ kind: "expense", key: pets, parent: null, hidden: false }]);
+      await expect(
+        caller.save({ ...bakery, parent: pets }),
+      ).resolves.toMatchObject({ success: true });
+    });
+
+    it("refuses a key a custom group already holds, and the other way round", async () => {
+      asMember();
+      groupHolds([
+        { kind: "expense", key: custom, parent: null, hidden: false },
+      ]);
+      await expect(caller.save(bakery)).resolves.toMatchObject({
+        success: false,
+      });
+
+      groupHolds([
+        { kind: "expense-sub", key: pets, parent: "transport", hidden: false },
+      ]);
+      await expect(
+        caller.save({
+          groupId: 3,
+          kind: "expense",
+          key: pets,
+          name: "Haustier",
+          icon: "paw-print",
+          color: "blue",
+        }),
+      ).resolves.toMatchObject({ success: false });
+      expect(fakeDb.insert).not.toHaveBeenCalled();
+    });
+
+    it("refuses a new one without a group", async () => {
+      asMember();
+      groupHolds([]);
+      const { parent: _parent, ...groupless } = bakery;
+
+      await expect(caller.save(groupless)).resolves.toMatchObject({
+        success: false,
+      });
+      expect(fakeDb.insert).not.toHaveBeenCalled();
+    });
+
+    it("counts the 20 visible ones per group, not across groups", async () => {
+      asMember();
+      groupHolds(customRows(20, 20, inFood));
+      await expect(caller.save(bakery)).resolves.toMatchObject({
+        success: false,
+        error: {
+          message: expect.stringContaining("20"),
+          details: { messageKey: "categorySettings.errors.limitReached" },
+        },
+      });
+
+      groupHolds(customRows(20, 20, inFood));
+      await expect(
+        caller.save({ ...bakery, parent: "transport" }),
+      ).resolves.toMatchObject({ success: true });
+    });
+
+    it("never moves an existing one to another group", async () => {
+      asMember();
+      groupHolds([
+        {
+          kind: "expense-sub",
+          key: custom,
+          parent: "food-drinks",
+          hidden: false,
+        },
+        ...customRows(20, 20, { kind: "expense-sub", parent: "transport" }),
+      ]);
+
+      await expect(
+        caller.save({ ...bakery, parent: "transport", name: "Brot" }),
+      ).resolves.toMatchObject({ success: true });
+      expect(upsert()?.onConflictDoUpdate?.[0].set).toEqual({
+        name: "Brot",
+        description: "Brot, Brötchen",
+        icon: "croissant",
+      });
+    });
+
+    it("renames a built-in one and clears its description, without counting", async () => {
+      asMember();
+      fakeDb.select.mockReturnValue(queryChain([{ id: 3 }]));
+      const coffee = {
+        groupId: 3,
+        kind: "expense-sub",
+        key: "coffee",
+      } as const;
+
+      await caller.save({ ...coffee, name: "Kaffee", description: null });
+
+      expect(upsert()?.values?.[0]).toMatchObject({
+        kind: "expense-sub",
+        key: "coffee",
+        name: "Kaffee",
+        description: null,
+      });
+      expect(upsert()?.values?.[0].parent).toBeUndefined();
+      expect(fakeDb.select).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("overrides a built-in and resets it with nulls, without counting", async () => {

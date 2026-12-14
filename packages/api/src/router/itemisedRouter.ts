@@ -32,6 +32,7 @@ import {
   isExpenseCategoryGroup,
 } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
+import { categoryReach } from "@flatsby/validators/group-categories";
 import { sum } from "@flatsby/validators/home";
 import {
   heatOf,
@@ -46,6 +47,7 @@ import { categoryTotals } from "@flatsby/validators/statistics";
 
 import type { Days } from "../statsSql";
 import type { Database as DbClient } from "../types";
+import { selectCategoryRows } from "../effect/categories";
 import { getGroupWithAccess, requireMember } from "../effect/groups";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
@@ -78,8 +80,11 @@ const builtinCategoryTotals = (rows: { category: string; total: number }[]) =>
     isCategoryId(row.category),
   );
 
-const builtinGroupOf = (subcategory: string): ExpenseCategoryGroup => {
-  const group = getSubcategoryGroup(subcategory);
+const builtinGroupOf = (
+  subcategory: string,
+  parents: ReadonlyMap<string, string>,
+): ExpenseCategoryGroup => {
+  const group = getSubcategoryGroup(subcategory, parents);
   return isExpenseCategoryGroup(group) ? group : "other";
 };
 
@@ -137,6 +142,7 @@ async function snapshotOf(
     converted,
     settlements,
     chores,
+    expenseCategories,
   ] = await Promise.all([
     db
       .select({ category: shoppingListItems.categoryId, total: count() })
@@ -291,6 +297,7 @@ async function snapshotOf(
         ),
       )
       .groupBy(calendarOccurrences.date, calendarItems.title),
+    selectCategoryRows(db, groupId, "expense"),
   ]);
 
   const shares: Record<string, number> = {};
@@ -303,9 +310,14 @@ async function snapshotOf(
     for (const split of inLedgerCurrency(expense).expenseSplits)
       addShare(split.groupMemberId, split.amountInCents);
 
+  const { parents } = categoryReach(
+    "expense",
+    expenseCategories,
+    "subcategories",
+  );
   const spendingByGroup = new Map<ExpenseCategoryGroup, number>();
   for (const { subcategory, total } of spending) {
-    const group = builtinGroupOf(subcategory);
+    const group = builtinGroupOf(subcategory, parents);
     spendingByGroup.set(group, (spendingByGroup.get(group) ?? 0) + total);
   }
 

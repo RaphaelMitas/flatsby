@@ -4,6 +4,7 @@ export const expenseCategories = {
   aiAutoDetect: "Automatisch per KI",
   aiAutoDetectDescription:
     "Die KI erkennt die Kategorie anhand der Beschreibung",
+  otherOf: "{name}: Sonstiges",
   groups: {
     "food-drinks": "Essen & Trinken",
     transport: "Verkehr",
