@@ -176,8 +176,9 @@ const ShoppingListItem = ({
           data-testid={`shopping-list-item-${item.id}`}
           key={item.id}
           className={cn(
-            "group bg-muted flex w-full items-center rounded-lg pr-4",
-            !item.isPending && "md:hover:bg-foreground hover:text-background",
+            "flex w-full items-center rounded-lg pr-4 transition-colors",
+            showEditForm ? "bg-card border" : "bg-muted",
+            !item.isPending && !showEditForm && "md:hover:bg-muted-hover",
           )}
         >
           {showEditForm ? (
@@ -199,7 +200,7 @@ const ShoppingListItem = ({
                   onCheckedChange={(checked) =>
                     handleCheckboxChange(checked === true)
                   }
-                  className="md:group-hover:bg-background md:group-hover:text-foreground cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
+                  className="cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
                 />
               </div>
               <button
@@ -209,7 +210,7 @@ const ShoppingListItem = ({
               >
                 <div
                   className={cn(
-                    "md:group-hover:text-background flex-1 truncate text-left text-sm font-medium",
+                    "flex-1 truncate text-left text-sm font-medium",
                     item.completed && "text-muted-foreground line-through",
                   )}
                 >
@@ -224,7 +225,7 @@ const ShoppingListItem = ({
                     className={cn(
                       "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
                       claimer.mine
-                        ? "bg-primary text-primary-foreground md:group-hover:bg-background md:group-hover:text-foreground"
+                        ? "bg-primary text-primary-foreground"
                         : "bg-background text-muted-foreground",
                     )}
                   >
@@ -235,7 +236,6 @@ const ShoppingListItem = ({
                   className={cn(
                     "line-clamp-2 flex items-center gap-2 text-xs",
                     category.classes.text,
-                    category.classes.hover,
                   )}
                 >
                   <category.Icon size={20} />
@@ -266,7 +266,7 @@ const ShoppingListItem = ({
                   }
                   size={24}
                   className={cn(
-                    "md:group-hover:text-background md:group-hover:hover:text-info min-w-max",
+                    "text-muted-foreground hover:text-info min-w-max transition-colors",
                     item.isPending ? "opacity-50" : "cursor-pointer",
                   )}
                   onClick={
@@ -281,7 +281,7 @@ const ShoppingListItem = ({
                   }
                   size={24}
                   className={cn(
-                    "md:group-hover:text-background md:group-hover:hover:text-error min-w-max",
+                    "text-muted-foreground hover:text-error min-w-max transition-colors",
                     item.isPending ? "opacity-50" : "cursor-pointer",
                   )}
                   onClick={item.isPending ? undefined : handleDeleteItem}

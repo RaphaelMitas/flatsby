@@ -78,32 +78,6 @@ export const categoryTextColorMap: Record<CategoryColorKey, string> = {
   rose: "text-rose-700 dark:text-rose-300",
 };
 
-export const categoryHoverTextColorMap: Record<CategoryColorKey, string> = {
-  primary:
-    "md:group-hover:text-primary md:group-hover:dark:text-primary-foreground",
-  orange: "md:group-hover:text-orange-300 md:group-hover:dark:text-orange-600",
-  blue: "md:group-hover:text-blue-300 md:group-hover:dark:text-blue-600",
-  cyan: "md:group-hover:text-cyan-300 md:group-hover:dark:text-cyan-600",
-  pink: "md:group-hover:text-pink-300 md:group-hover:dark:text-pink-600",
-  purple: "md:group-hover:text-purple-300 md:group-hover:dark:text-purple-600",
-  gray: "md:group-hover:text-gray-300 md:group-hover:dark:text-gray-600",
-  red: "md:group-hover:text-red-300 md:group-hover:dark:text-red-600",
-  green: "md:group-hover:text-green-300 md:group-hover:dark:text-green-600",
-  yellow: "md:group-hover:text-yellow-300 md:group-hover:dark:text-yellow-600",
-  zinc: "md:group-hover:text-zinc-300 md:group-hover:dark:text-zinc-600",
-  amber: "md:group-hover:text-amber-300 md:group-hover:dark:text-amber-600",
-  lime: "md:group-hover:text-lime-300 md:group-hover:dark:text-lime-600",
-  emerald:
-    "md:group-hover:text-emerald-300 md:group-hover:dark:text-emerald-600",
-  teal: "md:group-hover:text-teal-300 md:group-hover:dark:text-teal-600",
-  sky: "md:group-hover:text-sky-300 md:group-hover:dark:text-sky-600",
-  indigo: "md:group-hover:text-indigo-300 md:group-hover:dark:text-indigo-600",
-  violet: "md:group-hover:text-violet-300 md:group-hover:dark:text-violet-600",
-  fuchsia:
-    "md:group-hover:text-fuchsia-300 md:group-hover:dark:text-fuchsia-600",
-  rose: "md:group-hover:text-rose-300 md:group-hover:dark:text-rose-600",
-};
-
 export const categoryBgColorMap: Record<CategoryColorKey, string> = {
   primary: "bg-primary/10",
   orange: "bg-orange-100 dark:bg-orange-900/30",
