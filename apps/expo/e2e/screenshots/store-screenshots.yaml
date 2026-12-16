@@ -104,6 +104,10 @@ appId: ${APP_ID}
     path: e2e/results/screenshots/${output.locale}/crop-expense-internet
     cropOn:
       id: "expense-card-${output.store.internetBill}"
+- takeScreenshot:
+    path: e2e/results/screenshots/${output.locale}/crop-expense-debt
+    cropOn:
+      id: "expense-debt-card"
 
 # The split screenshot needs the form mid-flight: fill the list locally, open
 # the split view (the three-way split), capture, then back out without submitting.
