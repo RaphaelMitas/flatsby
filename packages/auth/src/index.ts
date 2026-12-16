@@ -132,7 +132,7 @@ export function initAuth(options: {
         }),
       },
     },
-    trustedOrigins: ["flatsby://", "expo://", ...options.trustedOrigins],
+    trustedOrigins: ["flatsby://", ...options.trustedOrigins],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path !== SEND_CODE_PATH) return;
