@@ -84,7 +84,7 @@ export const legal = {
     metaTitle: "Privacy Policy - Flatsby",
     metaDescription: "Privacy Policy for Flatsby",
     title: "Privacy Policy",
-    lastUpdated: "November 2026",
+    lastUpdated: "December 2026",
     toc: {
       controller: "Controller",
       collected: "Data We Process",
@@ -127,7 +127,7 @@ export const legal = {
       website: "Website:",
       websiteIp: "IP address and browser details",
       websiteViews:
-        "Pages you open, referring website and campaign tags; when signed in, your actions",
+        "Pages you open, referring website and campaign tags; when signed in, your actions and data loads, with their duration",
       websiteSession:
         "When signed in: a session cookie and login records (IP address, browser)",
       mobile: "App:",
@@ -135,16 +135,16 @@ export const legal = {
       mobileDevice:
         "Device type, operating system and app version; with your consent, a random device ID",
       mobileViews:
-        "Actions you take; with your consent, screens you open and prompts you see or tap",
+        "Actions you take and data loads, with their duration; with your consent, screens you open, prompts you see or tap, how long the app takes to start and how much data it has cached",
       errors: "Error reports, occasionally including content you entered",
     },
     basis: {
       contract:
         "<strong>Contract (Art. 6(1)(b) GDPR):</strong> providing Flatsby, including automatic AI categories and receipt scanning",
       consent:
-        "<strong>Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG):</strong> screen analytics in the app, including the device ID it uses",
+        "<strong>Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG):</strong> screen and start-up analytics in the app, including the device ID it uses",
       interests:
-        "<strong>Legitimate interests (Art. 6(1)(f) GDPR):</strong> running the website securely; usage analytics of your actions on the website and in the app, to learn how people find and use Flatsby; error reports, to fix bugs (in the app without storing anything on your device, § 25(2) no. 2 TDDDG); AI usage metrics, to control costs; login session records, to protect your account; counting sign-in attempts per IP address and per email address (hashed), to stop abuse",
+        "<strong>Legitimate interests (Art. 6(1)(f) GDPR):</strong> running the website securely; usage analytics of your actions and data loads on the website and in the app, to learn how people find and use Flatsby and how fast it runs; error reports, to fix bugs (in the app without storing anything on your device, § 25(2) no. 2 TDDDG); AI usage metrics, to control costs; login session records, to protect your account; counting sign-in attempts per IP address and per email address (hashed), to stop abuse",
       obligations:
         "<strong>Legal obligation (Art. 6(1)(c) GDPR):</strong> keeping invoices and payment records under tax and commercial law",
       required:
@@ -173,9 +173,9 @@ export const legal = {
       posthogWebsite:
         "<strong>Website, not signed in:</strong> We count visits without cookies and without storing anything on your device. PostHog turns your IP address and browser details into a visitor ID that changes daily, then discards the IP address. It stores that ID with the pages you open, the referring website, campaign tags (utm parameters), whether you click an app store link or sign up, and your browser, operating system, device type and language. We can't recognize you on another day and don't link visits to your account.",
       posthogServer:
-        "<strong>Signed in (web and app):</strong> Our server sends each action you take with your account ID, group, browser or device type, operating system, app version and the referring page, but not what you entered. With your consent in the app, actions from the app are also linked to that app session. You can turn this off under Settings > Analytics, in the app or on the web.",
+        "<strong>Signed in (web and app):</strong> Our server sends each action you take, and each time the app or website loads your data and how long that took, with your account ID, group, browser or device type, operating system, app version and the referring page, but not what you entered or what was loaded. With your consent in the app, actions from the app are also linked to that app session. You can turn this off under Settings > Analytics, in the app or on the web.",
       posthogMobile:
-        "<strong>App:</strong> The app always sends error reports with device type, operating system and app version, without keeping an ID on your device. Only with your consent (Settings > Analytics) does it store a random ID on your device and send the screens you open, when you open the app, and which prompts you see or tap (such as an invite or update notice), all linked to your account ID. PostHog derives your approximate location from your IP address, then discards it. On Android the app reads the install source from Google Play only to open an invite link; it isn't sent to PostHog.",
+        "<strong>App:</strong> The app always sends error reports with device type, operating system and app version, without keeping an ID on your device. Only with your consent (Settings > Analytics) does it store a random ID on your device and send the screens you open, when you open the app, how long it takes to start and how much data it has cached, and which prompts you see or tap (such as an invite or update notice), all linked to your account ID. PostHog derives your approximate location from your IP address, then discards it. On Android the app reads the install source from Google Play only to open an invite link; it isn't sent to PostHog.",
       posthogAi:
         "We also send AI usage metrics (model, tokens, latency, cost), never prompts or responses. See <link>PostHog's privacy policy</link>.",
     },
@@ -206,7 +206,7 @@ export const legal = {
       intro:
         "Where we rely on legitimate interests, you can object at any time on grounds relating to your particular situation (Art. 21 GDPR). For analytics you don't need to give a reason.",
       signedIn:
-        "<strong>Signed in:</strong> Turn off usage analytics under Settings > Analytics, in the app or on the web, or email support@flatsby.com. We then stop usage analytics for your account. Screen analytics you allowed in the app stays on until you turn it off there. Error reports and AI usage metrics (model, tokens, cost) are still sent, to fix bugs and control costs; to object to those, email us.",
+        "<strong>Signed in:</strong> Turn off usage analytics under Settings > Analytics, in the app or on the web, or email support@flatsby.com. We then stop usage analytics for your account. Screen and start-up analytics you allowed in the app stay on until you turn it off there. Error reports and AI usage metrics (model, tokens, cost) are still sent, to fix bugs and control costs; to object to those, email us.",
       visitor:
         "<strong>Not signed in:</strong> We can't recognize you, so turn on Global Privacy Control or Do Not Track in your browser. We then don't count your visits.",
     },

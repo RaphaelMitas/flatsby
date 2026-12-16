@@ -78,7 +78,7 @@ export const updateConsentInputSchema = z.object({
 });
 export type UpdateConsentInput = z.infer<typeof updateConsentInputSchema>;
 
-export const ANALYTICS_CONSENT_VERSION = "2";
+export const ANALYTICS_CONSENT_VERSION = "3";
 
 export const analyticsConsentSchema = z.object({ screens: z.boolean() });
 

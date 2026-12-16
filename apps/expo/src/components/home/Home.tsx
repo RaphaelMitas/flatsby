@@ -39,6 +39,7 @@ import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
 import { trpc } from "~/utils/api";
 import { useShoppingStore } from "~/utils/shopping-store";
+import { recordStartup } from "~/utils/startup-timing";
 import { useNow } from "~/utils/useNow";
 import {
   usageEvent,
@@ -145,6 +146,7 @@ function HomeScreen({ group }: { group: GroupWithAccess }) {
   const { selectedShoppingListId, setSelectedShoppingList } =
     useShoppingStore();
   const [speech, say] = useSpeech();
+  useEffect(() => recordStartup("homeMs"), []);
 
   const now = useNow();
   const today = localDate(now);

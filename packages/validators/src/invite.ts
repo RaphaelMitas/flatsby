@@ -88,7 +88,13 @@ export const readInviteReferrer = (
 };
 
 export const redactInvitePath = (url: string) =>
-  url.replace(new RegExp(`${INVITE_PATH}/[^/?#]+`), `${INVITE_PATH}/[code]`);
+  url.replace(
+    new RegExp(
+      `(${INVITE_PATH}/)[^/?#]+|((%2F|%252F)${INVITE_PATH.slice(1)}\\3)[^&#]+`,
+      "gi",
+    ),
+    "$1$2[code]",
+  );
 
 export const inviteCodeSchema = z
   .string()

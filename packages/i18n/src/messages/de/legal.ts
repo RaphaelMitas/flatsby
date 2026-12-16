@@ -89,7 +89,7 @@ export const legal = {
     metaTitle: "Datenschutzerklärung - Flatsby",
     metaDescription: "Datenschutzerklärung für Flatsby",
     title: "Datenschutzerklärung",
-    lastUpdated: "November 2026",
+    lastUpdated: "Dezember 2026",
     toc: {
       controller: "Verantwortlicher",
       collected: "Welche Daten wir verarbeiten",
@@ -135,7 +135,7 @@ export const legal = {
       website: "Website:",
       websiteIp: "IP-Adresse und Browserangaben",
       websiteViews:
-        "Aufgerufene Seiten, verweisende Website und Kampagnenangaben; im angemeldeten Zustand Ihre Aktionen",
+        "Aufgerufene Seiten, verweisende Website und Kampagnenangaben; im angemeldeten Zustand Ihre Aktionen sowie Abrufe Ihrer Daten und deren Dauer",
       websiteSession:
         "Im angemeldeten Zustand: ein Sitzungscookie und Anmeldesitzungen (IP-Adresse, Browser)",
       mobile: "App:",
@@ -143,16 +143,16 @@ export const legal = {
       mobileDevice:
         "Gerätetyp, Betriebssystem und App-Version; mit Ihrer Einwilligung eine zufällige Geräte-ID",
       mobileViews:
-        "Ihre Aktionen; mit Ihrer Einwilligung aufgerufene Bildschirme und gesehene oder angetippte Hinweise",
+        "Ihre Aktionen sowie Abrufe Ihrer Daten und deren Dauer; mit Ihrer Einwilligung aufgerufene Bildschirme, gesehene oder angetippte Hinweise, die Startdauer der App und die Menge der zwischengespeicherten Daten",
       errors: "Fehlerberichte, vereinzelt mit von Ihnen eingegebenen Inhalten",
     },
     basis: {
       contract:
         "<strong>Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO):</strong> Bereitstellung von Flatsby, einschließlich der automatischen KI-Kategorisierung und des Scannens von Belegen",
       consent:
-        "<strong>Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG):</strong> Bildschirmanalyse in der App, einschließlich der dafür genutzten Geräte-ID",
+        "<strong>Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG):</strong> Bildschirm- und Startanalyse in der App, einschließlich der dafür genutzten Geräte-ID",
       interests:
-        "<strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> sicherer Betrieb der Website; Nutzungsanalyse Ihrer Aktionen auf der Website und in der App, um zu verstehen, wie Menschen Flatsby finden und nutzen; Fehlerberichte, um Fehler zu beheben (in der App, ohne etwas auf Ihrem Gerät zu speichern, § 25 Abs. 2 Nr. 2 TDDDG); KI-Nutzungsdaten, um die Kosten zu kontrollieren; Anmeldesitzungen, um Ihr Konto zu schützen; Anmeldeversuche pro IP-Adresse und pro E-Mail-Adresse (gehasht) zählen, um Missbrauch zu verhindern",
+        "<strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> sicherer Betrieb der Website; Nutzungsanalyse Ihrer Aktionen und Datenabrufe auf der Website und in der App, um zu verstehen, wie Menschen Flatsby finden und nutzen und wie schnell es läuft; Fehlerberichte, um Fehler zu beheben (in der App, ohne etwas auf Ihrem Gerät zu speichern, § 25 Abs. 2 Nr. 2 TDDDG); KI-Nutzungsdaten, um die Kosten zu kontrollieren; Anmeldesitzungen, um Ihr Konto zu schützen; Anmeldeversuche pro IP-Adresse und pro E-Mail-Adresse (gehasht) zählen, um Missbrauch zu verhindern",
       obligations:
         "<strong>Rechtliche Verpflichtung (Art. 6 Abs. 1 lit. c DSGVO):</strong> Aufbewahrung von Rechnungen und Zahlungsbelegen nach Steuer- und Handelsrecht",
       required:
@@ -181,9 +181,9 @@ export const legal = {
       posthogWebsite:
         "<strong>Website, nicht angemeldet:</strong> Wir zählen Besuche ohne Cookies und ohne etwas auf Ihrem Gerät zu speichern. PostHog bildet aus Ihrer IP-Adresse und Ihren Browserangaben eine täglich wechselnde Besucher-ID und verwirft dann die IP-Adresse. Gespeichert werden diese ID, die aufgerufenen Seiten, die verweisende Website, Kampagnenangaben (utm-Parameter), ob Sie einen App-Store-Link anklicken oder sich registrieren, sowie Browser, Betriebssystem, Gerätetyp und Sprache. An einem anderen Tag können wir Sie nicht wiedererkennen, und wir verknüpfen Besuche nicht mit Ihrem Konto.",
       posthogServer:
-        "<strong>Angemeldet (Web und App):</strong> Unser Server sendet jede Aktion mit Ihrer Konto-ID, Gruppe, Browser- oder Gerätetyp, Betriebssystem, App-Version und der verweisenden Seite, aber ohne Ihre Eingaben. Mit Ihrer Einwilligung in der App werden Aktionen aus der App zusätzlich mit der jeweiligen App-Sitzung verknüpft. Sie können das unter Einstellungen > Analyse ausschalten, in der App oder im Web.",
+        "<strong>Angemeldet (Web und App):</strong> Unser Server sendet jede Aktion sowie jeden Abruf Ihrer Daten durch App oder Website und dessen Dauer, mit Ihrer Konto-ID, Gruppe, Browser- oder Gerätetyp, Betriebssystem, App-Version und der verweisenden Seite, aber ohne Ihre Eingaben und ohne die abgerufenen Inhalte. Mit Ihrer Einwilligung in der App werden Aktionen aus der App zusätzlich mit der jeweiligen App-Sitzung verknüpft. Sie können das unter Einstellungen > Analyse ausschalten, in der App oder im Web.",
       posthogMobile:
-        "<strong>App:</strong> Die App sendet immer Fehlerberichte mit Gerätetyp, Betriebssystem und App-Version, ohne eine ID auf Ihrem Gerät zu speichern. Nur mit Ihrer Einwilligung (Einstellungen > Analyse) speichert sie eine zufällige ID auf Ihrem Gerät und sendet die aufgerufenen Bildschirme, wann Sie die App öffnen und welche Hinweise Sie sehen oder antippen (etwa eine Einladung oder einen Update-Hinweis), jeweils verknüpft mit Ihrer Konto-ID. PostHog ermittelt aus Ihrer IP-Adresse Ihren ungefähren Standort und verwirft die IP-Adresse dann. Unter Android liest die App die Installationsquelle von Google Play nur aus, um einen Einladungslink zu öffnen; sie geht nicht an PostHog.",
+        "<strong>App:</strong> Die App sendet immer Fehlerberichte mit Gerätetyp, Betriebssystem und App-Version, ohne eine ID auf Ihrem Gerät zu speichern. Nur mit Ihrer Einwilligung (Einstellungen > Analyse) speichert sie eine zufällige ID auf Ihrem Gerät und sendet die aufgerufenen Bildschirme, wann Sie die App öffnen, wie lange der Start dauert und wie viele Daten sie zwischengespeichert hat, und welche Hinweise Sie sehen oder antippen (etwa eine Einladung oder einen Update-Hinweis), jeweils verknüpft mit Ihrer Konto-ID. PostHog ermittelt aus Ihrer IP-Adresse Ihren ungefähren Standort und verwirft die IP-Adresse dann. Unter Android liest die App die Installationsquelle von Google Play nur aus, um einen Einladungslink zu öffnen; sie geht nicht an PostHog.",
       posthogAi:
         "Außerdem senden wir KI-Nutzungsdaten (Modell, Tokens, Antwortzeit, Kosten), nie Prompts oder Antworten. Siehe die <link>Datenschutzerklärung von PostHog</link>.",
     },
@@ -216,7 +216,7 @@ export const legal = {
       intro:
         "Soweit wir uns auf berechtigte Interessen stützen, können Sie aus Gründen, die sich aus Ihrer besonderen Situation ergeben, jederzeit widersprechen (Art. 21 DSGVO). Bei der Analyse brauchen Sie keinen Grund anzugeben.",
       signedIn:
-        "<strong>Angemeldet:</strong> Schalten Sie die Nutzungsanalyse unter Einstellungen > Analyse aus, in der App oder im Web, oder schreiben Sie an support@flatsby.com. Wir beenden dann die Nutzungsanalyse für Ihr Konto. Die Bildschirmanalyse, die Sie in der App erlaubt haben, bleibt an, bis Sie sie dort ausschalten. Fehlerberichte und KI-Nutzungsdaten (Modell, Tokens, Kosten) senden wir weiter, um Fehler zu beheben und Kosten zu kontrollieren; dem können Sie per E-Mail widersprechen.",
+        "<strong>Angemeldet:</strong> Schalten Sie die Nutzungsanalyse unter Einstellungen > Analyse aus, in der App oder im Web, oder schreiben Sie an support@flatsby.com. Wir beenden dann die Nutzungsanalyse für Ihr Konto. Die Bildschirm- und Startanalyse, die Sie in der App erlaubt haben, bleibt an, bis Sie sie dort ausschalten. Fehlerberichte und KI-Nutzungsdaten (Modell, Tokens, Kosten) senden wir weiter, um Fehler zu beheben und Kosten zu kontrollieren; dem können Sie per E-Mail widersprechen.",
       visitor:
         "<strong>Nicht angemeldet:</strong> Wir können Sie nicht wiedererkennen. Aktivieren Sie daher Global Privacy Control oder Do Not Track in Ihrem Browser. Dann zählen wir Ihre Besuche nicht.",
     },

@@ -103,7 +103,7 @@ const timingMiddleware = t.middleware(
       console.log(`[TRPC] ${path} took ${durationMs}ms to execute`);
     }
 
-    if (ctx.session && type === "mutation" && !UNLOGGED_MUTATIONS.has(path)) {
+    if (ctx.session && !UNLOGGED_MUTATIONS.has(path)) {
       const isStream = result.ok && Symbol.asyncIterator in Object(result.data);
       captureUserEvent({
         user: ctx.session.user,
@@ -111,6 +111,7 @@ const timingMiddleware = t.middleware(
         headers: ctx.headers,
         additionalProperties: {
           procedure: path,
+          type,
           authMs: ctx.authMs,
           groupId:
             groupIdOf(await getRawInput()) ??
