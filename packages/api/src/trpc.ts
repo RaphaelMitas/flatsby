@@ -107,10 +107,11 @@ const timingMiddleware = t.middleware(
       const isStream = result.ok && Symbol.asyncIterator in Object(result.data);
       captureUserEvent({
         user: ctx.session.user,
-        event: type === "mutation" ? path : `trpc_${type}`,
+        event: path,
         headers: ctx.headers,
         additionalProperties: {
           procedure: path,
+          type,
           authMs: ctx.authMs,
           groupId:
             groupIdOf(await getRawInput()) ??
