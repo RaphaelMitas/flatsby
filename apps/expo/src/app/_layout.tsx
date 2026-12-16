@@ -37,6 +37,7 @@ import {
   ShoppingStoreProvider,
   useShoppingStore,
 } from "~/utils/shopping-store";
+import { cancelStartup, recordStartup } from "~/utils/startup-timing";
 
 export default function RootLayout() {
   const posthog = usePostHogClient();
@@ -107,7 +108,7 @@ const StackLayout = () => {
   const { data, isPending } = useSession();
   const [sessionResolved, setSessionResolved] = useState(!isPending);
   if (!isPending && !sessionResolved) setSessionResolved(true);
-  const { hydrated } = useShoppingStore();
+  const { hydrated, selectedGroupId } = useShoppingStore();
   const { storedTheme } = useTheme();
   const isRestoring = useIsRestoring();
   const userId = data?.user.id;
@@ -115,6 +116,22 @@ const StackLayout = () => {
   useEffect(() => {
     if (!isRestoring && sessionResolved && !userId) clearQueryCache();
   }, [isRestoring, sessionResolved, userId]);
+
+  useEffect(() => {
+    if (storedTheme) recordStartup("themeMs");
+    if (hydrated) recordStartup("storeMs");
+    if (sessionResolved || userId) recordStartup("sessionMs");
+    if (!isRestoring) recordStartup("restoredMs");
+    if (hydrated && sessionResolved && (!userId || !selectedGroupId))
+      cancelStartup();
+  }, [
+    storedTheme,
+    hydrated,
+    sessionResolved,
+    isRestoring,
+    userId,
+    selectedGroupId,
+  ]);
 
   if ((!sessionResolved && !data) || !hydrated || isRestoring || !storedTheme) {
     return <View className="bg-background flex-1" />;

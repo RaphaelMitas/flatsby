@@ -103,11 +103,11 @@ const timingMiddleware = t.middleware(
       console.log(`[TRPC] ${path} took ${durationMs}ms to execute`);
     }
 
-    if (ctx.session && type === "mutation" && !UNLOGGED_MUTATIONS.has(path)) {
+    if (ctx.session && !UNLOGGED_MUTATIONS.has(path)) {
       const isStream = result.ok && Symbol.asyncIterator in Object(result.data);
       captureUserEvent({
         user: ctx.session.user,
-        event: path,
+        event: type === "mutation" ? path : `trpc_${type}`,
         headers: ctx.headers,
         additionalProperties: {
           procedure: path,

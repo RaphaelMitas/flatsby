@@ -17,6 +17,7 @@ import { prefetch, trpc } from "~/utils/api";
 import { useSession } from "~/utils/auth/auth-client";
 import { useEveningReminders } from "~/utils/evening-reminders";
 import { useShoppingStore } from "~/utils/shopping-store";
+import { recordStartup } from "~/utils/startup-timing";
 
 const houseIcon = LucideIcon.getImageSourceSync("house", 20);
 const shoppingBasketIcon = LucideIcon.getImageSourceSync("shopping-basket", 20);
@@ -84,6 +85,10 @@ export default function TabLayout() {
       );
     }
   }, [selectedGroupId, selectedShoppingListId, session.data?.user]);
+
+  useEffect(() => {
+    if (tabsShown) recordStartup("tabsMs");
+  }, [tabsShown]);
 
   if (!session.data?.user) {
     return <Redirect href="/auth/login" />;

@@ -329,6 +329,24 @@ describe("shoppingList.getCategoryCounts", () => {
       data: { counts: { dairy: 2, [custom]: 1, other: 7 }, total: 10 },
     });
   });
+
+  it("reports how long the query took, under one event name", async () => {
+    fakeDb.select.mockReturnValueOnce(countRows);
+    await counts(legacyExpoHeaders());
+
+    expect(captureUserEvent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        user: testUser,
+        event: "trpc_query",
+        additionalProperties: expect.objectContaining({
+          procedure: "getCategoryCounts",
+          groupId: 3,
+          ok: true,
+          durationMs: expect.any(Number),
+        }),
+      }),
+    );
+  });
 });
 
 describe("shoppingList.suggestItems", () => {

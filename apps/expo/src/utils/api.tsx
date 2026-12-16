@@ -1,5 +1,8 @@
 import type { AppRouter } from "@flatsby/api";
-import type { PersistQueryClientOptions } from "@tanstack/react-query-persist-client";
+import type {
+  PersistedClient,
+  PersistQueryClientOptions,
+} from "@tanstack/react-query-persist-client";
 import type { Operation } from "@trpc/client";
 import type { TRPCQueryOptions } from "@trpc/tanstack-react-query";
 import type { NetworkState } from "expo-network";
@@ -34,6 +37,11 @@ import { authClient } from "./auth/auth-client";
 import { getBaseUrl } from "./base-url";
 import { languageTags } from "./intl-provider";
 import { reportTRPCFailure } from "./report-trpc-error";
+import {
+  recordStartup,
+  startupFetching,
+  timeStartupPersist,
+} from "./startup-timing";
 
 focusManager.setEventListener((setFocused) => {
   const subscription = AppState.addEventListener("change", (state) =>
@@ -70,18 +78,31 @@ export const queryClient = new QueryClient({
 
 const storagePersister = createAsyncStoragePersister({
   storage: AsyncStorage,
-  serialize: superjson.stringify,
-  deserialize: superjson.parse,
+  serialize: (client) => timeStartupPersist(() => superjson.stringify(client)),
+  deserialize: (cached) => {
+    recordStartup("restoreReadMs");
+    recordStartup("cacheChars", cached.length);
+    const client = superjson.parse<PersistedClient>(cached);
+    recordStartup("restoreParsedMs");
+    recordStartup("cacheQueries", client.clientState.queries.length);
+    return client;
+  },
 });
 
 export const persistOptions = {
   persister: {
     ...storagePersister,
-    persistClient: (client) =>
-      queryClient.isMutating({ predicate: (m) => !m.state.isPaused }) > 0 ||
-      queryClient.isFetching() > 0
-        ? undefined
-        : storagePersister.persistClient(client),
+    restoreClient: () => {
+      recordStartup("restoreStartMs");
+      return storagePersister.restoreClient();
+    },
+    persistClient: (client) => {
+      const busy =
+        queryClient.isMutating({ predicate: (m) => !m.state.isPaused }) > 0 ||
+        queryClient.isFetching() > 0;
+      startupFetching(busy);
+      return busy ? undefined : storagePersister.persistClient(client);
+    },
   },
   maxAge: CACHE_MAX_AGE,
   dehydrateOptions: {
