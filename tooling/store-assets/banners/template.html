@@ -25,6 +25,7 @@
         position: absolute;
         background-color: #09090b;
         background-repeat: no-repeat;
+        background-size: 100% auto;
         overflow: hidden;
         z-index: 2;
       }
@@ -159,7 +160,6 @@
                 borderRadius: card ? `${CARD_RADIUS * s}px` : px(c.w * 0.045),
                 boxShadow: `0 ${px(c.w * 0.02)} ${px(c.w * 0.07)} rgba(9, 9, 11, 0.28)`,
                 backgroundImage: `url("${src(crop)}")`,
-                backgroundSize: `${naturalWidth * s}px auto`,
               },
               group,
             );
