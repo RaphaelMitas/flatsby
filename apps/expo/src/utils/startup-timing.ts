@@ -35,7 +35,6 @@ export function recordStartup(name: string, value = sinceLaunch()) {
 }
 
 export function startupFetching(busy: boolean, struggling: boolean) {
-  if (finished) return;
   if (struggling) return endStartup();
   if (report.homeMs === undefined) return;
   if (busy) fetchedSinceHome = true;

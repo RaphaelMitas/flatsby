@@ -127,7 +127,7 @@ export const legal = {
       website: "Website:",
       websiteIp: "IP address and browser details",
       websiteViews:
-        "Pages you open, referring website and campaign tags; when signed in, your actions",
+        "Pages you open, referring website and campaign tags; when signed in, your actions and data loads, with their duration",
       websiteSession:
         "When signed in: a session cookie and login records (IP address, browser)",
       mobile: "App:",
@@ -135,16 +135,16 @@ export const legal = {
       mobileDevice:
         "Device type, operating system and app version; with your consent, a random device ID",
       mobileViews:
-        "Actions you take; with your consent, screens you open and prompts you see or tap",
+        "Actions you take and data loads, with their duration; with your consent, screens you open, prompts you see or tap, how long the app takes to start and how much data it has cached",
       errors: "Error reports, occasionally including content you entered",
     },
     basis: {
       contract:
         "<strong>Contract (Art. 6(1)(b) GDPR):</strong> providing Flatsby, including automatic AI categories and receipt scanning",
       consent:
-        "<strong>Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG):</strong> screen analytics in the app, including the device ID it uses",
+        "<strong>Consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG):</strong> screen and start-up analytics in the app, including the device ID it uses",
       interests:
-        "<strong>Legitimate interests (Art. 6(1)(f) GDPR):</strong> running the website securely; usage analytics of your actions on the website and in the app, to learn how people find and use Flatsby; error reports, to fix bugs (in the app without storing anything on your device, § 25(2) no. 2 TDDDG); AI usage metrics, to control costs; login session records, to protect your account; counting sign-in attempts per IP address and per email address (hashed), to stop abuse",
+        "<strong>Legitimate interests (Art. 6(1)(f) GDPR):</strong> running the website securely; usage analytics of your actions and data loads on the website and in the app, to learn how people find and use Flatsby and how fast it runs; error reports, to fix bugs (in the app without storing anything on your device, § 25(2) no. 2 TDDDG); AI usage metrics, to control costs; login session records, to protect your account; counting sign-in attempts per IP address and per email address (hashed), to stop abuse",
       obligations:
         "<strong>Legal obligation (Art. 6(1)(c) GDPR):</strong> keeping invoices and payment records under tax and commercial law",
       required:

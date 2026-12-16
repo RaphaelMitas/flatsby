@@ -135,7 +135,7 @@ export const legal = {
       website: "Website:",
       websiteIp: "IP-Adresse und Browserangaben",
       websiteViews:
-        "Aufgerufene Seiten, verweisende Website und Kampagnenangaben; im angemeldeten Zustand Ihre Aktionen",
+        "Aufgerufene Seiten, verweisende Website und Kampagnenangaben; im angemeldeten Zustand Ihre Aktionen sowie Abrufe Ihrer Daten und deren Dauer",
       websiteSession:
         "Im angemeldeten Zustand: ein Sitzungscookie und Anmeldesitzungen (IP-Adresse, Browser)",
       mobile: "App:",
@@ -143,16 +143,16 @@ export const legal = {
       mobileDevice:
         "Gerätetyp, Betriebssystem und App-Version; mit Ihrer Einwilligung eine zufällige Geräte-ID",
       mobileViews:
-        "Ihre Aktionen; mit Ihrer Einwilligung aufgerufene Bildschirme und gesehene oder angetippte Hinweise",
+        "Ihre Aktionen sowie Abrufe Ihrer Daten und deren Dauer; mit Ihrer Einwilligung aufgerufene Bildschirme, gesehene oder angetippte Hinweise, die Startdauer der App und die Menge der zwischengespeicherten Daten",
       errors: "Fehlerberichte, vereinzelt mit von Ihnen eingegebenen Inhalten",
     },
     basis: {
       contract:
         "<strong>Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO):</strong> Bereitstellung von Flatsby, einschließlich der automatischen KI-Kategorisierung und des Scannens von Belegen",
       consent:
-        "<strong>Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG):</strong> Bildschirmanalyse in der App, einschließlich der dafür genutzten Geräte-ID",
+        "<strong>Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG):</strong> Bildschirm- und Startanalyse in der App, einschließlich der dafür genutzten Geräte-ID",
       interests:
-        "<strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> sicherer Betrieb der Website; Nutzungsanalyse Ihrer Aktionen auf der Website und in der App, um zu verstehen, wie Menschen Flatsby finden und nutzen; Fehlerberichte, um Fehler zu beheben (in der App, ohne etwas auf Ihrem Gerät zu speichern, § 25 Abs. 2 Nr. 2 TDDDG); KI-Nutzungsdaten, um die Kosten zu kontrollieren; Anmeldesitzungen, um Ihr Konto zu schützen; Anmeldeversuche pro IP-Adresse und pro E-Mail-Adresse (gehasht) zählen, um Missbrauch zu verhindern",
+        "<strong>Berechtigte Interessen (Art. 6 Abs. 1 lit. f DSGVO):</strong> sicherer Betrieb der Website; Nutzungsanalyse Ihrer Aktionen und Datenabrufe auf der Website und in der App, um zu verstehen, wie Menschen Flatsby finden und nutzen und wie schnell es läuft; Fehlerberichte, um Fehler zu beheben (in der App, ohne etwas auf Ihrem Gerät zu speichern, § 25 Abs. 2 Nr. 2 TDDDG); KI-Nutzungsdaten, um die Kosten zu kontrollieren; Anmeldesitzungen, um Ihr Konto zu schützen; Anmeldeversuche pro IP-Adresse und pro E-Mail-Adresse (gehasht) zählen, um Missbrauch zu verhindern",
       obligations:
         "<strong>Rechtliche Verpflichtung (Art. 6 Abs. 1 lit. c DSGVO):</strong> Aufbewahrung von Rechnungen und Zahlungsbelegen nach Steuer- und Handelsrecht",
       required:
