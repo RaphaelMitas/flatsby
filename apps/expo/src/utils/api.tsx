@@ -101,12 +101,14 @@ export const persistOptions = {
         queryClient.isFetching() > 0;
       startupFetching(
         busy,
-        () =>
-          queryClient.getQueryCache().findAll({
-            predicate: ({ state }) =>
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .some(
+            ({ state }) =>
               state.fetchStatus === "paused" ||
               (state.fetchStatus === "fetching" && state.fetchFailureCount > 0),
-          }).length > 0,
+          ),
       );
       return busy ? undefined : storagePersister.persistClient(client);
     },

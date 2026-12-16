@@ -11,15 +11,21 @@ const { executeJavaScriptBundleEntryPointStart: bundleStart } = z
 const launch = bundleStart ?? performance.now();
 const sinceLaunch = () => Math.round(performance.now() - launch);
 
+const HOME_DEADLINE_MS = 30_000;
+
 const report: Record<string, number> = {};
 let finished = false;
 let fetchedSinceHome = false;
 
 const backgrounding = AppState.addEventListener("change", (state) => {
-  if (state !== "active") cancelStartup();
+  if (state !== "active") endStartup();
 });
 
-export function cancelStartup() {
+setTimeout(() => {
+  if (report.homeMs === undefined) endStartup();
+}, HOME_DEADLINE_MS);
+
+export function endStartup() {
   finished = true;
   backgrounding.remove();
 }
@@ -28,9 +34,9 @@ export function recordStartup(name: string, value = sinceLaunch()) {
   report[name] ??= value;
 }
 
-export function startupFetching(busy: boolean, struggling: () => boolean) {
+export function startupFetching(busy: boolean, struggling: boolean) {
   if (finished) return;
-  if (struggling()) return cancelStartup();
+  if (struggling) return endStartup();
   if (report.homeMs === undefined) return;
   if (busy) fetchedSinceHome = true;
   else if (fetchedSinceHome) recordStartup("freshMs");
@@ -47,7 +53,7 @@ export function timeStartupPersist(serialize: () => string) {
   report.persistCount = (report.persistCount ?? 0) + 1;
   report.persistChars = serialized.length;
   if (report.freshMs !== undefined) {
-    cancelStartup();
+    endStartup();
     recordStartup("sentMs");
     if (__DEV__) console.log("[startup]", report);
     getPostHog().capture("app_startup", {

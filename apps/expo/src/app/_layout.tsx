@@ -37,7 +37,7 @@ import {
   ShoppingStoreProvider,
   useShoppingStore,
 } from "~/utils/shopping-store";
-import { cancelStartup, recordStartup } from "~/utils/startup-timing";
+import { endStartup, recordStartup } from "~/utils/startup-timing";
 
 export default function RootLayout() {
   const posthog = usePostHogClient();
@@ -127,7 +127,7 @@ const StackLayout = () => {
     if (sessionResolved || userId) recordStartup("sessionMs");
     if (!isRestoring) recordStartup("restoredMs");
     if (hydrated && sessionResolved && (!userId || !selectedGroupId))
-      cancelStartup();
+      endStartup();
   }, [
     storedTheme,
     hydrated,

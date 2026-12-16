@@ -81,6 +81,10 @@ describe("redactInvitePath", () => {
       "https://x.test/auth/login?next=%2Fjoin%2F[code]%3Fp%3D41",
     ],
     [
+      "https://x.test/auth/login?next=%2fjoin%2fK7Q4M2XP",
+      "https://x.test/auth/login?next=%2fjoin%2f[code]",
+    ],
+    [
       "https://x.test/auth/name?next=%252Fjoin%252FK7Q4M2XP&from=passkey",
       "https://x.test/auth/name?next=%252Fjoin%252F[code]&from=passkey",
     ],
