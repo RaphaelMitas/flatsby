@@ -76,9 +76,10 @@ describe("invitePath", () => {
 describe("redactInvitePath", () => {
   it.each([
     ["https://x.test/join/K7Q4-M2XP?p=41", "https://x.test/join/[code]?p=41"],
+    ["https://x.test/join/K7Q4%20M2XP", "https://x.test/join/[code]"],
     [
       "https://x.test/auth/login?next=%2Fjoin%2FK7Q4M2XP%3Fp%3D41",
-      "https://x.test/auth/login?next=%2Fjoin%2F[code]%3Fp%3D41",
+      "https://x.test/auth/login?next=%2Fjoin%2F[code]",
     ],
     [
       "https://x.test/auth/login?next=%2fjoin%2fK7Q4M2XP",

@@ -39,14 +39,14 @@ export const settings = {
     consentSection: "Optional, with your consent",
     screens: "Screens and app use",
     screensBody:
-      "Screens, app opens and prompts you see or tap. Uses an ID on this device",
+      "Screens, app opens and how long they take, and prompts you see or tap. Uses an ID on this device",
     footer:
       "Linked to your account. Crash reports are always sent. <link>Details</link>",
     sheetTitle: "Share usage with Flatsby",
     sheetBody:
       "Optional, with your consent, to find and fix problems. Linked to your account via an ID on this device. Shared only with PostHog (EU servers, US access possible under EU safeguards). Withdraw anytime in Settings. <link>Details</link>",
     screensKept:
-      "Screens, app opens and prompts you see or tap. Kept 12 months",
+      "Screens, app opens and how long they take, and prompts you see or tap. Kept 12 months",
     done: "Done",
     invite: "Help us fix what bugs you",
     inviteAction: "Share usage",

@@ -43,14 +43,14 @@ export const settings = {
     consentSection: "Freiwillig, mit deiner Einwilligung",
     screens: "Bildschirme und App-Nutzung",
     screensBody:
-      "Bildschirme, App-Starts und Hinweise, die du siehst oder antippst. Nutzt eine ID auf diesem Gerät",
+      "Bildschirme, App-Starts und deren Dauer sowie Hinweise, die du siehst oder antippst. Nutzt eine ID auf diesem Gerät",
     footer:
       "Mit deinem Konto verknüpft. Absturzberichte werden immer gesendet. <link>Details</link>",
     sheetTitle: "Nutzung mit Flatsby teilen",
     sheetBody:
       "Freiwillig, mit deiner Einwilligung, um Probleme zu finden und zu beheben. Mit deinem Konto verknüpft über eine ID auf diesem Gerät. Nur an PostHog (Server in der EU, Zugriff aus den USA unter EU-Garantien möglich). Jederzeit in den Einstellungen widerrufbar. <link>Details</link>",
     screensKept:
-      "Bildschirme, App-Starts und Hinweise, die du siehst oder antippst. 12 Monate gespeichert",
+      "Bildschirme, App-Starts und deren Dauer sowie Hinweise, die du siehst oder antippst. 12 Monate gespeichert",
     done: "Fertig",
     invite: "Hilf uns, Störendes zu beheben",
     inviteAction: "Nutzung teilen",
