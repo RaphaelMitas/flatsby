@@ -56,6 +56,10 @@ export default function RootLayout() {
                   client={queryClient}
                   persistOptions={persistOptions}
                   onSuccess={() => {
+                    recordStartup(
+                      "cacheQueries",
+                      queryClient.getQueryCache().getAll().length,
+                    );
                     void queryClient.resumePausedMutations();
                   }}
                 >

@@ -7,6 +7,7 @@ import {
   outlivesAnyInvite,
   parsePlaceholderId,
   readInviteReferrer,
+  redactInvitePath,
   safeRedirectPath,
 } from "./invite";
 
@@ -70,4 +71,20 @@ describe("invitePath", () => {
       expect(parsePlaceholderId(value)).toBeUndefined();
     },
   );
+});
+
+describe("redactInvitePath", () => {
+  it.each([
+    ["https://x.test/join/K7Q4-M2XP?p=41", "https://x.test/join/[code]?p=41"],
+    [
+      "https://x.test/auth/login?next=%2Fjoin%2FK7Q4M2XP%3Fp%3D41",
+      "https://x.test/auth/login?next=%2Fjoin%2F[code]%3Fp%3D41",
+    ],
+    [
+      "https://x.test/auth/name?next=%252Fjoin%252FK7Q4M2XP&from=passkey",
+      "https://x.test/auth/name?next=%252Fjoin%252F[code]&from=passkey",
+    ],
+  ])("hides the code in %s", (url, redacted) => {
+    expect(redactInvitePath(url)).toBe(redacted);
+  });
 });

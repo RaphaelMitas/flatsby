@@ -84,7 +84,6 @@ const storagePersister = createAsyncStoragePersister({
     recordStartup("cacheChars", cached.length);
     const client = superjson.parse<PersistedClient>(cached);
     recordStartup("restoreParsedMs");
-    recordStartup("cacheQueries", client.clientState.queries.length);
     return client;
   },
 });
@@ -100,7 +99,15 @@ export const persistOptions = {
       const busy =
         queryClient.isMutating({ predicate: (m) => !m.state.isPaused }) > 0 ||
         queryClient.isFetching() > 0;
-      startupFetching(busy);
+      startupFetching(
+        busy,
+        () =>
+          queryClient.getQueryCache().findAll({
+            predicate: ({ state }) =>
+              state.fetchStatus === "paused" ||
+              (state.fetchStatus === "fetching" && state.fetchFailureCount > 0),
+          }).length > 0,
+      );
       return busy ? undefined : storagePersister.persistClient(client);
     },
   },

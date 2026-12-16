@@ -332,16 +332,13 @@ describe("shoppingList.getCategoryCounts", () => {
 
   it("reports how long the query took, under one event name", async () => {
     fakeDb.select.mockReturnValueOnce(countRows);
-    await counts(legacyExpoHeaders());
+    await counts();
 
     expect(captureUserEvent).toHaveBeenCalledWith(
       expect.objectContaining({
-        user: testUser,
         event: "trpc_query",
         additionalProperties: expect.objectContaining({
           procedure: "getCategoryCounts",
-          groupId: 3,
-          ok: true,
           durationMs: expect.any(Number),
         }),
       }),

@@ -3,16 +3,12 @@ import { z } from "zod/v4";
 
 import { getPostHog } from "./analytics/posthog";
 
-const nativeTiming = z
-  .object({
-    startTime: z.number().nullish(),
-    executeJavaScriptBundleEntryPointStart: z.number().nullish(),
-  })
+const { executeJavaScriptBundleEntryPointStart: bundleStart } = z
+  .object({ executeJavaScriptBundleEntryPointStart: z.number().nullish() })
   .catch({})
   .parse("rnStartupTiming" in performance ? performance.rnStartupTiming : {});
 
-const bundleStart = nativeTiming.executeJavaScriptBundleEntryPointStart;
-const launch = nativeTiming.startTime ?? bundleStart ?? performance.now();
+const launch = bundleStart ?? performance.now();
 const sinceLaunch = () => Math.round(performance.now() - launch);
 
 const report: Record<string, number> = {};
@@ -32,7 +28,9 @@ export function recordStartup(name: string, value = sinceLaunch()) {
   report[name] ??= value;
 }
 
-export function startupFetching(busy: boolean) {
+export function startupFetching(busy: boolean, struggling: () => boolean) {
+  if (finished) return;
+  if (struggling()) return cancelStartup();
   if (report.homeMs === undefined) return;
   if (busy) fetchedSinceHome = true;
   else if (fetchedSinceHome) recordStartup("freshMs");
@@ -59,5 +57,3 @@ export function timeStartupPersist(serialize: () => string) {
   }
   return serialized;
 }
-
-if (bundleStart != null) recordStartup("bundleStartMs", bundleStart - launch);
