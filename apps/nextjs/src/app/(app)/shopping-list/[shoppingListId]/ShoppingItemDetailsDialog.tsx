@@ -103,6 +103,7 @@ function ItemDetails({
                 <ClaimerAvatar
                   claimer={memberClaimer(member, currentMemberId)}
                   size="lg"
+                  letters={1}
                 />
                 <span>{member.user.name}</span>
                 {member.id === currentMemberId && (

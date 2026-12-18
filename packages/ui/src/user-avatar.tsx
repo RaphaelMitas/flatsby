@@ -22,6 +22,7 @@ interface UserAvatarProps extends ComponentProps<typeof Avatar> {
   name: string;
   image?: string | null;
   size?: AvatarSize;
+  letters?: number;
   placeholder?: boolean;
   fallbackClassName?: string;
 }
@@ -30,6 +31,7 @@ export function UserAvatar({
   name,
   image,
   size = "md",
+  letters,
   placeholder,
   className,
   fallbackClassName,
@@ -54,7 +56,7 @@ export function UserAvatar({
           fallbackClassName,
         )}
       >
-        {initials(name, config.letters)}
+        {initials(name, letters ?? config.letters)}
       </AvatarFallback>
     </Avatar>
   );
