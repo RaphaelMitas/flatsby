@@ -42,7 +42,6 @@ export const group = {
   },
   details: {
     adminOnly: "Only group administrators can edit group details.",
-    comingSoon: "feature coming soon!",
     description: "Update your group's name and profile picture.",
     nameChanged: "Name changed successfully!",
     nameUpdated: "Group name has been updated successfully.",
@@ -52,7 +51,6 @@ export const group = {
     renameFailed: "unknown error during name change",
     saveChanges: "Save Changes",
     success: "Success!",
-    uploadNew: "Upload New",
   },
   delete: {
     cannotBeUndone: "This action cannot be undone.",

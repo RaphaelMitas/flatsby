@@ -44,7 +44,6 @@ export const group = {
   },
   details: {
     adminOnly: "Nur Admins der Gruppe können die Details bearbeiten.",
-    comingSoon: "Funktion kommt bald!",
     description: "Ändere Namen und Bild deiner Gruppe.",
     nameChanged: "Name erfolgreich geändert!",
     nameUpdated: "Der Gruppenname wurde erfolgreich geändert.",
@@ -54,7 +53,6 @@ export const group = {
     renameFailed: "Unbekannter Fehler beim Ändern des Namens",
     saveChanges: "Änderungen speichern",
     success: "Erledigt!",
-    uploadNew: "Neues hochladen",
   },
   delete: {
     cannotBeUndone: "Das kann nicht rückgängig gemacht werden.",

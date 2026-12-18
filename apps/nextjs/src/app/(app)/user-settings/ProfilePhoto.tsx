@@ -25,8 +25,9 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const fileInput = useRef<HTMLInputElement>(null);
-  const [preview, setPreview] = useState<string>();
+  const [preview, setPreview] = useState<string | null>();
   const [error, setError] = useState<string>();
+  const shown = preview === undefined ? image : preview;
 
   const fail = (message = "settings.profile.photoFailed") => {
     setPreview(undefined);
@@ -63,7 +64,7 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
 
   const remove = () => {
     setError(undefined);
-    setPreview(undefined);
+    setPreview(null);
     removeAvatar.mutate();
   };
 
@@ -71,7 +72,7 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
     <>
       <div className="flex items-center gap-4">
         <div data-testid="profile-photo">
-          <UserAvatar name={name} image={preview ?? image} size="2xl" />
+          <UserAvatar name={name} image={shown} size="2xl" />
         </div>
         <input
           ref={fileInput}
@@ -92,7 +93,7 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
           <Upload className="mr-2 h-4 w-4" />
           {t("settings.profile.changePhoto")}
         </Button>
-        {(preview ?? image) && (
+        {shown && (
           <Button
             variant="ghost"
             disabled={isPending}

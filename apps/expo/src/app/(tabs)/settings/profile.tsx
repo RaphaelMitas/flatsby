@@ -36,7 +36,7 @@ export default function ProfileScreen() {
   const t = useTranslations();
   const queryClient = useQueryClient();
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
-  const [preview, setPreview] = useState<string>();
+  const [preview, setPreview] = useState<string | null>();
   const [photoError, setPhotoError] = useState<string>();
 
   const { data: user } = useSuspenseQuery(
@@ -64,7 +64,7 @@ export default function ProfileScreen() {
   const choosePhoto = async (choice: PhotoChoice) => {
     setPhotoError(undefined);
     if (choice === "remove") {
-      setPreview(undefined);
+      setPreview(null);
       removeAvatar.mutate();
       return;
     }
@@ -130,7 +130,7 @@ export default function ProfileScreen() {
       <ProfileSection
         name={user.name}
         subtitle={user.email}
-        image={preview ?? user.image}
+        image={preview === undefined ? user.image : preview}
         fallbackText={user.name.substring(0, 2).toUpperCase()}
         photoPending={updateAvatar.isPending || removeAvatar.isPending}
         onChoosePhoto={(choice) => void choosePhoto(choice)}
