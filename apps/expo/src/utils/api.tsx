@@ -4,7 +4,6 @@ import type {
   PersistQueryClientOptions,
 } from "@tanstack/react-query-persist-client";
 import type { Operation } from "@trpc/client";
-import type { TRPCQueryOptions } from "@trpc/tanstack-react-query";
 import type { NetworkState } from "expo-network";
 import { AppState, Platform } from "react-native";
 import * as Application from "expo-application";
@@ -127,18 +126,6 @@ export function clearQueryCache() {
   void storagePersister.removeClient();
 }
 
-// biome-ignore lint/suspicious/noExplicitAny: generic constraint must accept any query options shape
-export function prefetch<T extends ReturnType<TRPCQueryOptions<any>>>(
-  queryOptions: T,
-) {
-  if (queryOptions.queryKey[1]?.type === "infinite") {
-    // biome-ignore lint/suspicious/noExplicitAny: infinite query options are not statically distinguishable here
-    void queryClient.prefetchInfiniteQuery(queryOptions as any);
-  } else {
-    void queryClient.prefetchQuery(queryOptions);
-  }
-}
-
 export async function apiHeaders() {
   const headers = new Map<string, string>();
   headers.set("x-trpc-source", "expo-react");
@@ -168,6 +155,14 @@ async function getHeaders({ opList }: { opList: readonly Operation[] }) {
   return headers;
 }
 
+let requestSent = () => {};
+
+export const whenRequestSent = (timeoutMs: number) =>
+  new Promise<void>((resolve) => {
+    requestSent = resolve;
+    setTimeout(resolve, timeoutMs);
+  });
+
 const trpcClient = createTRPCClient<AppRouter>({
   links: [
     loggerLink({
@@ -178,7 +173,10 @@ const trpcClient = createTRPCClient<AppRouter>({
       transformer: superjson,
       url: `${getBaseUrl()}/api/trpc`,
       headers: getHeaders,
-      fetch: (url, options) => fetch(url, { ...options, credentials: "omit" }),
+      fetch: (url, options) => {
+        requestSent();
+        return fetch(url, { ...options, credentials: "omit" });
+      },
     }),
   ],
 });
