@@ -5,7 +5,6 @@ import { msg } from "@flatsby/i18n/message-key";
 
 import { categoryKeySchema } from "./categories";
 import { formatDateShort } from "./dates";
-import { initials } from "./initials";
 
 export const shoppingListNameSchema = z
   .string()
@@ -158,7 +157,6 @@ export const suggestItemsOutputSchema = z.object({
 
 export interface ItemClaimer {
   name: string | null;
-  initial: string;
   image: string | null;
   mine: boolean;
 }
@@ -173,7 +171,6 @@ export const memberClaimer = (
   currentMemberId: number | undefined,
 ): ItemClaimer => ({
   name: member.user.name,
-  initial: initials(member.user.name, 1),
   image: member.user.image ?? null,
   mine: member.id === currentMemberId,
 });
@@ -187,7 +184,7 @@ export const itemClaimer = (
   const member = groupMembers.find((m) => m.id === item.claimedByGroupMemberId);
   if (!member) {
     const mine = item.claimedByGroupMemberId === currentMemberId;
-    return { name: null, initial: "?", image: null, mine };
+    return { name: null, image: null, mine };
   }
   return memberClaimer(member, currentMemberId);
 };

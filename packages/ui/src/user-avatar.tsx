@@ -1,5 +1,7 @@
 "use client";
 
+import type { ComponentProps } from "react";
+
 import { initials } from "@flatsby/validators/initials";
 
 import { cn } from ".";
@@ -16,12 +18,12 @@ const sizeConfig = {
 
 type AvatarSize = keyof typeof sizeConfig;
 
-interface UserAvatarProps {
+interface UserAvatarProps extends ComponentProps<typeof Avatar> {
   name: string;
   image?: string | null;
   size?: AvatarSize;
   placeholder?: boolean;
-  className?: string;
+  fallbackClassName?: string;
 }
 
 export function UserAvatar({
@@ -30,11 +32,14 @@ export function UserAvatar({
   size = "md",
   placeholder,
   className,
+  fallbackClassName,
+  ...props
 }: UserAvatarProps) {
   const config = sizeConfig[size];
 
   return (
     <Avatar
+      {...props}
       className={cn(
         config.className,
         placeholder && "border-muted-foreground border border-dashed",
@@ -43,7 +48,11 @@ export function UserAvatar({
     >
       <AvatarImage src={image ?? undefined} alt={name} />
       <AvatarFallback
-        className={cn(config.textClass, placeholder && "text-muted-foreground")}
+        className={cn(
+          config.textClass,
+          placeholder && "text-muted-foreground",
+          fallbackClassName,
+        )}
       >
         {initials(name, config.letters)}
       </AvatarFallback>

@@ -11,11 +11,10 @@ describe("itemClaimer", () => {
   it("names the claimer of an open item and marks your own claim", () => {
     expect(
       itemClaimer({ completed: false, claimedByGroupMemberId: 1 }, members, 1),
-    ).toEqual({ name: "anna", initial: "A", image: null, mine: true });
+    ).toEqual({ name: "anna", image: null, mine: true });
     expect(
       itemClaimer({ completed: false, claimedByGroupMemberId: 2 }, members, 1),
     ).toMatchObject({
-      initial: "B",
       image: "https://example.com/ben.jpg",
       mine: false,
     });
@@ -35,7 +34,6 @@ describe("itemClaimer", () => {
     );
     expect(claimer).toEqual({
       name: null,
-      initial: "?",
       image: null,
       mine: false,
     });
@@ -48,7 +46,6 @@ describe("claimerName", () => {
   it("says you for your own claim and the full name for others", () => {
     const anna = {
       name: "Anna Keller",
-      initial: "A",
       image: null,
       mine: false,
     };

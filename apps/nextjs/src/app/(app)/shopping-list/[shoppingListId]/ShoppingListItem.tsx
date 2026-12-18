@@ -224,7 +224,7 @@ const ShoppingListItem = ({
                     title={claimLabel}
                     aria-label={claimLabel}
                     claimer={claimer}
-                    className="h-5 w-5"
+                    size="xs"
                     fallbackClassName="bg-background"
                   />
                 )}

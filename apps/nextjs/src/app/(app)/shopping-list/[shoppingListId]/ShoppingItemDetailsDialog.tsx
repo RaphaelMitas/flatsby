@@ -102,8 +102,7 @@ function ItemDetails({
               >
                 <ClaimerAvatar
                   claimer={memberClaimer(member, currentMemberId)}
-                  className="h-10 w-10"
-                  fallbackClassName="text-sm"
+                  size="lg"
                 />
                 <span>{member.user.name}</span>
                 {member.id === currentMemberId && (
@@ -164,7 +163,7 @@ function ItemDetails({
               >
                 {claimer ? (
                   <>
-                    <ClaimerAvatar claimer={claimer} />
+                    <ClaimerAvatar claimer={claimer} size="sm" />
                     <FactValue>{claimerName(claimer, t)}</FactValue>
                   </>
                 ) : (
