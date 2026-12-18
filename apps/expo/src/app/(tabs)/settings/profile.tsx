@@ -43,9 +43,9 @@ export default function ProfileScreen() {
     trpc.user.getCurrentUser.queryOptions(),
   );
 
-  const failPhoto = (message?: string) => {
+  const failPhoto = (message = "errors.updatePhotoFailed") => {
     setPreview(undefined);
-    setPhotoError(message ?? t("settings.profile.photoFailed"));
+    setPhotoError(message);
   };
 
   const avatarOptions = avatarMutation(
@@ -70,7 +70,7 @@ export default function ProfileScreen() {
     }
     const asset = await pickPicture(choice, { square: true });
     if (asset === "denied") {
-      setPhotoError(t("settings.profile.cameraDenied"));
+      setPhotoError("settings.profile.cameraDenied");
       return;
     }
     if (!asset) return;

@@ -92,10 +92,8 @@ export const settings = {
     removePhoto: "Foto entfernen",
     takePhoto: "Foto aufnehmen",
     choosePhoto: "Foto auswählen",
-    photoFailed:
-      "Dein Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
     cameraDenied:
-      "Flatsby darf die Kamera nicht nutzen. Erlaube den Zugriff in deinen Einstellungen.",
+      "Erlaube den Kamerazugriff in den Einstellungen, um ein Profilfoto aufzunehmen.",
     avatarAlt: "Avatar von {name}",
     userAvatar: "Avatar",
     userDetails: "Profildetails",

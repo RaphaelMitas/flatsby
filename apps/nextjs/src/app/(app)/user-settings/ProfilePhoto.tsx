@@ -29,7 +29,7 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
   const [error, setError] = useState<string>();
   const shown = preview === undefined ? image : preview;
 
-  const fail = (message = "settings.profile.photoFailed") => {
+  const fail = (message = "errors.updatePhotoFailed") => {
     setPreview(undefined);
     setError(message);
   };

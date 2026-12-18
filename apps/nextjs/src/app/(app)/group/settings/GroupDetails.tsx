@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { LoaderCircle } from "lucide-react";
+import { LoaderCircle, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@flatsby/ui/avatar";
@@ -103,6 +103,13 @@ const GroupDetails = ({ groupId }: GroupDetailsProps) => {
                   {group.data.name.substring(0, 2).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
+              <Button disabled variant="outline">
+                <Upload className="mr-2 h-4 w-4" />
+                {t("group.details.uploadNew")}
+              </Button>
+              <div className="text-muted-foreground">
+                {t("group.details.comingSoon")}
+              </div>
             </div>
           </div>
         </div>

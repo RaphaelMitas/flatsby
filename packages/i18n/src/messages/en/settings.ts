@@ -88,9 +88,7 @@ export const settings = {
     removePhoto: "Remove Photo",
     takePhoto: "Take Photo",
     choosePhoto: "Choose Photo",
-    photoFailed: "Couldn't save your photo. Please try again.",
-    cameraDenied:
-      "Flatsby can't use the camera. Allow camera access in your settings.",
+    cameraDenied: "Allow camera access in Settings to take a profile photo.",
     avatarAlt: "{name} Avatar",
     userAvatar: "User Avatar",
     userDetails: "User Details",
