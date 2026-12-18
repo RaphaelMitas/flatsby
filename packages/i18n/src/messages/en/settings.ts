@@ -91,7 +91,6 @@ export const settings = {
     photoFailed: "Couldn't save your photo. Please try again.",
     cameraDenied:
       "Flatsby can't use the camera. Allow camera access in your settings.",
-    photoComingSoon: "Photo upload coming soon!",
     avatarAlt: "{name} Avatar",
     userAvatar: "User Avatar",
     userDetails: "User Details",
@@ -99,8 +98,6 @@ export const settings = {
     userNamePlaceholder: "Enter user name",
     nameChanged: "Name changed successfully!",
     profilePicture: "Profile Picture",
-    uploadNew: "Upload New",
-    featureComingSoon: "feature coming soon!",
   },
   payment: {
     title: "Getting paid",

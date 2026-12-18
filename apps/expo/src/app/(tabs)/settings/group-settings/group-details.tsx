@@ -72,8 +72,6 @@ export default function GroupDetailsScreen() {
         name={group.data.name}
         subtitle={t("group.memberCount", { count: memberCount })}
         fallbackText={group.data.name.substring(0, 2).toUpperCase()}
-        showChangePhoto={isAdmin}
-        disabled={true}
       />
 
       <View className="bg-card gap-4 rounded-lg p-4">

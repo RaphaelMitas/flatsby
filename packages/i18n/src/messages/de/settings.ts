@@ -96,7 +96,6 @@ export const settings = {
       "Dein Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
     cameraDenied:
       "Flatsby darf die Kamera nicht nutzen. Erlaube den Zugriff in deinen Einstellungen.",
-    photoComingSoon: "Foto-Upload kommt bald!",
     avatarAlt: "Avatar von {name}",
     userAvatar: "Avatar",
     userDetails: "Profildetails",
@@ -104,8 +103,6 @@ export const settings = {
     userNamePlaceholder: "Name eingeben",
     nameChanged: "Name erfolgreich geändert!",
     profilePicture: "Profilbild",
-    uploadNew: "Neues hochladen",
-    featureComingSoon: "Funktion kommt bald!",
   },
   payment: {
     title: "Geld bekommen",

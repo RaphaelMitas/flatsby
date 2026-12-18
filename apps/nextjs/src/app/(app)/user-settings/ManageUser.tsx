@@ -11,7 +11,6 @@ import {
   CircleCheckBig,
   CircleExclamationPoint,
   LoaderCircle,
-  Upload,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
@@ -29,10 +28,10 @@ import {
 import { Form, FormControl, FormField } from "@flatsby/ui/form";
 import { Input } from "@flatsby/ui/input";
 import { Label } from "@flatsby/ui/label";
-import { UserAvatar } from "@flatsby/ui/user-avatar";
 import { updateUserNameFormSchema } from "@flatsby/validators/user";
 
 import { useTRPC } from "~/trpc/react";
+import { ProfilePhoto } from "./ProfilePhoto";
 
 const UserDetails = () => {
   const t = useTranslations();
@@ -151,16 +150,7 @@ const UserDetails = () => {
             <Label htmlFor="profile-picture">
               {t("settings.profile.profilePicture")}
             </Label>
-            <div className="flex items-center gap-4">
-              <UserAvatar name={user.name} image={user.image} size="2xl" />
-              <Button disabled variant="outline">
-                <Upload className="mr-2 h-4 w-4" />
-                {t("settings.profile.uploadNew")}
-              </Button>
-              <div className="text-muted-foreground">
-                {t("settings.profile.featureComingSoon")}
-              </div>
-            </div>
+            <ProfilePhoto name={user.name} image={user.image} />
           </div>
         </div>
       </CardContent>

@@ -8,9 +8,11 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
+import { resultMutation } from "@flatsby/api/resultMutation";
 import { translateIfKey } from "@flatsby/i18n/message-key";
 import { updateUserNameFormSchema } from "@flatsby/validators/user";
 
+import type { PhotoChoice } from "~/components/ProfileSection";
 import { PaypalHandleCard } from "~/components/PaypalHandleCard";
 import { ProfileSection } from "~/components/ProfileSection";
 import { TimedAlert } from "~/components/TimedAlert";
@@ -27,15 +29,80 @@ import { Form, FormField, useForm } from "~/lib/ui/form";
 import { Input } from "~/lib/ui/input";
 import { Label } from "~/lib/ui/label";
 import { trpc } from "~/utils/api";
+import { avatarBase64 } from "~/utils/jpeg-base64";
+import { pickPicture } from "~/utils/pick-picture";
 
 export default function ProfileScreen() {
   const t = useTranslations();
   const queryClient = useQueryClient();
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [preview, setPreview] = useState<string>();
+  const [photoError, setPhotoError] = useState<string>();
 
   const { data: user } = useSuspenseQuery(
     trpc.user.getCurrentUser.queryOptions(),
   );
+
+  const showAvatar = (image: string | null) => {
+    queryClient.setQueryData(trpc.user.getCurrentUser.queryKey(), (old) =>
+      old ? { ...old, image } : old,
+    );
+    queryClient.setQueryData(
+      trpc.user.getCurrentUserWithGroups.queryKey(),
+      (old) =>
+        old?.success && old.data.user
+          ? { ...old, data: { ...old.data, user: { ...old.data.user, image } } }
+          : old,
+    );
+    void queryClient.invalidateQueries();
+  };
+
+  const failPhoto = (message?: string) => {
+    setPreview(undefined);
+    setPhotoError(message ?? t("settings.profile.photoFailed"));
+  };
+
+  const updateAvatar = useMutation(
+    trpc.user.updateAvatar.mutationOptions(
+      resultMutation({
+        onSuccess: ({ image }) => showAvatar(image),
+        onFailure: failPhoto,
+      }),
+    ),
+  );
+
+  const removeAvatar = useMutation(
+    trpc.user.removeAvatar.mutationOptions(
+      resultMutation({
+        onSuccess: ({ image }) => {
+          setPreview(undefined);
+          showAvatar(image);
+        },
+        onFailure: failPhoto,
+      }),
+    ),
+  );
+
+  const choosePhoto = async (choice: PhotoChoice) => {
+    setPhotoError(undefined);
+    if (choice === "remove") {
+      removeAvatar.mutate();
+      return;
+    }
+    const asset = await pickPicture(choice, { square: true });
+    if (asset === "denied") {
+      setPhotoError(t("settings.profile.cameraDenied"));
+      return;
+    }
+    if (!asset) return;
+    const imageBase64 = await avatarBase64(asset.uri).catch(() => undefined);
+    if (!imageBase64) {
+      failPhoto();
+      return;
+    }
+    setPreview(`data:image/jpeg;base64,${imageBase64}`);
+    updateAvatar.mutate({ imageBase64 });
+  };
 
   const onUpdateUserNameError = (errorMessage: string) => {
     form.setError("name", {
@@ -84,10 +151,20 @@ export default function ProfileScreen() {
       <ProfileSection
         name={user.name}
         subtitle={user.email}
+        image={preview ?? user.image}
         fallbackText={user.name.substring(0, 2).toUpperCase()}
-        showChangePhoto={true}
-        disabled={true}
+        photoPending={updateAvatar.isPending || removeAvatar.isPending}
+        onChoosePhoto={(choice) => void choosePhoto(choice)}
       />
+
+      {photoError && (
+        <TimedAlert
+          variant="destructive"
+          title={t("common.error")}
+          description={translateIfKey(t, photoError)}
+          onDismiss={() => setPhotoError(undefined)}
+        />
+      )}
 
       <Card className="gap-4">
         <CardHeader>

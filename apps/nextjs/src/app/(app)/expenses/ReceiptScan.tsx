@@ -18,29 +18,12 @@ import {
   RECEIPT_IMAGE_QUALITY,
 } from "@flatsby/validators/expenses/receipt-scan";
 
+import { base64Of, shrunkJpegBase64 } from "~/utils/jpeg";
 import { ReceiptReadingStage } from "./ReceiptReadingStage";
 
 interface ReceiptScanProps {
   receiptScan: ReturnType<typeof useReceiptScan>;
   fileInput: RefObject<HTMLInputElement | null>;
-}
-
-async function receiptBase64(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(
-    1,
-    RECEIPT_IMAGE_MAX_EDGE / Math.max(bitmap.width, bitmap.height),
-  );
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("No canvas");
-  context.fillStyle = "#fff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return base64Of(canvas.toDataURL("image/jpeg", RECEIPT_IMAGE_QUALITY));
 }
 
 async function pdfBase64(file: File) {
@@ -52,8 +35,6 @@ async function pdfBase64(file: File) {
   });
   return base64Of(dataUrl);
 }
-
-const base64Of = (dataUrl: string) => dataUrl.slice(dataUrl.indexOf(",") + 1);
 
 const DOCUMENT_URL = `data:image/svg+xml,${encodeURIComponent(receiptDocument.svg)}`;
 
@@ -97,7 +78,9 @@ export function ReceiptScanButton({
       return;
     }
     setPhotoUrl(URL.createObjectURL(file));
-    void receiptScan.scan("image/jpeg", () => receiptBase64(file));
+    void receiptScan.scan("image/jpeg", () =>
+      shrunkJpegBase64(file, RECEIPT_IMAGE_MAX_EDGE, RECEIPT_IMAGE_QUALITY),
+    );
   };
 
   return (
