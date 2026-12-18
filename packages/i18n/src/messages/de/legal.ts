@@ -111,7 +111,8 @@ export const legal = {
         "Aus der Anmeldung (per E-Mail-Code, Google oder Apple) und aus Ihrem Konto speichern wir:",
       name: "Ihren Namen",
       email: "Ihre E-Mail-Adresse",
-      picture: "Ihr Profilbild (nur Google)",
+      picture:
+        "Ihr Profilbild, von Google oder ein Foto, das Sie hochladen. Ein hochgeladenes Foto speichern wir mit Ihrem Konto und zeigen es den Mitgliedern Ihrer Gruppen und allen, die einen Einladungslink einer Ihrer Gruppen öffnen",
       identifier:
         "Ihre Konto-ID bei Google oder Apple, wenn Sie sich damit anmelden",
       passkeys:

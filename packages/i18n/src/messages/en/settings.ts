@@ -85,6 +85,12 @@ export const settings = {
     success: "Success!",
     nameUpdated: "Your name has been updated successfully.",
     changePhoto: "Change Photo",
+    removePhoto: "Remove Photo",
+    takePhoto: "Take Photo",
+    choosePhoto: "Choose Photo",
+    photoFailed: "Couldn't save your photo. Please try again.",
+    cameraDenied:
+      "Flatsby can't use the camera. Allow camera access in your settings.",
     photoComingSoon: "Photo upload coming soon!",
     avatarAlt: "{name} Avatar",
     userAvatar: "User Avatar",

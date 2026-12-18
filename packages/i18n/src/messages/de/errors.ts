@@ -53,6 +53,7 @@ export const errors = {
   invalidReference: "Ungültiger Verweis auf zugehörige Daten",
   fieldRequired: "{field} ist erforderlich",
   invalidName: "Bitte gib einen gültigen Namen ein",
+  photoNotJpeg: "Dieses Foto ist kein JPEG-Bild",
   monthNotShown: "Dieser Monat wird nicht mehr angezeigt",
   itemisedNotReady: "Euer Jahresbon ist noch nicht fertig",
   databaseFailed: "Datenbankvorgang fehlgeschlagen",
@@ -64,6 +65,8 @@ export const errors = {
     "Das Mitglied konnte gerade nicht entfernt werden. Bitte versuch es noch einmal.",
   updateNameFailed:
     "Dein Name konnte gerade nicht geändert werden. Bitte versuch es noch einmal.",
+  updatePhotoFailed:
+    "Dein Foto konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.",
   updatePaypalHandleFailed:
     "Dein PayPal.me-Name konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.",
   updateConsentFailed:

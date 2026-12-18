@@ -89,6 +89,13 @@ export const settings = {
     success: "Gespeichert!",
     nameUpdated: "Dein Name wurde erfolgreich geändert.",
     changePhoto: "Foto ändern",
+    removePhoto: "Foto entfernen",
+    takePhoto: "Foto aufnehmen",
+    choosePhoto: "Foto auswählen",
+    photoFailed:
+      "Dein Foto konnte nicht gespeichert werden. Bitte versuch es noch einmal.",
+    cameraDenied:
+      "Flatsby darf die Kamera nicht nutzen. Erlaube den Zugriff in deinen Einstellungen.",
     photoComingSoon: "Foto-Upload kommt bald!",
     avatarAlt: "Avatar von {name}",
     userAvatar: "Avatar",
