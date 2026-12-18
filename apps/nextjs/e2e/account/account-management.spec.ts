@@ -98,10 +98,16 @@ test.describe("Account Management", () => {
 
     const remove = authPage.getByTestId("profile-photo-remove");
     await waitForHydration(remove);
+    const removed = refetched(authPage, "user.getCurrentUser");
     await remove.click();
     await expect(photo.getByRole("img")).toBeHidden();
     await expect(photo).toHaveText("E2");
     await expect(remove).toBeHidden();
+    await removed;
+
+    await authPage.reload();
+    await expect(photo).toHaveText("E2");
+    await expect(photo.getByRole("img")).toBeHidden();
   });
 
   test("two-step email confirmation", async ({ authPage, testUser }) => {

@@ -47,6 +47,36 @@ const includedPlan = {
   planName: "Free",
 };
 
+const writeAvatar = Effect.fn("User.writeAvatar")(function* (
+  userId: string,
+  avatar: { image: string; key: string; jpeg: Buffer } | null,
+) {
+  const database = yield* Database;
+  yield* database.query(
+    "transaction: write avatar",
+    (db) =>
+      db.transaction(async (trx) => {
+        await trx
+          .update(users)
+          .set({ image: avatar?.image ?? null })
+          .where(eq(users.id, userId));
+        if (!avatar) {
+          await trx.delete(userAvatars).where(eq(userAvatars.userId, userId));
+          return;
+        }
+        const { key, jpeg } = avatar;
+        await trx
+          .insert(userAvatars)
+          .values({ userId, key, jpeg })
+          .onConflictDoUpdate({
+            target: userAvatars.userId,
+            set: { key, jpeg },
+          });
+      }),
+    { messageKey: "errors.updatePhotoFailed", table: "user_avatar" },
+  );
+});
+
 export const userRouter = createTRPCRouter({
   getCurrentUser: protectedProcedure.query(({ ctx }) => {
     const user = ctx.session.user;
@@ -190,28 +220,9 @@ export const userRouter = createTRPCRouter({
           if (!isJpeg(jpeg)) {
             return yield* Errors.validation("errors.photoNotJpeg");
           }
-          const userId = ctx.session.user.id;
           const key = newAvatarKey();
           const image = avatarUrl(ctx.publicOrigin, key);
-          const database = yield* Database;
-          yield* database.query(
-            "transaction: save avatar",
-            (db) =>
-              db.transaction(async (trx) => {
-                await trx
-                  .insert(userAvatars)
-                  .values({ userId, key, jpeg })
-                  .onConflictDoUpdate({
-                    target: userAvatars.userId,
-                    set: { key, jpeg },
-                  });
-                await trx
-                  .update(users)
-                  .set({ image })
-                  .where(eq(users.id, userId));
-              }),
-            { messageKey: "errors.updatePhotoFailed", table: "user_avatar" },
-          );
+          yield* writeAvatar(ctx.session.user.id, { image, key, jpeg });
           return { image };
         }),
       ),
@@ -223,22 +234,7 @@ export const userRouter = createTRPCRouter({
       runResult(
         ctx,
         Effect.gen(function* () {
-          const userId = ctx.session.user.id;
-          const database = yield* Database;
-          yield* database.query(
-            "transaction: remove avatar",
-            (db) =>
-              db.transaction(async (trx) => {
-                await trx
-                  .delete(userAvatars)
-                  .where(eq(userAvatars.userId, userId));
-                await trx
-                  .update(users)
-                  .set({ image: null })
-                  .where(eq(users.id, userId));
-              }),
-            { messageKey: "errors.updatePhotoFailed", table: "user_avatar" },
-          );
+          yield* writeAvatar(ctx.session.user.id, null);
           return { image: null };
         }),
       ),

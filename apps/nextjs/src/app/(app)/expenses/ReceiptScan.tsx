@@ -18,7 +18,7 @@ import {
   RECEIPT_IMAGE_QUALITY,
 } from "@flatsby/validators/expenses/receipt-scan";
 
-import { base64Of, shrunkJpegBase64 } from "~/utils/jpeg";
+import { base64Of, jpegBase64 } from "~/utils/jpeg";
 import { ReceiptReadingStage } from "./ReceiptReadingStage";
 
 interface ReceiptScanProps {
@@ -79,7 +79,7 @@ export function ReceiptScanButton({
     }
     setPhotoUrl(URL.createObjectURL(file));
     void receiptScan.scan("image/jpeg", () =>
-      shrunkJpegBase64(file, RECEIPT_IMAGE_MAX_EDGE, RECEIPT_IMAGE_QUALITY),
+      jpegBase64(file, RECEIPT_IMAGE_MAX_EDGE, RECEIPT_IMAGE_QUALITY),
     );
   };
 

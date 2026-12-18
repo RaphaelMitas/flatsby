@@ -1,11 +1,11 @@
 "use client";
 
-import type { ApiResult } from "@flatsby/api";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CircleExclamationPoint, Trash, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { avatarMutation } from "@flatsby/api/userCache";
 import { translateIfKey } from "@flatsby/i18n/message-key";
 import { Alert, AlertDescription, AlertTitle } from "@flatsby/ui/alert";
 import { Button } from "@flatsby/ui/button";
@@ -13,7 +13,7 @@ import { UserAvatar } from "@flatsby/ui/user-avatar";
 import { AVATAR_EDGE, AVATAR_QUALITY } from "@flatsby/validators/avatar";
 
 import { useTRPC } from "~/trpc/react";
-import { squareJpegBase64 } from "~/utils/jpeg";
+import { jpegBase64 } from "~/utils/jpeg";
 
 interface ProfilePhotoProps {
   name: string;
@@ -33,51 +33,26 @@ export function ProfilePhoto({ name, image }: ProfilePhotoProps) {
     setError(message);
   };
 
-  const saved = (result: ApiResult<{ image: string | null }>) => {
-    if (!result.success) {
-      fail(result.error.message);
-      return;
-    }
-    const { image } = result.data;
-    queryClient.setQueryData(
-      trpc.user.getCurrentUser.queryKey(),
-      (user) => user && { ...user, image },
-    );
-    queryClient.setQueryData(
-      trpc.user.getCurrentUserWithGroups.queryKey(),
-      (current) =>
-        current?.success && current.data.user
-          ? {
-              ...current,
-              data: { ...current.data, user: { ...current.data.user, image } },
-            }
-          : current,
-    );
-    void queryClient.invalidateQueries();
-  };
-
+  const avatarOptions = avatarMutation(
+    queryClient,
+    trpc.user.getCurrentUser.queryKey(),
+    trpc.user.getCurrentUserWithGroups.queryKey(),
+    { onFailure: fail },
+  );
   const updateAvatar = useMutation(
-    trpc.user.updateAvatar.mutationOptions({
-      onSuccess: saved,
-      onError: () => fail(),
-    }),
+    trpc.user.updateAvatar.mutationOptions(avatarOptions),
   );
   const removeAvatar = useMutation(
-    trpc.user.removeAvatar.mutationOptions({
-      onSuccess: saved,
-      onError: () => fail(),
-    }),
+    trpc.user.removeAvatar.mutationOptions(avatarOptions),
   );
   const isPending = updateAvatar.isPending || removeAvatar.isPending;
 
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setError(undefined);
-    const imageBase64 = await squareJpegBase64(
-      file,
-      AVATAR_EDGE,
-      AVATAR_QUALITY,
-    ).catch(() => undefined);
+    const imageBase64 = await jpegBase64(file, AVATAR_EDGE, AVATAR_QUALITY, {
+      square: true,
+    }).catch(() => undefined);
     if (!imageBase64) {
       fail();
       return;

@@ -8,7 +8,7 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
-import { resultMutation } from "@flatsby/api/resultMutation";
+import { avatarMutation } from "@flatsby/api/userCache";
 import { translateIfKey } from "@flatsby/i18n/message-key";
 import { updateUserNameFormSchema } from "@flatsby/validators/user";
 
@@ -43,49 +43,28 @@ export default function ProfileScreen() {
     trpc.user.getCurrentUser.queryOptions(),
   );
 
-  const showAvatar = (image: string | null) => {
-    queryClient.setQueryData(trpc.user.getCurrentUser.queryKey(), (old) =>
-      old ? { ...old, image } : old,
-    );
-    queryClient.setQueryData(
-      trpc.user.getCurrentUserWithGroups.queryKey(),
-      (old) =>
-        old?.success && old.data.user
-          ? { ...old, data: { ...old.data, user: { ...old.data.user, image } } }
-          : old,
-    );
-    void queryClient.invalidateQueries();
-  };
-
   const failPhoto = (message?: string) => {
     setPreview(undefined);
     setPhotoError(message ?? t("settings.profile.photoFailed"));
   };
 
-  const updateAvatar = useMutation(
-    trpc.user.updateAvatar.mutationOptions(
-      resultMutation({
-        onSuccess: ({ image }) => showAvatar(image),
-        onFailure: failPhoto,
-      }),
-    ),
+  const avatarOptions = avatarMutation(
+    queryClient,
+    trpc.user.getCurrentUser.queryKey(),
+    trpc.user.getCurrentUserWithGroups.queryKey(),
+    { onFailure: failPhoto },
   );
-
+  const updateAvatar = useMutation(
+    trpc.user.updateAvatar.mutationOptions(avatarOptions),
+  );
   const removeAvatar = useMutation(
-    trpc.user.removeAvatar.mutationOptions(
-      resultMutation({
-        onSuccess: ({ image }) => {
-          setPreview(undefined);
-          showAvatar(image);
-        },
-        onFailure: failPhoto,
-      }),
-    ),
+    trpc.user.removeAvatar.mutationOptions(avatarOptions),
   );
 
   const choosePhoto = async (choice: PhotoChoice) => {
     setPhotoError(undefined);
     if (choice === "remove") {
+      setPreview(undefined);
       removeAvatar.mutate();
       return;
     }
