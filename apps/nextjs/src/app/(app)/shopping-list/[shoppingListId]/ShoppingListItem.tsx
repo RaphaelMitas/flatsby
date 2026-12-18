@@ -33,6 +33,7 @@ import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
 import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
+import { ClaimerAvatar } from "./ClaimerAvatar";
 import { ShoppingItemDetailsDialog } from "./ShoppingItemDetailsDialog";
 import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
 import { useShoppingListInvalidation } from "./useShoppingListInvalidation";
@@ -217,20 +218,15 @@ const ShoppingListItem = ({
                   {item.name}
                 </div>
                 {claimer && (
-                  <span
+                  <ClaimerAvatar
                     data-testid={`shopping-list-item-claimed-${item.id}`}
                     role="img"
                     title={claimLabel}
                     aria-label={claimLabel}
-                    className={cn(
-                      "flex size-5 shrink-0 items-center justify-center self-center rounded-full text-xs font-medium",
-                      claimer.mine
-                        ? "bg-primary text-primary-foreground"
-                        : "bg-background text-muted-foreground",
-                    )}
-                  >
-                    {claimer.initial}
-                  </span>
+                    claimer={claimer}
+                    className="h-5 w-5"
+                    fallbackClassName="bg-background"
+                  />
                 )}
                 <div
                   className={cn(

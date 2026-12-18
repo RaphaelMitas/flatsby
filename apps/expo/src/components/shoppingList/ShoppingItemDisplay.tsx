@@ -7,7 +7,7 @@ import { Card, CardContent } from "~/lib/ui/card";
 import { Checkbox } from "~/lib/ui/checkbox";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { cn } from "~/lib/utils";
-import { ClaimerInitial } from "./ClaimerInitial";
+import { ClaimerAvatar } from "./ClaimerAvatar";
 
 export interface ShoppingItemDisplayProps {
   name: string;
@@ -62,13 +62,12 @@ export function ShoppingItemDisplay({
           </View>
         )}
         {claimer && (
-          <ClaimerInitial
+          <ClaimerAvatar
             testID={testID && `${testID}-claimed`}
             accessible
             accessibilityRole="image"
             accessibilityLabel={claimedBy}
-            letter={claimer.initial}
-            mine={claimer.mine}
+            claimer={claimer}
           />
         )}
         <View className="flex-row items-center gap-2">
