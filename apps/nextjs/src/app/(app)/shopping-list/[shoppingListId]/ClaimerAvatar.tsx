@@ -23,7 +23,7 @@ export function ClaimerAvatar({
         className,
       )}
       fallbackClassName={cn(
-        "bg-muted text-muted-foreground font-semibold",
+        "text-muted-foreground font-semibold",
         fallbackClassName,
       )}
     />

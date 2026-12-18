@@ -1,5 +1,7 @@
 import type { DebtPerson } from "@flatsby/validators/expenses/formatting";
 
+import { initials } from "@flatsby/validators/initials";
+
 import { Avatar, AvatarFallback, AvatarImage } from "~/lib/ui/avatar";
 import { cn } from "~/lib/utils";
 
@@ -30,7 +32,7 @@ export function MemberAvatar({
           textClassName,
         )}
       >
-        {person.name.charAt(0).toUpperCase()}
+        {initials(person.name, 1)}
       </AvatarFallback>
     </Avatar>
   );
