@@ -39,6 +39,7 @@ const handler = async (req: NextRequest) => {
       createTRPCContext({
         auth: auth,
         headers: req.headers,
+        publicOrigin: env.BETTER_AUTH_URL,
         signal: req.signal,
         scanReceipt: env.E2E_TESTING ? e2eReceiptScanner : undefined,
       }),

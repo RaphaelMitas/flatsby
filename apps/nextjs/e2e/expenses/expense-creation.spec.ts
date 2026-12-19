@@ -11,6 +11,7 @@ import {
 } from "../helpers/expenses";
 import { addPlaceholder } from "../helpers/group";
 import { waitForHydration } from "../helpers/hydration";
+import { onePixelPng } from "../helpers/images";
 
 test.describe("Expense Creation", () => {
   test("creates an expense with equal split", async ({ authPage }) => {
@@ -326,11 +327,9 @@ test.describe("Expense Creation", () => {
     await waitForHydration(addButton);
     await addButton.click();
 
-    await authPage.getByTestId("receipt-scan-input").setInputFiles({
-      name: "receipt.png",
-      mimeType: "image/png",
-      buffer: Buffer.from(ONE_PIXEL_PNG, "base64"),
-    });
+    await authPage
+      .getByTestId("receipt-scan-input")
+      .setInputFiles(onePixelPng("receipt.png"));
 
     const stage = authPage.getByTestId("receipt-scan-stage");
     await expect(stage.locator('[data-phase="preview"]')).toBeVisible();
@@ -380,6 +379,3 @@ test.describe("Expense Creation", () => {
     );
   });
 });
-
-const ONE_PIXEL_PNG =
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";

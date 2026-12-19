@@ -106,7 +106,8 @@ export const legal = {
         "From your sign-in (email code, Google or Apple) and your account, we store:",
       name: "Your name",
       email: "Your email address",
-      picture: "Your profile picture (Google only)",
+      picture:
+        "Your profile picture, from Google or a photo you upload. We store an uploaded photo with your account and show it to members of your groups and to anyone who opens one of your groups' invite links",
       identifier: "Your Google or Apple account ID, if you sign in with them",
       passkeys:
         "For each passkey, its public key, a name and the date it was created; the private key stays on your device or in your password manager",

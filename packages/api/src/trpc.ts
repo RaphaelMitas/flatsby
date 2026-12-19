@@ -16,6 +16,7 @@ import { captureUserEvent } from "./lib/posthog";
 export const createTRPCContext = async (opts: {
   headers: Headers;
   auth: Auth;
+  publicOrigin: string;
   signal?: AbortSignal;
   scanReceipt?: ReceiptScanner;
 }): Promise<{
@@ -26,6 +27,7 @@ export const createTRPCContext = async (opts: {
   db: typeof db;
   locale: Locale;
   requestId: string;
+  publicOrigin: string;
   signal?: AbortSignal;
   scanReceipt?: ReceiptScanner;
 }> => {
@@ -42,6 +44,7 @@ export const createTRPCContext = async (opts: {
     db,
     locale: localeFromHeaders(opts.headers),
     requestId: crypto.randomUUID(),
+    publicOrigin: opts.publicOrigin,
     signal: opts.signal,
     scanReceipt: opts.scanReceipt,
   };

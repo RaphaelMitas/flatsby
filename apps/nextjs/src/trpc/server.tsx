@@ -15,6 +15,7 @@ import { appRouter, createTRPCContext } from "@flatsby/api";
 import { posthog } from "@flatsby/api/posthog";
 
 import { auth, getSession } from "~/auth/server";
+import { env } from "~/env";
 import { createQueryClient } from "./query-client";
 
 const createContext = cache(async () => {
@@ -25,6 +26,7 @@ const createContext = cache(async () => {
   return createTRPCContext({
     headers: heads,
     auth,
+    publicOrigin: env.BETTER_AUTH_URL,
   });
 });
 

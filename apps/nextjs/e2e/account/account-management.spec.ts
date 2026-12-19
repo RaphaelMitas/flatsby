@@ -3,6 +3,8 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "../fixtures/auth";
 import { createTestExpense } from "../helpers/expenses";
 import { waitForHydration } from "../helpers/hydration";
+import { onePixelPng } from "../helpers/images";
+import { refetched } from "../helpers/refetched";
 
 test.describe("Account Management", () => {
   test("access account deletion settings", async ({ authPage }) => {
@@ -75,6 +77,37 @@ test.describe("Account Management", () => {
 
     await authPage.reload();
     await expect.poll(background).toBe(sandBackground);
+  });
+
+  test("sets and removes a profile photo", async ({ authPage }) => {
+    await authPage.goto("/user-settings");
+    const photo = authPage.getByTestId("profile-photo");
+    const input = authPage.getByTestId("profile-photo-input");
+    await waitForHydration(input);
+
+    const saved = refetched(authPage, "user.getCurrentUser");
+    await input.setInputFiles(onePixelPng("me.png"));
+    await expect(photo.getByRole("img")).toBeVisible();
+    await saved;
+
+    await authPage.reload();
+    await expect(photo.getByRole("img")).toHaveAttribute(
+      "src",
+      /\/api\/avatar\//,
+    );
+
+    const remove = authPage.getByTestId("profile-photo-remove");
+    await waitForHydration(remove);
+    const removed = refetched(authPage, "user.getCurrentUser");
+    await remove.click();
+    await expect(photo.getByRole("img")).toBeHidden();
+    await expect(photo).toHaveText("E2");
+    await expect(remove).toBeHidden();
+    await removed;
+
+    await authPage.reload();
+    await expect(photo).toHaveText("E2");
+    await expect(photo.getByRole("img")).toBeHidden();
   });
 
   test("two-step email confirmation", async ({ authPage, testUser }) => {

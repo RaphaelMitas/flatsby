@@ -103,6 +103,7 @@ export function initAuth(options: {
       "/forget-password/email-otp",
       "/email-otp/request-email-change",
       "/email-otp/change-email",
+      "/update-user",
     ],
     rateLimit: {
       enabled: limitRequests,

@@ -67,4 +67,5 @@ export const testContext = (
   db,
   locale: "en",
   requestId: "request-1",
+  publicOrigin: "https://flatsby.test",
 });

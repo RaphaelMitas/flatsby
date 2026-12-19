@@ -12,9 +12,11 @@ import {
   passkeys,
   sessions,
   shoppingLists,
+  userAvatars,
   users,
   verificationTokens,
 } from "@flatsby/db/schema";
+import { updateAvatarInputSchema } from "@flatsby/validators/avatar";
 import {
   subscriptionDataSchema,
   usageDataSchema,
@@ -36,6 +38,7 @@ import { Database } from "../effect/services/Database";
 import { Errors, getApiResultZod } from "../errors";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
+import { avatarUrl, isJpeg, newAvatarKey } from "../utils/avatar";
 import { getCreditUsage } from "../utils/credits";
 
 const includedPlan = {
@@ -43,6 +46,36 @@ const includedPlan = {
   // i18n-ignore
   planName: "Free",
 };
+
+const writeAvatar = Effect.fn("User.writeAvatar")(function* (
+  userId: string,
+  avatar: { image: string; key: string; jpeg: Buffer } | null,
+) {
+  const database = yield* Database;
+  yield* database.query(
+    "transaction: write avatar",
+    (db) =>
+      db.transaction(async (trx) => {
+        await trx
+          .update(users)
+          .set({ image: avatar?.image ?? null })
+          .where(eq(users.id, userId));
+        if (!avatar) {
+          await trx.delete(userAvatars).where(eq(userAvatars.userId, userId));
+          return;
+        }
+        const { key, jpeg } = avatar;
+        await trx
+          .insert(userAvatars)
+          .values({ userId, key, jpeg })
+          .onConflictDoUpdate({
+            target: userAvatars.userId,
+            set: { key, jpeg },
+          });
+      }),
+    { messageKey: "errors.updatePhotoFailed", table: "user_avatar" },
+  );
+});
 
 export const userRouter = createTRPCRouter({
   getCurrentUser: protectedProcedure.query(({ ctx }) => {
@@ -172,6 +205,37 @@ export const userRouter = createTRPCRouter({
             { messageKey: "errors.updateNameFailed", table: "users" },
           );
           return { user };
+        }),
+      ),
+    ),
+
+  updateAvatar: protectedProcedure
+    .input(updateAvatarInputSchema)
+    .output(getApiResultZod(z.object({ image: z.string() })))
+    .mutation(async ({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const jpeg = Buffer.from(input.imageBase64, "base64");
+          if (!isJpeg(jpeg)) {
+            return yield* Errors.validation("errors.photoNotJpeg");
+          }
+          const key = newAvatarKey();
+          const image = avatarUrl(ctx.publicOrigin, key);
+          yield* writeAvatar(ctx.session.user.id, { image, key, jpeg });
+          return { image };
+        }),
+      ),
+    ),
+
+  removeAvatar: protectedProcedure
+    .output(getApiResultZod(z.object({ image: z.null() })))
+    .mutation(async ({ ctx }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          yield* writeAvatar(ctx.session.user.id, null);
+          return { image: null };
         }),
       ),
     ),

@@ -1,51 +1,33 @@
 import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { ReceiptTextLine } from "@flatsby/validators/expenses/receipt-scan";
 import type { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
-import type { ComponentRef, ReactNode, Ref, RefObject } from "react";
+import type { ComponentRef, Ref, RefObject } from "react";
 import { useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
-import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { useTranslations } from "use-intl";
 
 import { receiptDocument } from "@flatsby/validators/expenses/receipt-document";
-import {
-  RECEIPT_IMAGE_MAX_EDGE,
-  RECEIPT_IMAGE_QUALITY,
-  receiptMarks,
-} from "@flatsby/validators/expenses/receipt-scan";
+import { receiptMarks } from "@flatsby/validators/expenses/receipt-scan";
 
 import type { StageOrigin, StagePhoto } from "./ReceiptReadingStage";
-import type { IconProps } from "~/lib/ui/custom/icons/Icon";
 import type { PictureSource } from "~/utils/pick-picture";
+import { OptionRow } from "~/components/OptionRow";
 import { Alert, AlertDescription, AlertTitle } from "~/lib/ui/alert";
 import { Badge } from "~/lib/ui/badge";
 import { Button } from "~/lib/ui/button";
 import FlatsbyCat from "~/lib/ui/custom/icons/FlatsbyCat";
 import Icon from "~/lib/ui/custom/icons/Icon";
 import { SheetModal } from "~/lib/ui/sheet-modal";
-import { cn, useThemeColors } from "~/lib/utils";
+import { useThemeColors } from "~/lib/utils";
+import { receiptBase64 } from "~/utils/jpeg-base64";
 import { pickPicture } from "~/utils/pick-picture";
 import { recognizeLines } from "../../../modules/receipt-text";
 import { ReceiptReadingStage } from "./ReceiptReadingStage";
 
 type ReceiptScan = ReturnType<typeof useReceiptScan>;
 type Source = PictureSource | "pdf";
-
-async function receiptBase64(uri: string) {
-  const image = await ImageManipulator.manipulate(uri, {
-    maxWidth: RECEIPT_IMAGE_MAX_EDGE,
-    maxHeight: RECEIPT_IMAGE_MAX_EDGE,
-  }).renderAsync();
-  const { base64 } = await image.saveAsync({
-    base64: true,
-    compress: RECEIPT_IMAGE_QUALITY,
-    format: SaveFormat.JPEG,
-  });
-  if (!base64) throw new Error("No image data");
-  return base64;
-}
 
 export function ReceiptScanButton({
   ref,
@@ -220,46 +202,5 @@ export function ReceiptScan({
         }
       />
     </>
-  );
-}
-
-function OptionRow({
-  testID,
-  icon,
-  title,
-  badge,
-  hint,
-  className,
-  onPress,
-}: {
-  testID: string;
-  icon: IconProps["name"];
-  title: string;
-  badge?: ReactNode;
-  hint?: string;
-  className?: string;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      onPress={onPress}
-      className={cn(
-        "border-border active:bg-muted flex-row items-center gap-3 rounded-lg border p-3",
-        className,
-      )}
-    >
-      <View className="bg-muted size-10 items-center justify-center rounded-lg">
-        <Icon name={icon} size={20} color="foreground" />
-      </View>
-      <View className="flex-1">
-        <View className="flex-row items-center gap-2">
-          <Text className="text-foreground font-semibold">{title}</Text>
-          {badge}
-        </View>
-        {hint && <Text className="text-muted-foreground text-sm">{hint}</Text>}
-      </View>
-    </Pressable>
   );
 }

@@ -44,6 +44,10 @@
       "types": "./dist/resultMutation.d.ts",
       "default": "./src/resultMutation.ts"
     },
+    "./userCache": {
+      "types": "./dist/userCache.d.ts",
+      "default": "./src/userCache.ts"
+    },
     "./groupMembersCache": {
       "types": "./dist/groupMembersCache.d.ts",
       "default": "./src/groupMembersCache.ts"
