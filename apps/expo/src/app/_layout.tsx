@@ -15,6 +15,7 @@ import {
   persistOptions,
   queryClient,
   trpc,
+  whenRequestSent,
 } from "~/utils/api";
 
 import "../styles.css";
@@ -27,6 +28,7 @@ import { PostHogProvider, usePostHog } from "posthog-react-native";
 
 import { AnalyticsSync } from "~/components/analytics/AnalyticsSync";
 import { CacheRefreshPill } from "~/components/CacheRefreshPill";
+import { prefetchHome } from "~/components/home/prefetchHome";
 import { InstallReferrer } from "~/components/InstallReferrer";
 import { UpdateNudge } from "~/components/UpdateNudge";
 import { ThemeProvider, useTheme } from "~/lib/ui/theme";
@@ -112,7 +114,8 @@ const StackLayout = () => {
   const { data, isPending } = useSession();
   const [sessionResolved, setSessionResolved] = useState(!isPending);
   if (!isPending && !sessionResolved) setSessionResolved(true);
-  const { hydrated, selectedGroupId } = useShoppingStore();
+  const { hydrated, selectedGroupId, selectedShoppingListId } =
+    useShoppingStore();
   const { storedTheme } = useTheme();
   const isRestoring = useIsRestoring();
   const userId = data?.user.id;
@@ -137,7 +140,21 @@ const StackLayout = () => {
     selectedGroupId,
   ]);
 
-  if ((!sessionResolved && !data) || !hydrated || isRestoring || !storedTheme) {
+  const restored =
+    (sessionResolved || !!data) && hydrated && !isRestoring && !!storedTheme;
+  const [launched, setLaunched] = useState(false);
+
+  useEffect(() => {
+    if (!restored || launched) return;
+    if (!userId || !selectedGroupId) {
+      setLaunched(true);
+      return;
+    }
+    prefetchHome(selectedGroupId, selectedShoppingListId);
+    void whenRequestSent(100).then(() => setLaunched(true));
+  }, [restored, launched, userId, selectedGroupId, selectedShoppingListId]);
+
+  if (!launched) {
     return <View className="bg-background flex-1" />;
   }
 
