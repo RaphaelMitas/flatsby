@@ -23,15 +23,16 @@ import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@flatsby/ui/dialog";
 import { meFirst } from "@flatsby/validators/group";
-import { initials } from "@flatsby/validators/initials";
 import {
   canClaim,
   claimerName,
   itemClaimer,
   itemHistory,
+  memberClaimer,
 } from "@flatsby/validators/shopping-list";
 
 import { useCategories } from "~/hooks/use-categories";
+import { ClaimerAvatar } from "./ClaimerAvatar";
 
 interface ShoppingItemDetailsDialogProps {
   open: boolean;
@@ -99,10 +100,10 @@ function ItemDetails({
                 selected={item.claimedByGroupMemberId === member.id}
                 onClick={() => assign(member.id)}
               >
-                <Initial
-                  letter={initials(member.user.name, 1)}
-                  mine={member.id === currentMemberId}
-                  large
+                <ClaimerAvatar
+                  claimer={memberClaimer(member, currentMemberId)}
+                  size="lg"
+                  letters={1}
                 />
                 <span>{member.user.name}</span>
                 {member.id === currentMemberId && (
@@ -163,7 +164,7 @@ function ItemDetails({
               >
                 {claimer ? (
                   <>
-                    <Initial letter={claimer.initial} mine={claimer.mine} />
+                    <ClaimerAvatar claimer={claimer} size="sm" />
                     <FactValue>{claimerName(claimer, t)}</FactValue>
                   </>
                 ) : (
@@ -314,29 +315,5 @@ function PickerRow({
       <span className="flex-1" />
       {selected && <Check size={18} />}
     </button>
-  );
-}
-
-function Initial({
-  letter,
-  mine,
-  large,
-}: {
-  letter: string;
-  mine: boolean;
-  large?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full font-semibold",
-        large ? "size-10 text-sm" : "size-6 text-xs",
-        mine
-          ? "bg-primary text-primary-foreground"
-          : "bg-muted text-muted-foreground",
-      )}
-    >
-      {letter}
-    </span>
   );
 }

@@ -3,18 +3,21 @@ import { describe, expect, it } from "vitest";
 import { claimerName, itemClaimer } from "./shopping-list";
 
 const members = [
-  { id: 1, user: { name: "anna" } },
-  { id: 2, user: { name: "Ben" } },
+  { id: 1, user: { name: "anna", image: null } },
+  { id: 2, user: { name: "Ben", image: "https://example.com/ben.jpg" } },
 ];
 
 describe("itemClaimer", () => {
   it("names the claimer of an open item and marks your own claim", () => {
     expect(
       itemClaimer({ completed: false, claimedByGroupMemberId: 1 }, members, 1),
-    ).toEqual({ name: "anna", initial: "A", mine: true });
+    ).toEqual({ name: "anna", image: null, mine: true });
     expect(
       itemClaimer({ completed: false, claimedByGroupMemberId: 2 }, members, 1),
-    ).toMatchObject({ initial: "B", mine: false });
+    ).toMatchObject({
+      image: "https://example.com/ben.jpg",
+      mine: false,
+    });
   });
 
   it("shows no claim on completed items", () => {
@@ -29,7 +32,11 @@ describe("itemClaimer", () => {
       members,
       1,
     );
-    expect(claimer).toEqual({ name: null, initial: "?", mine: false });
+    expect(claimer).toEqual({
+      name: null,
+      image: null,
+      mine: false,
+    });
   });
 });
 
@@ -37,7 +44,11 @@ describe("claimerName", () => {
   const t = (key: string) => key;
 
   it("says you for your own claim and the full name for others", () => {
-    const anna = { name: "Anna Keller", initial: "A", mine: false };
+    const anna = {
+      name: "Anna Keller",
+      image: null,
+      mine: false,
+    };
     expect(claimerName(anna, t)).toBe("Anna Keller");
     expect(claimerName({ ...anna, mine: true }, t)).toBe(
       "shoppingList.item.you",

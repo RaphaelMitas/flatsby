@@ -5,7 +5,6 @@ import { msg } from "@flatsby/i18n/message-key";
 
 import { categoryKeySchema } from "./categories";
 import { formatDateShort } from "./dates";
-import { initials } from "./initials";
 
 export const shoppingListNameSchema = z
   .string()
@@ -158,14 +157,23 @@ export const suggestItemsOutputSchema = z.object({
 
 export interface ItemClaimer {
   name: string | null;
-  initial: string;
+  image: string | null;
   mine: boolean;
 }
 
 export interface NamedMember {
   id: number;
-  user: { name: string };
+  user: { name: string; image?: string | null };
 }
+
+export const memberClaimer = (
+  member: NamedMember,
+  currentMemberId: number | undefined,
+): ItemClaimer => ({
+  name: member.user.name,
+  image: member.user.image ?? null,
+  mine: member.id === currentMemberId,
+});
 
 export const itemClaimer = (
   item: Pick<ShoppingListItem, "completed" | "claimedByGroupMemberId">,
@@ -173,14 +181,12 @@ export const itemClaimer = (
   currentMemberId: number | undefined,
 ): ItemClaimer | null => {
   if (item.completed || item.claimedByGroupMemberId == null) return null;
-  const mine = item.claimedByGroupMemberId === currentMemberId;
   const member = groupMembers.find((m) => m.id === item.claimedByGroupMemberId);
-  if (!member) return { name: null, initial: "?", mine };
-  return {
-    name: member.user.name,
-    initial: initials(member.user.name, 1),
-    mine,
-  };
+  if (!member) {
+    const mine = item.claimedByGroupMemberId === currentMemberId;
+    return { name: null, image: null, mine };
+  }
+  return memberClaimer(member, currentMemberId);
 };
 
 export const canClaim = (
