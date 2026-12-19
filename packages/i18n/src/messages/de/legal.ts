@@ -119,6 +119,8 @@ export const legal = {
         "Für jeden Passkey den öffentlichen Schlüssel, einen Namen und das Erstelldatum; der private Schlüssel bleibt auf Ihrem Gerät oder in Ihrem Passwortmanager",
       aiUsage:
         "Wie viel KI Sie pro Monat genutzt haben, für das Fair-Use-Limit",
+      uploads:
+        "Wie viele Fotos Sie in den letzten 30 Tagen pro Tag hochgeladen haben, für das Upload-Limit",
       payment:
         "Wenn Sie ihn hinterlegen: den PayPal.me-Namen, über den Sie Geld bekommen",
     },

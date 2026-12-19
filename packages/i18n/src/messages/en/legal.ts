@@ -112,6 +112,8 @@ export const legal = {
       passkeys:
         "For each passkey, its public key, a name and the date it was created; the private key stays on your device or in your password manager",
       aiUsage: "How much AI you used each month, for the fair-use limit",
+      uploads:
+        "How many photos you uploaded each day over the last 30 days, for the upload limit",
       payment: "If you add it: the PayPal.me name you get paid with",
     },
     userContent: {

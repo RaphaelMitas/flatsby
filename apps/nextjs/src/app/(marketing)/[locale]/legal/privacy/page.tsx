@@ -100,6 +100,7 @@ export default function PrivacyPage() {
                   "identifier",
                   "passkeys",
                   "aiUsage",
+                  "uploads",
                   "payment",
                 ] as const
               }

@@ -16,22 +16,20 @@ export async function jpegBase64(
   if (!context) throw new Error("No canvas");
   context.fillStyle = "#fff";
   context.fillRect(0, 0, canvas.width, canvas.height);
-  if (square) {
-    const side = Math.min(bitmap.width, bitmap.height);
-    context.drawImage(
-      bitmap,
-      (bitmap.width - side) / 2,
-      (bitmap.height - side) / 2,
-      side,
-      side,
-      0,
-      0,
-      maxEdge,
-      maxEdge,
-    );
-  } else {
-    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  }
+  const side = Math.min(bitmap.width, bitmap.height);
+  const sourceWidth = square ? side : bitmap.width;
+  const sourceHeight = square ? side : bitmap.height;
+  context.drawImage(
+    bitmap,
+    (bitmap.width - sourceWidth) / 2,
+    (bitmap.height - sourceHeight) / 2,
+    sourceWidth,
+    sourceHeight,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
   bitmap.close();
   return base64Of(canvas.toDataURL("image/jpeg", quality));
 }

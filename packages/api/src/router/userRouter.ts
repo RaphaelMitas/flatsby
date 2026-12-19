@@ -35,7 +35,7 @@ import {
 import type { AvatarStore } from "../utils/avatar";
 import { runResult } from "../effect/runtime";
 import { Database } from "../effect/services/Database";
-import { Errors, ExternalServiceError, fail, getApiResultZod } from "../errors";
+import { Errors, fail, getApiResultZod } from "../errors";
 import { captureError } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
@@ -244,12 +244,12 @@ export const userRouter = createTRPCRouter({
           const image = yield* Effect.tryPromise({
             try: () => store.put(userId, jpeg),
             catch: (cause) =>
-              new ExternalServiceError({
-                messageKey: "errors.updatePhotoFailed",
-                service: "blob",
-                operation: "upload avatar",
+              Errors.externalService(
+                "blob",
+                "upload avatar",
                 cause,
-              }),
+                "errors.updatePhotoFailed",
+              ),
           });
           const previous = yield* replaceImage(userId, image).pipe(
             Effect.tapError(() => discardAvatar(store, userId, image)),

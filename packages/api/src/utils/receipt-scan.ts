@@ -8,7 +8,7 @@ import { receiptScanFrom } from "@flatsby/validators/expenses/receipt-scan";
 
 import type { ApiError } from "../errors";
 import type { CreditUser } from "./credits";
-import { Errors, ExternalServiceError, fail } from "../errors";
+import { Errors, fail } from "../errors";
 import { chargeAIUsage, checkCredits } from "./credits";
 import { errorSummary, readReceipt } from "./model-provider";
 
@@ -22,12 +22,12 @@ export const scanReceipt: ReceiptScanner = (user, file) =>
     const { allowed } = yield* Effect.tryPromise({
       try: () => checkCredits(user),
       catch: (cause) =>
-        new ExternalServiceError({
-          messageKey: "errors.creditCheckFailed",
-          service: "credits",
-          operation: "check credits",
+        Errors.externalService(
+          "credits",
+          "check credits",
           cause,
-        }),
+          "errors.creditCheckFailed",
+        ),
     });
     if (!allowed) return yield* fail.forbidden("errors.outOfCredits");
 
