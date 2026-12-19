@@ -7,24 +7,24 @@ import { Database } from "../effect/services/Database";
 import { fail } from "../errors";
 
 const DAILY_UPLOADS_PER_USER = 10;
-const MONTHLY_UPLOADS_TOTAL = 1_500;
+const UPLOADS_PER_30_DAYS = 1_500;
 
 const today = sql<string>`(now() at time zone 'utc')::date`;
-const monthStart = sql<string>`date_trunc('month', ${today})::date`;
+const thirtyDaysAgo = sql<string>`${today} - 29`;
 
 export const claimUpload = Effect.fn("Uploads.claim")(function* (
   userId: string,
 ) {
   const database = yield* Database;
-  const [month] = yield* database.query("count monthly uploads", (db) =>
+  const [recent] = yield* database.query("count recent uploads", (db) =>
     db
       .select({
         total: sql`coalesce(sum(${uploadCounts.count}), 0)`.mapWith(Number),
       })
       .from(uploadCounts)
-      .where(gte(uploadCounts.day, monthStart)),
+      .where(gte(uploadCounts.day, thirtyDaysAgo)),
   );
-  if ((month?.total ?? 0) >= MONTHLY_UPLOADS_TOTAL) {
+  if ((recent?.total ?? 0) >= UPLOADS_PER_30_DAYS) {
     return yield* fail.forbidden("errors.photoUploadsPaused");
   }
   const claimed = yield* database.query("claim upload", (db) =>

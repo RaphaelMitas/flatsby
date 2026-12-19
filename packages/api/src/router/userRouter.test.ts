@@ -69,7 +69,7 @@ describe("updateAvatar", () => {
     expect(store.put).not.toHaveBeenCalled();
   });
 
-  it("never claims or uploads once the monthly uploads are used up", async () => {
+  it("never claims or uploads once the shared 30-day budget is used up", async () => {
     fakeDb.select.mockImplementation(() => queryChain([{ total: 1_500 }]));
 
     const result = await caller.updateAvatar({ imageBase64: jpeg });
