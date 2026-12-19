@@ -1028,7 +1028,7 @@ importers:
         specifier: 'catalog:'
         version: 7.93.0(@types/react@19.3.0)(react@19.3.0)
       react-resizable-panels:
-        specifier: ^4.27.4
+        specifier: ^4.27.5
         version: 4.27.5(@types/react@19.3.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       sonner:
         specifier: ^2.0.8
