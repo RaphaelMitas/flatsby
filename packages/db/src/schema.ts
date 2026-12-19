@@ -104,6 +104,18 @@ export const creditBalances = createTable(
   (table) => [primaryKey({ columns: [table.userId, table.monthStart] })],
 );
 
+export const uploadCounts = createTable(
+  "upload_count",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    count: integer("count").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.day] })],
+);
+
 export const usersRelations = relations(users, ({ many, one }) => ({
   accounts: many(accounts),
   groupMembers: many(groupMembers),

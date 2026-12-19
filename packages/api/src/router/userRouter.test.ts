@@ -1,11 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { isUploadedAvatar } from "../utils/avatar";
+import { queryChain } from "./queryChain";
 import { testContext, testUser } from "./testContext";
 import { userRouter } from "./userRouter";
 
 const { fakeDb } = vi.hoisted(() => ({
-  fakeDb: { transaction: vi.fn() },
+  fakeDb: { transaction: vi.fn(), select: vi.fn(), insert: vi.fn() },
 }));
 
 vi.mock("@flatsby/db/client", () => ({ db: fakeDb }));
@@ -24,8 +25,12 @@ const caller = userRouter.createCaller({
 const base64Of = (...bytes: number[]) =>
   Buffer.from([...bytes, 0x00, 0x10]).toString("base64");
 
+const jpeg = base64Of(0xff, 0xd8, 0xff);
+
 beforeEach(() => {
   vi.clearAllMocks();
+  fakeDb.select.mockImplementation(() => queryChain([{ total: 0 }]));
+  fakeDb.insert.mockImplementation(() => queryChain([{ count: 1 }]));
 });
 
 describe("updateAvatar", () => {
@@ -43,12 +48,40 @@ describe("updateAvatar", () => {
   it("removes the uploaded photo when the database write fails", async () => {
     fakeDb.transaction.mockRejectedValueOnce(new Error("connection lost"));
 
-    const result = await caller.updateAvatar({
-      imageBase64: base64Of(0xff, 0xd8, 0xff),
-    });
+    const result = await caller.updateAvatar({ imageBase64: jpeg });
 
     expect(result.success).toBe(false);
     expect(store.remove).toHaveBeenCalledWith(uploaded);
+  });
+
+  it("never uploads once the user has used today's uploads", async () => {
+    fakeDb.insert.mockImplementation(() => queryChain([]));
+
+    const result = await caller.updateAvatar({ imageBase64: jpeg });
+
+    expect(result).toEqual({
+      success: false,
+      error: expect.objectContaining({
+        type: "ForbiddenError",
+        details: { messageKey: "errors.tooManyPhotoUploads" },
+      }),
+    });
+    expect(store.put).not.toHaveBeenCalled();
+  });
+
+  it("never claims or uploads once the monthly uploads are used up", async () => {
+    fakeDb.select.mockImplementation(() => queryChain([{ total: 1_500 }]));
+
+    const result = await caller.updateAvatar({ imageBase64: jpeg });
+
+    expect(result).toEqual({
+      success: false,
+      error: expect.objectContaining({
+        details: { messageKey: "errors.photoUploadsPaused" },
+      }),
+    });
+    expect(fakeDb.insert).not.toHaveBeenCalled();
+    expect(store.put).not.toHaveBeenCalled();
   });
 });
 

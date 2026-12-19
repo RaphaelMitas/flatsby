@@ -41,6 +41,7 @@ import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
 import { blobAvatarStore, isJpeg, isUploadedAvatar } from "../utils/avatar";
 import { getCreditUsage } from "../utils/credits";
+import { claimUpload } from "../utils/upload-limit";
 
 const includedPlan = {
   planId: "included",
@@ -238,6 +239,7 @@ export const userRouter = createTRPCRouter({
             return yield* Errors.validation("errors.photoNotJpeg");
           }
           const userId = ctx.session.user.id;
+          yield* claimUpload(userId);
           const store = ctx.avatarStore ?? blobAvatarStore;
           const image = yield* Effect.tryPromise({
             try: () => store.put(userId, jpeg),

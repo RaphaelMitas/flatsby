@@ -67,6 +67,10 @@ export const errors = {
     "Dein Name konnte gerade nicht geändert werden. Bitte versuch es noch einmal.",
   updatePhotoFailed:
     "Dein Foto konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.",
+  tooManyPhotoUploads:
+    "Du hast heute zu viele Fotos hochgeladen. Versuch es morgen noch einmal.",
+  photoUploadsPaused:
+    "Foto-Uploads sind gerade pausiert. Bitte versuch es später noch einmal.",
   updatePaypalHandleFailed:
     "Dein PayPal.me-Name konnte gerade nicht gespeichert werden. Bitte versuch es noch einmal.",
   updateConsentFailed:

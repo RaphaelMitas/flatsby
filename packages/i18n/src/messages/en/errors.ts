@@ -62,6 +62,10 @@ export const errors = {
     "Unable to update your name at this time. Please try again.",
   updatePhotoFailed:
     "Unable to save your photo at this time. Please try again.",
+  tooManyPhotoUploads:
+    "You've uploaded too many photos today. Try again tomorrow.",
+  photoUploadsPaused:
+    "Photo uploads are paused for now. Please try again later.",
   updatePaypalHandleFailed:
     "Unable to save your PayPal.me name at this time. Please try again.",
   updateConsentFailed:
