@@ -15,7 +15,6 @@ import {
   bigint,
   boolean,
   check,
-  customType,
   date,
   index,
   integer,
@@ -104,18 +103,6 @@ export const creditBalances = createTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.monthStart] })],
 );
-
-const bytea = customType<{ data: Buffer; driverData: Buffer }>({
-  dataType: () => "bytea",
-});
-
-export const userAvatars = createTable("user_avatar", {
-  userId: text("user_id")
-    .primaryKey()
-    .references(() => users.id, { onDelete: "cascade" }),
-  key: text("key").notNull().unique(),
-  jpeg: bytea("jpeg").notNull(),
-});
 
 export const usersRelations = relations(users, ({ many, one }) => ({
   accounts: many(accounts),

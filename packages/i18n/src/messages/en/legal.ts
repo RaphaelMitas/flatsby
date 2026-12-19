@@ -107,7 +107,7 @@ export const legal = {
       name: "Your name",
       email: "Your email address",
       picture:
-        "Your profile picture, from Google or a photo you upload. We store an uploaded photo with your account and show it to members of your groups and to anyone who opens one of your groups' invite links",
+        "Your profile picture, from Google or a photo you upload. We store an uploaded photo with our hosting provider Vercel and show it to members of your groups and to anyone who opens one of your groups' invite links",
       identifier: "Your Google or Apple account ID, if you sign in with them",
       passkeys:
         "For each passkey, its public key, a name and the date it was created; the private key stays on your device or in your password manager",
@@ -159,7 +159,7 @@ export const legal = {
       heading: "Service Providers",
       neon: "<strong>Neon (database):</strong> Stores our data in Frankfurt.",
       vercel:
-        "<strong>Vercel (hosting):</strong> Every request passes through Vercel, with your IP address and browser details. Our API runs in Frankfurt; pages may be served from a location near you, possibly outside the EU.",
+        "<strong>Vercel (hosting):</strong> Every request passes through Vercel, with your IP address and browser details. Our API runs in Frankfurt; pages may be served from a location near you, possibly outside the EU. Profile photos you upload load from Vercel's servers, so Vercel sees the IP address of anyone viewing them.",
       auth: "<strong>Google and Apple (sign-in):</strong> Confirm your identity. Google profile pictures load from Google's servers, so Google sees the IP address of anyone viewing them (Art. 6(1)(b) GDPR).",
       resend:
         "<strong>Resend (email):</strong> Sends sign-in codes and receives your email address and the code for that. Emails are sent from Ireland; Resend stores logs and metadata in the USA.",

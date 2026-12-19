@@ -10,15 +10,16 @@ import { defaultLocale, localeFromHeaders } from "@flatsby/i18n/locale";
 import { translateIfKey } from "@flatsby/i18n/message-key";
 import { translatorFor } from "@flatsby/i18n/translator";
 
+import type { AvatarStore } from "./utils/avatar";
 import type { ReceiptScanner } from "./utils/receipt-scan";
 import { captureUserEvent } from "./lib/posthog";
 
 export const createTRPCContext = async (opts: {
   headers: Headers;
   auth: Auth;
-  publicOrigin: string;
   signal?: AbortSignal;
   scanReceipt?: ReceiptScanner;
+  avatarStore?: AvatarStore;
 }): Promise<{
   authApi: Auth["api"];
   headers: Headers;
@@ -27,9 +28,9 @@ export const createTRPCContext = async (opts: {
   db: typeof db;
   locale: Locale;
   requestId: string;
-  publicOrigin: string;
   signal?: AbortSignal;
   scanReceipt?: ReceiptScanner;
+  avatarStore?: AvatarStore;
 }> => {
   const authApi = opts.auth.api;
   const authStart = Date.now();
@@ -44,9 +45,9 @@ export const createTRPCContext = async (opts: {
     db,
     locale: localeFromHeaders(opts.headers),
     requestId: crypto.randomUUID(),
-    publicOrigin: opts.publicOrigin,
     signal: opts.signal,
     scanReceipt: opts.scanReceipt,
+    avatarStore: opts.avatarStore,
   };
 };
 const t = initTRPC.context<typeof createTRPCContext>().create({

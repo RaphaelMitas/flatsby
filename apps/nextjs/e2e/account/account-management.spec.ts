@@ -93,7 +93,7 @@ test.describe("Account Management", () => {
     await authPage.reload();
     await expect(photo.getByRole("img")).toHaveAttribute(
       "src",
-      /\/api\/avatar\//,
+      /^data:image\/jpeg;base64,/,
     );
 
     const remove = authPage.getByTestId("profile-photo-remove");

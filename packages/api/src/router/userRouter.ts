@@ -12,7 +12,6 @@ import {
   passkeys,
   sessions,
   shoppingLists,
-  userAvatars,
   users,
   verificationTokens,
 } from "@flatsby/db/schema";
@@ -33,12 +32,15 @@ import {
   userSchema,
 } from "@flatsby/validators/user";
 
+import type { AvatarStore } from "../utils/avatar";
 import { runResult } from "../effect/runtime";
+import { CurrentRequest } from "../effect/services/CurrentRequest";
 import { Database } from "../effect/services/Database";
-import { Errors, getApiResultZod } from "../errors";
+import { ErrorReporter } from "../effect/services/ErrorReporter";
+import { Errors, ExternalServiceError, fail, getApiResultZod } from "../errors";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
-import { avatarUrl, isJpeg, newAvatarKey } from "../utils/avatar";
+import { blobAvatarStore, isJpeg, isUploadedAvatar } from "../utils/avatar";
 import { getCreditUsage } from "../utils/credits";
 
 const includedPlan = {
@@ -47,35 +49,71 @@ const includedPlan = {
   planName: "Free",
 };
 
-const writeAvatar = Effect.fn("User.writeAvatar")(function* (
+const blobFailed = (operation: string) => (cause: unknown) =>
+  new ExternalServiceError({
+    messageKey: "errors.updatePhotoFailed",
+    service: "blob",
+    operation,
+    cause,
+  });
+
+const replaceImage = Effect.fn("User.replaceImage")(function* (
   userId: string,
-  avatar: { image: string; key: string; jpeg: Buffer } | null,
+  image: string | null,
 ) {
   const database = yield* Database;
-  yield* database.query(
-    "transaction: write avatar",
+  const [previous] = yield* database.query(
+    "transaction: replace avatar",
     (db) =>
       db.transaction(async (trx) => {
-        await trx
-          .update(users)
-          .set({ image: avatar?.image ?? null })
-          .where(eq(users.id, userId));
-        if (!avatar) {
-          await trx.delete(userAvatars).where(eq(userAvatars.userId, userId));
-          return;
-        }
-        const { key, jpeg } = avatar;
-        await trx
-          .insert(userAvatars)
-          .values({ userId, key, jpeg })
-          .onConflictDoUpdate({
-            target: userAvatars.userId,
-            set: { key, jpeg },
-          });
+        const rows = await trx
+          .select({ image: users.image })
+          .from(users)
+          .where(eq(users.id, userId))
+          .for("update");
+        await trx.update(users).set({ image }).where(eq(users.id, userId));
+        return rows;
       }),
-    { messageKey: "errors.updatePhotoFailed", table: "user_avatar" },
+    { messageKey: "errors.updatePhotoFailed", table: "users" },
+  );
+  if (!previous) {
+    return yield* fail.database(
+      "replace avatar",
+      "users",
+      undefined,
+      "errors.updatePhotoFailed",
+    );
+  }
+  return previous.image;
+});
+
+const discardAvatar = Effect.fn("User.discardAvatar")(function* (
+  store: AvatarStore,
+  url: string,
+) {
+  const { user, path, requestId } = yield* CurrentRequest;
+  const reporter = yield* ErrorReporter;
+  yield* Effect.tryPromise({
+    try: () => store.remove(url),
+    catch: blobFailed("remove avatar"),
+  }).pipe(
+    Effect.catch((error) =>
+      reporter.capture({
+        error,
+        operation: `${path}: remove avatar`,
+        distinctId: user.id,
+        additionalProperties: { requestId },
+      }),
+    ),
   );
 });
+
+const discardUploadedAvatar = (
+  store: AvatarStore,
+  userId: string,
+  image: string | null | undefined,
+) =>
+  isUploadedAvatar(userId, image) ? discardAvatar(store, image) : Effect.void;
 
 export const userRouter = createTRPCRouter({
   getCurrentUser: protectedProcedure.query(({ ctx }) => {
@@ -220,9 +258,16 @@ export const userRouter = createTRPCRouter({
           if (!isJpeg(jpeg)) {
             return yield* Errors.validation("errors.photoNotJpeg");
           }
-          const key = newAvatarKey();
-          const image = avatarUrl(ctx.publicOrigin, key);
-          yield* writeAvatar(ctx.session.user.id, { image, key, jpeg });
+          const userId = ctx.session.user.id;
+          const store = ctx.avatarStore ?? blobAvatarStore;
+          const image = yield* Effect.tryPromise({
+            try: () => store.put(userId, jpeg),
+            catch: blobFailed("upload avatar"),
+          });
+          const previous = yield* replaceImage(userId, image).pipe(
+            Effect.tapError(() => discardAvatar(store, image)),
+          );
+          yield* discardUploadedAvatar(store, userId, previous);
           return { image };
         }),
       ),
@@ -234,7 +279,13 @@ export const userRouter = createTRPCRouter({
       runResult(
         ctx,
         Effect.gen(function* () {
-          yield* writeAvatar(ctx.session.user.id, null);
+          const userId = ctx.session.user.id;
+          const previous = yield* replaceImage(userId, null);
+          yield* discardUploadedAvatar(
+            ctx.avatarStore ?? blobAvatarStore,
+            userId,
+            previous,
+          );
           return { image: null };
         }),
       ),
@@ -270,12 +321,11 @@ export const userRouter = createTRPCRouter({
         ctx,
         Effect.gen(function* () {
           const database = yield* Database;
-          return yield* database.query(
+          const user = ctx.session.user;
+          const image = yield* database.query(
             "transaction: delete user and cleanup related data",
             (db) =>
               db.transaction(async (trx) => {
-                const user = ctx.session.user;
-
                 const userGroups = await trx
                   .selectDistinct({ groupId: groupMembers.groupId })
                   .from(groupMembers)
@@ -285,10 +335,11 @@ export const userRouter = createTRPCRouter({
                   await GroupUtils.lockGroup(trx, groupId);
                 }
 
-                await trx
+                const [current] = await trx
                   .update(users)
                   .set({ lastGroupUsed: null, lastShoppingListUsed: null })
-                  .where(eq(users.id, user.id));
+                  .where(eq(users.id, user.id))
+                  .returning({ image: users.image });
 
                 const userGroupMemberships =
                   await trx.query.groupMembers.findMany({
@@ -377,9 +428,15 @@ export const userRouter = createTRPCRouter({
                 await trx.delete(sessions).where(eq(sessions.userId, user.id));
                 await trx.delete(users).where(eq(users.id, user.id));
 
-                return { success: true };
+                return current?.image;
               }),
           );
+          yield* discardUploadedAvatar(
+            ctx.avatarStore ?? blobAvatarStore,
+            user.id,
+            image,
+          );
+          return { success: true };
         }),
       ),
     ),

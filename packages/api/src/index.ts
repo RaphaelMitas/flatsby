@@ -15,6 +15,7 @@ export { captureError } from "./lib/posthog";
 
 export type { ApiResult, ApiErrorResult } from "./errors";
 
+export { e2eAvatarStore } from "./utils/avatar";
 export { e2eReceiptScanner } from "./utils/receipt-scan";
 
 export type {

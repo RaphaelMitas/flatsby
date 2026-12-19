@@ -100,6 +100,7 @@
     "@posthog/ai": "8.24.6",
     "@posthog/core": "^1.73.1",
     "@trpc/server": "catalog:",
+    "@vercel/blob": "catalog:",
     "ai": "catalog:",
     "effect": "^4.2.1",
     "posthog-node": "^6.9.0",

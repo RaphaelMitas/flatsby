@@ -35,7 +35,7 @@ export const run = <A>(
 
 export const runResult = <A>(
   ctx: RequestContext,
-  effect: Effect.Effect<A, ApiError, Database | CurrentRequest>,
+  effect: Effect.Effect<A, ApiError, Database | ErrorReporter | CurrentRequest>,
 ): Promise<ApiResult<A>> => run(ctx, toApiResult(effect));
 
 export const runPublicResult = <A>(
