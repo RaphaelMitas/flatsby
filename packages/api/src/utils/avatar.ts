@@ -8,6 +8,12 @@ const REMOVE_TIMEOUT_MS = 5_000;
 const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
 const AVATAR_FILE = /^[0-9a-f]{32}\.jpg$/;
 
+const abortAfter = (milliseconds: number) => {
+  const controller = new AbortController();
+  setTimeout(() => controller.abort(), milliseconds).unref();
+  return controller.signal;
+};
+
 export interface AvatarStore {
   put: (userId: string, jpeg: Buffer) => Promise<string>;
   remove: (url: string) => Promise<void>;
@@ -25,12 +31,11 @@ export const blobAvatarStore: AvatarStore = {
       cacheControlMaxAge: ONE_YEAR_IN_SECONDS,
       addRandomSuffix: false,
       allowOverwrite: false,
-      abortSignal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      abortSignal: abortAfter(UPLOAD_TIMEOUT_MS),
     });
     return blob.url;
   },
-  remove: (url) =>
-    del(url, { abortSignal: AbortSignal.timeout(REMOVE_TIMEOUT_MS) }),
+  remove: (url) => del(url, { abortSignal: abortAfter(REMOVE_TIMEOUT_MS) }),
 };
 
 export const e2eAvatarStore: AvatarStore = {
