@@ -3,6 +3,8 @@ import { del, put } from "@vercel/blob";
 
 const JPEG_MAGIC = [0xff, 0xd8, 0xff];
 const ONE_YEAR_IN_SECONDS = 365 * 24 * 60 * 60;
+const UPLOAD_TIMEOUT_MS = 15_000;
+const REMOVE_TIMEOUT_MS = 5_000;
 const BLOB_HOST_SUFFIX = ".public.blob.vercel-storage.com";
 const AVATAR_FILE = /^[0-9a-f]{32}\.jpg$/;
 
@@ -23,10 +25,12 @@ export const blobAvatarStore: AvatarStore = {
       cacheControlMaxAge: ONE_YEAR_IN_SECONDS,
       addRandomSuffix: false,
       allowOverwrite: false,
+      abortSignal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
     });
     return blob.url;
   },
-  remove: (url) => del(url),
+  remove: (url) =>
+    del(url, { abortSignal: AbortSignal.timeout(REMOVE_TIMEOUT_MS) }),
 };
 
 export const e2eAvatarStore: AvatarStore = {

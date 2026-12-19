@@ -34,10 +34,9 @@ import {
 
 import type { AvatarStore } from "../utils/avatar";
 import { runResult } from "../effect/runtime";
-import { CurrentRequest } from "../effect/services/CurrentRequest";
 import { Database } from "../effect/services/Database";
-import { ErrorReporter } from "../effect/services/ErrorReporter";
 import { Errors, ExternalServiceError, fail, getApiResultZod } from "../errors";
+import { captureError } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
 import { blobAvatarStore, isJpeg, isUploadedAvatar } from "../utils/avatar";
@@ -48,14 +47,6 @@ const includedPlan = {
   // i18n-ignore
   planName: "Free",
 };
-
-const blobFailed = (operation: string) => (cause: unknown) =>
-  new ExternalServiceError({
-    messageKey: "errors.updatePhotoFailed",
-    service: "blob",
-    operation,
-    cause,
-  });
 
 const replaceImage = Effect.fn("User.replaceImage")(function* (
   userId: string,
@@ -87,33 +78,21 @@ const replaceImage = Effect.fn("User.replaceImage")(function* (
   return previous.image;
 });
 
-const discardAvatar = Effect.fn("User.discardAvatar")(function* (
-  store: AvatarStore,
-  url: string,
-) {
-  const { user, path, requestId } = yield* CurrentRequest;
-  const reporter = yield* ErrorReporter;
-  yield* Effect.tryPromise({
-    try: () => store.remove(url),
-    catch: blobFailed("remove avatar"),
-  }).pipe(
-    Effect.catch((error) =>
-      reporter.capture({
-        error,
-        operation: `${path}: remove avatar`,
-        distinctId: user.id,
-        additionalProperties: { requestId },
-      }),
-    ),
+const discardAvatar = (store: AvatarStore, userId: string, url: string) =>
+  Effect.promise(() =>
+    store.remove(url).catch((error: unknown) => {
+      captureError({ error, operation: "remove avatar", distinctId: userId });
+    }),
   );
-});
 
 const discardUploadedAvatar = (
   store: AvatarStore,
   userId: string,
   image: string | null | undefined,
 ) =>
-  isUploadedAvatar(userId, image) ? discardAvatar(store, image) : Effect.void;
+  isUploadedAvatar(userId, image)
+    ? discardAvatar(store, userId, image)
+    : Effect.void;
 
 export const userRouter = createTRPCRouter({
   getCurrentUser: protectedProcedure.query(({ ctx }) => {
@@ -262,10 +241,16 @@ export const userRouter = createTRPCRouter({
           const store = ctx.avatarStore ?? blobAvatarStore;
           const image = yield* Effect.tryPromise({
             try: () => store.put(userId, jpeg),
-            catch: blobFailed("upload avatar"),
+            catch: (cause) =>
+              new ExternalServiceError({
+                messageKey: "errors.updatePhotoFailed",
+                service: "blob",
+                operation: "upload avatar",
+                cause,
+              }),
           });
           const previous = yield* replaceImage(userId, image).pipe(
-            Effect.tapError(() => discardAvatar(store, image)),
+            Effect.tapError(() => discardAvatar(store, userId, image)),
           );
           yield* discardUploadedAvatar(store, userId, previous);
           return { image };
