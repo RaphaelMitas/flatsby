@@ -36,7 +36,7 @@ audit:
 catalog:
   "@ai-sdk/provider": ^4.0.42
   "@biomejs/biome": 2.6.11
-  "@effect/tsgo": 0.77.1
+  "@effect/tsgo": 0.78.0
   "@effect/vitest": 4.2.1
   "@hookform/resolvers": ^7.0.21
   "@playwright/test": ^1.66.0
