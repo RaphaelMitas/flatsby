@@ -26,7 +26,7 @@
   "dependencies": {
     "@flatsby/i18n": "workspace:*",
     "d3-shape": "^3.2.1",
-    "papaparse": "^5.7.1",
+    "papaparse": "^5.7.2",
     "zod": "catalog:"
   },
   "peerDependencies": {
@@ -43,7 +43,7 @@
     "@flatsby/tsconfig": "workspace:*",
     "@types/d3-shape": "^3.2.0",
     "@types/node": "catalog:",
-    "@types/papaparse": "^5.5.2",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "catalog:react19",
     "prettier": "catalog:",
     "react": "catalog:react19",
