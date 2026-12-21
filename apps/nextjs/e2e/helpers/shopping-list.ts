@@ -47,23 +47,20 @@ export async function addShoppingListItem(
   await selectShoppingListCategory(page, categoryId);
   const input = page.getByTestId("shopping-list-item-input");
   await input.fill(name);
-
-  if (options?.waitForCommit) {
-    const committed = page.waitForResponse(
-      (response) =>
-        response.url().includes("createShoppingListItem") && response.ok(),
-      { timeout: 15000 },
-    );
-    await page.getByTestId("shopping-list-add-item-button").click();
-    await committed;
-    await expect(input).toHaveValue("");
-  } else {
-    await page.getByTestId("shopping-list-add-item-button").click();
-  }
+  await page.getByTestId("shopping-list-add-item-button").click();
 
   await expect(page.getByText(name, { exact: true })).toBeVisible({
     timeout: 10000,
   });
+
+  if (options?.waitForCommit) {
+    await expect(
+      page
+        .getByTestId(/^shopping-list-item-\d+$/)
+        .filter({ hasText: name })
+        .getByTestId(/^shopping-list-item-edit-\d+$/),
+    ).toBeAttached();
+  }
 }
 
 export async function getShoppingListItemLocator(page: Page, itemName: string) {

@@ -13,7 +13,7 @@ const avatarImageVariants = tv({
 });
 
 const avatarFallbackVariants = tv({
-  base: "flex h-full w-full items-center justify-center rounded-full bg-muted-foreground",
+  base: "absolute inset-0 flex items-center justify-center rounded-full bg-muted-foreground",
 });
 
 interface AvatarContextType {
