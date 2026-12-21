@@ -168,6 +168,7 @@ test.describe("Shopping List Items", () => {
       /^shopping-list-item-claimed-\d+$/,
     );
     const openClaimerPicker = async () => {
+      await expect(authPage.getByRole("dialog")).toHaveCount(0);
       await listItem.getByText(itemName, { exact: true }).click();
       await authPage
         .getByTestId(/^shopping-list-item-details-claimer-\d+$/)
