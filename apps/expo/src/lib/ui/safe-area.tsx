@@ -1,7 +1,9 @@
 import type { ComponentProps, ReactNode } from "react";
 import type { Edge } from "react-native-safe-area-context";
+import { useDeferredValue } from "react";
 import { Platform } from "react-native";
 import { SafeAreaView as RNCSafeAreaView } from "react-native-safe-area-context";
+import { useIsFocused } from "expo-router";
 
 import { useThemeColors } from "~/lib/utils";
 
@@ -34,13 +36,15 @@ export const SafeAreaView = ({
 
 export const TabSafeArea = ({ children }: { children: ReactNode }) => {
   const { getColor } = useThemeColors();
+  const focused = useIsFocused();
+  const renderedInBackground = useDeferredValue(true, false);
 
   return (
     <RNCSafeAreaView
       edges={["left", "right"]}
       style={{ flex: 1, backgroundColor: getColor("background") }}
     >
-      {children}
+      {(focused || renderedInBackground) && children}
     </RNCSafeAreaView>
   );
 };

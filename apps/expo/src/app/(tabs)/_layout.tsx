@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { View } from "react-native";
 import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/native-tabs";
@@ -6,14 +6,8 @@ import LucideIcon from "@react-native-vector-icons/lucide";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
-import { listWindow, localDate } from "@flatsby/validators/calendar";
-import { PAGE_SIZE } from "@flatsby/validators/pagination";
-
-import { calendarRangeOptions } from "~/components/calendar/calendarRangeOptions";
-import { categoryListOptions } from "~/components/categories/useCategories";
-import { shoppingListItemsOptions } from "~/components/shoppingList/ShoppingListUtils";
 import { useThemeColors } from "~/lib/utils";
-import { prefetch, trpc } from "~/utils/api";
+import { trpc } from "~/utils/api";
 import { useSession } from "~/utils/auth/auth-client";
 import { useEveningReminders } from "~/utils/evening-reminders";
 import { useShoppingStore } from "~/utils/shopping-store";
@@ -26,8 +20,7 @@ const settingsIcon = LucideIcon.getImageSourceSync("settings", 20);
 
 export default function TabLayout() {
   const session = useSession();
-  const { selectedGroupId, selectedShoppingListId, selectedShoppingListName } =
-    useShoppingStore();
+  const { selectedGroupId, selectedShoppingListName } = useShoppingStore();
   const { getColor } = useThemeColors();
   const t = useTranslations("navigation");
 
@@ -39,51 +32,6 @@ export default function TabLayout() {
   const deletingGroup =
     useIsMutating({ mutationKey: trpc.group.deleteGroup.mutationKey() }) > 0;
   const [tabsShown, setTabsShown] = useState(false);
-
-  useEffect(() => {
-    if (!session.data?.user) {
-      return;
-    }
-
-    if (selectedShoppingListId && selectedGroupId) {
-      void prefetch(
-        trpc.shoppingList.getShoppingList.queryOptions({
-          groupId: selectedGroupId,
-          shoppingListId: selectedShoppingListId,
-        }),
-      );
-      void prefetch(
-        shoppingListItemsOptions(selectedGroupId, selectedShoppingListId),
-      );
-    }
-
-    if (selectedGroupId) {
-      void prefetch(categoryListOptions(selectedGroupId));
-      void prefetch(
-        trpc.shoppingList.getShoppingLists.queryOptions({
-          groupId: selectedGroupId,
-        }),
-      );
-      void prefetch(
-        trpc.expense.getGroupExpenses.infiniteQueryOptions(
-          {
-            groupId: selectedGroupId,
-            limit: PAGE_SIZE.expenses,
-          },
-          {
-            getNextPageParam: (lastPage) =>
-              lastPage.success === true ? lastPage.data.nextCursor : null,
-          },
-        ),
-      );
-      void prefetch(
-        calendarRangeOptions(
-          selectedGroupId,
-          listWindow(localDate(), localDate()),
-        ),
-      );
-    }
-  }, [selectedGroupId, selectedShoppingListId, session.data?.user]);
 
   if (!session.data?.user) {
     return <Redirect href="/auth/login" />;
