@@ -12,7 +12,6 @@ import {
 import { posthog } from "@flatsby/api/posthog";
 
 import { auth } from "~/auth/server";
-import { env } from "~/env";
 
 const setCorsHeaders = (res: Response) => {
   res.headers.set("Access-Control-Allow-Origin", "*");
@@ -40,7 +39,7 @@ const handler = async (req: NextRequest) => {
         auth: auth,
         headers: req.headers,
         signal: req.signal,
-        ...contextServices(env.E2E_TESTING),
+        ...contextServices,
       }),
     onError({ error, path, ctx }) {
       if (getHTTPStatusCodeFromError(error) < 500) return;

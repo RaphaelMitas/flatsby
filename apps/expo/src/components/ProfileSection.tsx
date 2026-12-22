@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "~/lib/ui/card";
-import { SheetModal } from "~/lib/ui/sheet-modal";
+import { SheetModal, useCloseThen } from "~/lib/ui/sheet-modal";
 
 export type PhotoChoice = PictureSource | "remove";
 
@@ -37,12 +37,7 @@ export function ProfileSection({
 }: ProfileSectionProps) {
   const t = useTranslations("settings.profile");
   const sheet = useRef<BottomSheetModal>(null);
-  const chosen = useRef<PhotoChoice | null>(null);
-
-  const choose = (choice: PhotoChoice) => {
-    chosen.current = choice;
-    sheet.current?.dismiss();
-  };
+  const { closeThen, runPending } = useCloseThen(sheet);
 
   return (
     <>
@@ -78,14 +73,7 @@ export function ProfileSection({
       </Card>
 
       {onChoosePhoto && (
-        <SheetModal
-          ref={sheet}
-          onDismiss={() => {
-            const choice = chosen.current;
-            chosen.current = null;
-            if (choice) onChoosePhoto(choice);
-          }}
-        >
+        <SheetModal ref={sheet} onDismiss={runPending}>
           <View className="gap-3 px-4 pb-10">
             <Text className="text-foreground text-lg font-semibold">
               {t("changePhoto")}
@@ -94,20 +82,20 @@ export function ProfileSection({
               testID="profile-photo-camera"
               icon="camera"
               title={t("takePhoto")}
-              onPress={() => choose("camera")}
+              onPress={() => closeThen(() => onChoosePhoto("camera"))}
             />
             <OptionRow
               testID="profile-photo-library"
               icon="image"
               title={t("choosePhoto")}
-              onPress={() => choose("library")}
+              onPress={() => closeThen(() => onChoosePhoto("library"))}
             />
             {image && (
               <OptionRow
                 testID="profile-photo-remove"
                 icon="trash-2"
                 title={t("removePhoto")}
-                onPress={() => choose("remove")}
+                onPress={() => closeThen(() => onChoosePhoto("remove"))}
               />
             )}
           </View>

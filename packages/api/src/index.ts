@@ -1,5 +1,7 @@
 import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
+import { env } from "@flatsby/auth/env";
+
 import type { AppRouter } from "./root";
 import { appRouter } from "./root";
 import { createTRPCContext } from "./trpc";
@@ -17,10 +19,9 @@ export { captureError } from "./lib/posthog";
 
 export type { ApiResult, ApiErrorResult } from "./errors";
 
-export const contextServices = (e2e: boolean) =>
-  e2e
-    ? { scanReceipt: e2eReceiptScanner, avatarStore: e2eAvatarStore }
-    : { scanReceipt, avatarStore: blobAvatarStore };
+export const contextServices = env.E2E_TESTING
+  ? { scanReceipt: e2eReceiptScanner, avatarStore: e2eAvatarStore }
+  : { scanReceipt, avatarStore: blobAvatarStore };
 
 export type {
   ExpenseWithSplitsAndMembers,

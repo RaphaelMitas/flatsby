@@ -2,7 +2,7 @@ import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { ReceiptTextLine } from "@flatsby/validators/expenses/receipt-scan";
 import type { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
 import type { ComponentRef, Ref, RefObject } from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
 import { File } from "expo-file-system";
@@ -19,7 +19,7 @@ import { Badge } from "~/lib/ui/badge";
 import { Button } from "~/lib/ui/button";
 import FlatsbyCat from "~/lib/ui/custom/icons/FlatsbyCat";
 import Icon from "~/lib/ui/custom/icons/Icon";
-import { SheetModal } from "~/lib/ui/sheet-modal";
+import { SheetModal, useCloseThen } from "~/lib/ui/sheet-modal";
 import { useThemeColors } from "~/lib/utils";
 import { receiptBase64 } from "~/utils/jpeg-base64";
 import { pickPicture } from "~/utils/pick-picture";
@@ -64,7 +64,7 @@ export function ReceiptScan({
 }) {
   const t = useTranslations();
   const { getColor } = useThemeColors();
-  const chosenSource = useRef<Source | null>(null);
+  const { closeThen, runPending } = useCloseThen(sourceSheet);
   const [photo, setPhoto] = useState<StagePhoto | "document">();
   const [origin, setOrigin] = useState<StageOrigin>();
   const [lines, setLines] = useState<ReceiptTextLine[]>([]);
@@ -110,11 +110,6 @@ export function ReceiptScan({
     void receiptScan.scan("image/jpeg", () => receiptBase64(asset.uri));
   };
 
-  const choose = (source: Source) => {
-    chosenSource.current = source;
-    sourceSheet.current?.dismiss();
-  };
-
   return (
     <>
       {state.status === "failed" && (
@@ -147,14 +142,7 @@ export function ReceiptScan({
         </View>
       )}
 
-      <SheetModal
-        ref={sourceSheet}
-        onDismiss={() => {
-          const source = chosenSource.current;
-          chosenSource.current = null;
-          if (source) void takeFrom(source);
-        }}
-      >
+      <SheetModal ref={sourceSheet} onDismiss={runPending}>
         <View className="gap-3 px-4 pb-10">
           <View className="flex-row items-center gap-2">
             <Text className="text-foreground text-lg font-semibold">
@@ -167,21 +155,21 @@ export function ReceiptScan({
             icon="camera"
             title={t("expenses.receiptScan.takePhoto")}
             hint={t("expenses.receiptScan.takePhotoHint")}
-            onPress={() => choose("camera")}
+            onPress={() => closeThen(() => void takeFrom("camera"))}
           />
           <OptionRow
             testID="receipt-scan-library"
             icon="image"
             title={t("expenses.receiptScan.choosePhoto")}
             hint={t("expenses.receiptScan.choosePhotoHint")}
-            onPress={() => choose("library")}
+            onPress={() => closeThen(() => void takeFrom("library"))}
           />
           <OptionRow
             testID="receipt-scan-pdf"
             icon="file-text"
             title={t("expenses.receiptScan.choosePdf")}
             hint={t("expenses.receiptScan.choosePdfHint")}
-            onPress={() => choose("pdf")}
+            onPress={() => closeThen(() => void takeFrom("pdf"))}
           />
           <Text className="text-muted-foreground text-xs">
             {t("expenses.receiptScan.disclosure")}

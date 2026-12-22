@@ -15,7 +15,6 @@ import { appRouter, contextServices, createTRPCContext } from "@flatsby/api";
 import { posthog } from "@flatsby/api/posthog";
 
 import { auth, getSession } from "~/auth/server";
-import { env } from "~/env";
 import { createQueryClient } from "./query-client";
 
 const createContext = cache(async () => {
@@ -26,7 +25,7 @@ const createContext = cache(async () => {
   return createTRPCContext({
     headers: heads,
     auth,
-    ...contextServices(env.E2E_TESTING),
+    ...contextServices,
   });
 });
 
