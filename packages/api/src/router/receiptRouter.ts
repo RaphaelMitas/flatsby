@@ -10,7 +10,6 @@ import { runResult } from "../effect/runtime";
 import { getApiResultZod } from "../errors";
 import { captureUserEvent } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
-import { scanReceipt } from "../utils/receipt-scan";
 
 export const receiptRouter = createTRPCRouter({
   scan: protectedProcedure
@@ -19,7 +18,7 @@ export const receiptRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       const result = await runResult(
         ctx,
-        (ctx.scanReceipt ?? scanReceipt)(ctx.session.user, input),
+        ctx.scanReceipt(ctx.session.user, input),
       );
       captureUserEvent({
         user: ctx.session.user,

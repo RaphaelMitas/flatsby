@@ -39,7 +39,7 @@ import { Errors, fail, getApiResultZod } from "../errors";
 import { captureError } from "../lib/posthog";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import { GroupUtils, memberName } from "../utils";
-import { blobAvatarStore, isJpeg, isUploadedAvatar } from "../utils/avatar";
+import { isJpeg, isUploadedAvatar } from "../utils/avatar";
 import { getCreditUsage } from "../utils/credits";
 import { claimUpload } from "../utils/upload-limit";
 
@@ -240,9 +240,8 @@ export const userRouter = createTRPCRouter({
           }
           const userId = ctx.session.user.id;
           yield* claimUpload(userId);
-          const store = ctx.avatarStore ?? blobAvatarStore;
           const image = yield* Effect.tryPromise({
-            try: () => store.put(userId, jpeg),
+            try: () => ctx.avatarStore.put(userId, jpeg),
             catch: (cause) =>
               Errors.externalService(
                 "blob",
@@ -252,9 +251,11 @@ export const userRouter = createTRPCRouter({
               ),
           });
           const previous = yield* replaceImage(userId, image).pipe(
-            Effect.tapError(() => discardAvatar(store, userId, image)),
+            Effect.tapError(() =>
+              discardAvatar(ctx.avatarStore, userId, image),
+            ),
           );
-          yield* discardUploadedAvatar(store, userId, previous);
+          yield* discardUploadedAvatar(ctx.avatarStore, userId, previous);
           return { image };
         }),
       ),
@@ -268,11 +269,7 @@ export const userRouter = createTRPCRouter({
         Effect.gen(function* () {
           const userId = ctx.session.user.id;
           const previous = yield* replaceImage(userId, null);
-          yield* discardUploadedAvatar(
-            ctx.avatarStore ?? blobAvatarStore,
-            userId,
-            previous,
-          );
+          yield* discardUploadedAvatar(ctx.avatarStore, userId, previous);
           return { image: null };
         }),
       ),
@@ -418,11 +415,7 @@ export const userRouter = createTRPCRouter({
                 return current?.image;
               }),
           );
-          yield* discardUploadedAvatar(
-            ctx.avatarStore ?? blobAvatarStore,
-            user.id,
-            image,
-          );
+          yield* discardUploadedAvatar(ctx.avatarStore, user.id, image);
           return { success: true };
         }),
       ),

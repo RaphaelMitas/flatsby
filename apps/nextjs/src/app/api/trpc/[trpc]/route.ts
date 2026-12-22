@@ -6,9 +6,8 @@ import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import {
   appRouter,
   captureError,
+  contextServices,
   createTRPCContext,
-  e2eAvatarStore,
-  e2eReceiptScanner,
 } from "@flatsby/api";
 import { posthog } from "@flatsby/api/posthog";
 
@@ -41,8 +40,7 @@ const handler = async (req: NextRequest) => {
         auth: auth,
         headers: req.headers,
         signal: req.signal,
-        scanReceipt: env.E2E_TESTING ? e2eReceiptScanner : undefined,
-        avatarStore: env.E2E_TESTING ? e2eAvatarStore : undefined,
+        ...contextServices(env.E2E_TESTING),
       }),
     onError({ error, path, ctx }) {
       if (getHTTPStatusCodeFromError(error) < 500) return;

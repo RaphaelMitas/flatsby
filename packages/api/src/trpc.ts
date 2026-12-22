@@ -18,8 +18,8 @@ export const createTRPCContext = async (opts: {
   headers: Headers;
   auth: Auth;
   signal?: AbortSignal;
-  scanReceipt?: ReceiptScanner;
-  avatarStore?: AvatarStore;
+  scanReceipt: ReceiptScanner;
+  avatarStore: AvatarStore;
 }): Promise<{
   authApi: Auth["api"];
   headers: Headers;
@@ -29,8 +29,8 @@ export const createTRPCContext = async (opts: {
   locale: Locale;
   requestId: string;
   signal?: AbortSignal;
-  scanReceipt?: ReceiptScanner;
-  avatarStore?: AvatarStore;
+  scanReceipt: ReceiptScanner;
+  avatarStore: AvatarStore;
 }> => {
   const authApi = opts.auth.api;
   const authStart = Date.now();

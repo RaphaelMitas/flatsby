@@ -31,6 +31,10 @@ export const subcategoryExpoHeaders = () =>
     "x-flatsby-capabilities": "categories,subcategories",
   });
 
+const notSetUp = () => {
+  throw new Error("testContext has no stand-in for this service");
+};
+
 export const testContext = (
   user: typeof testUser | null,
   headers = new Headers(),
@@ -67,4 +71,6 @@ export const testContext = (
   db,
   locale: "en",
   requestId: "request-1",
+  scanReceipt: notSetUp,
+  avatarStore: { put: notSetUp, remove: notSetUp },
 });
