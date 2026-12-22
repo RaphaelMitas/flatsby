@@ -11,12 +11,12 @@ import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 
 import { meFirst } from "@flatsby/validators/group";
-import { initials } from "@flatsby/validators/initials";
 import {
   canClaim,
   claimerName,
   itemClaimer,
   itemHistory,
+  memberClaimer,
 } from "@flatsby/validators/shopping-list";
 
 import type { IconProps } from "~/lib/ui/custom/icons/Icon";
@@ -28,7 +28,7 @@ import { SheetModal, useCloseThen } from "~/lib/ui/sheet-modal";
 import { cn } from "~/lib/utils";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
-import { ClaimerInitial } from "./ClaimerInitial";
+import { ClaimerAvatar } from "./ClaimerAvatar";
 import { editItemHref } from "./ShoppingListUtils";
 
 interface ShoppingItemDetailsSheetProps {
@@ -155,7 +155,7 @@ function ItemDetails({
           >
             {claimer ? (
               <>
-                <ClaimerInitial letter={claimer.initial} mine={claimer.mine} />
+                <ClaimerAvatar claimer={claimer} />
                 <FactValue>{claimerName(claimer, t)}</FactValue>
               </>
             ) : (
@@ -235,9 +235,8 @@ function ClaimerPicker({
           selected={item.claimedByGroupMemberId === member.id}
           onPress={() => onPick(member.id)}
         >
-          <ClaimerInitial
-            letter={initials(member.user.name, 1)}
-            mine={member.id === currentMemberId}
+          <ClaimerAvatar
+            claimer={memberClaimer(member, currentMemberId)}
             large
           />
           <Text className="text-foreground text-base">{member.user.name}</Text>
