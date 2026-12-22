@@ -74,37 +74,24 @@ describe("updateAvatar", () => {
     expect(store.put).not.toHaveBeenCalled();
   });
 
-  it("never claims or uploads once the shared 30-day budget is used up", async () => {
-    fakeDb.select.mockImplementation(() =>
-      queryChain([{ total: 1_500, own: 0 }]),
-    );
+  it.each([
+    ["the shared", { total: 1_500, own: 0 }],
+    ["the user's own", { total: 30, own: 30 }],
+  ])(
+    "never claims or uploads once %s 30-day budget is used up",
+    async (_budget, recent) => {
+      fakeDb.select.mockImplementation(() => queryChain([recent]));
 
-    const result = await caller.updateAvatar({ imageBase64: jpeg });
+      const result = await caller.updateAvatar({ imageBase64: jpeg });
 
-    expect(result).toEqual({
-      success: false,
-      error: expect.objectContaining({
-        details: { messageKey: "errors.photoUploadsPaused" },
-      }),
-    });
-    expect(fakeDb.insert).not.toHaveBeenCalled();
-    expect(store.put).not.toHaveBeenCalled();
-  });
-
-  it("never claims or uploads once the user's own 30-day budget is used up", async () => {
-    fakeDb.select.mockImplementation(() =>
-      queryChain([{ total: 30, own: 30 }]),
-    );
-
-    const result = await caller.updateAvatar({ imageBase64: jpeg });
-
-    expect(result).toEqual({
-      success: false,
-      error: expect.objectContaining({
-        details: { messageKey: "errors.photoUploadsPaused" },
-      }),
-    });
-    expect(fakeDb.insert).not.toHaveBeenCalled();
-    expect(store.put).not.toHaveBeenCalled();
-  });
+      expect(result).toEqual({
+        success: false,
+        error: expect.objectContaining({
+          details: { messageKey: "errors.photoUploadsPaused" },
+        }),
+      });
+      expect(fakeDb.insert).not.toHaveBeenCalled();
+      expect(store.put).not.toHaveBeenCalled();
+    },
+  );
 });

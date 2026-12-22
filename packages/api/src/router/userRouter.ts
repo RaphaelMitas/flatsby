@@ -12,6 +12,7 @@ import {
   passkeys,
   sessions,
   shoppingLists,
+  uploadCounts,
   users,
   verificationTokens,
 } from "@flatsby/db/schema";
@@ -565,6 +566,11 @@ export const userRouter = createTRPCRouter({
                 columns: { monthStart: true, used: true },
               });
 
+              const photoUploads = await db.query.uploadCounts.findMany({
+                where: eq(uploadCounts.userId, userId),
+                columns: { day: true, count: true },
+              });
+
               const userSessions = await db.query.sessions.findMany({
                 where: eq(sessions.userId, userId),
                 columns: {
@@ -685,6 +691,7 @@ export const userRouter = createTRPCRouter({
                 passkeys: userPasskeys,
                 analyticsConsents: analyticsConsentLog,
                 aiUsage,
+                photoUploads,
                 sessions: userSessions,
                 groups: userGroups.map((g) => ({
                   id: g.group.id,
