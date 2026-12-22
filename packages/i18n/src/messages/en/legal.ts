@@ -189,7 +189,7 @@ export const legal = {
       content:
         "List items and expenses you created may remain, anonymized, for the other group members",
       outro:
-        "Backups are overwritten after a short restore window. Login sessions are deleted when you sign out, at the latest with your account. Sign-in codes are valid for 5 minutes; sign-in attempt counters are deleted once their window of at most an hour has passed. Photo upload counts older than 30 days are deleted the next time anyone uploads a photo. PostHog deletes analytics events after 12 months. Your PostHog profile and customer records at RevenueCat, and at Autumn (our billing provider until November 2026), remain after account deletion until you ask us to delete them. Invoices and payment records are kept as long as tax and commercial law requires (up to 10 years).",
+        "Backups are overwritten after a short restore window. Login sessions are deleted when you sign out, at the latest with your account. Sign-in codes are valid for 5 minutes; sign-in attempt counters are deleted once their window of at most an hour has passed. Photo upload counts, including those of a deleted account, are deleted the next time anyone uploads a photo once they are older than 30 days. PostHog deletes analytics events after 12 months. Your PostHog profile and customer records at RevenueCat, and at Autumn (our billing provider until November 2026), remain after account deletion until you ask us to delete them. Invoices and payment records are kept as long as tax and commercial law requires (up to 10 years).",
     },
     rights: {
       access: "<strong>Access:</strong> get a copy of your data",

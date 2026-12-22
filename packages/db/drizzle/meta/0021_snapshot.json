@@ -1,5 +1,5 @@
 {
-  "id": "86622d1b-b564-402d-b107-e4c97bd8c27f",
+  "id": "cdead71b-5880-4a2c-a564-00b1525d2599",
   "prevId": "0e296657-6192-4b99-8d7c-55826bb64081",
   "version": "7",
   "dialect": "postgresql",
@@ -1829,17 +1829,7 @@
         }
       },
       "indexes": {},
-      "foreignKeys": {
-        "flat-cove_upload_count_user_id_flat-cove_user_id_fk": {
-          "name": "flat-cove_upload_count_user_id_flat-cove_user_id_fk",
-          "tableFrom": "flat-cove_upload_count",
-          "tableTo": "flat-cove_user",
-          "columnsFrom": ["user_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {
         "flat-cove_upload_count_user_id_day_pk": {
           "name": "flat-cove_upload_count_user_id_day_pk",

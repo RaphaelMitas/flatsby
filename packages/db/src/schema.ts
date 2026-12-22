@@ -107,9 +107,7 @@ export const creditBalances = createTable(
 export const uploadCounts = createTable(
   "upload_count",
   {
-    userId: text("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
     day: date("day").notNull(),
     count: integer("count").notNull(),
   },
