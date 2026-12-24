@@ -32,6 +32,19 @@ audit:
     # @expo/fingerprint moves to minimatch 11.
     - GHSA-c859-jr93-m5j4
     - GHSA-g3hv-75wg-m249
+    # domutils <=4.0.2 - only 4.1 is patched. html-to-text 10.0.1 and
+    # react-native-svg 15.16.2 (both latest) still resolve to domutils 3, and
+    # overriding would force a major neither supports, for code we never reach:
+    # Resend renders our email as HTML only, so html-to-text does not run, and
+    # only SvgCss uses css-select. Clears when @react-email/render takes an
+    # html-to-text on htmlparser2 12 (html-to-text/node-html-to-text#332) and
+    # react-native-svg takes css-select 7 (software-mansion/react-native-svg#3179).
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
+    - GHSA-qx47-vpjg-465w
+    - GHSA-f3vc-4w2g-4762
+    - GHSA-5pwf-qwq7-cwxj
+    - GHSA-pvqx-4ghw-x6gp
 
 catalog:
   "@ai-sdk/provider": ^4.0.43
