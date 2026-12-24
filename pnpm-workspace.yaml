@@ -63,6 +63,7 @@ catalog:
   "@trpc/tanstack-react-query": ^11.37.1
   "@turbo/gen": ^2.11.17
   "@types/node": ^26.6.12
+  "@vercel/blob": ^3.0.0
   ai: ^7.1.14
   babel-plugin-react-compiler: ^1.0.0
   jsqr: ^1.4.0

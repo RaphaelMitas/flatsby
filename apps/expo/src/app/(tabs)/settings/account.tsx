@@ -23,7 +23,7 @@ export default function AccountScreen() {
   return (
     <SafeAreaView>
       <AppScrollView>
-        <SettingsHeader title={user.name} />
+        <SettingsHeader title={user.name} avatar={user.image ?? undefined} />
         <SettingsSection>
           <Link href="/settings/profile" asChild>
             <SettingsItem

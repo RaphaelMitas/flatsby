@@ -6,13 +6,12 @@ import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import {
   appRouter,
   captureError,
+  contextServices,
   createTRPCContext,
-  e2eReceiptScanner,
 } from "@flatsby/api";
 import { posthog } from "@flatsby/api/posthog";
 
 import { auth } from "~/auth/server";
-import { env } from "~/env";
 
 const setCorsHeaders = (res: Response) => {
   res.headers.set("Access-Control-Allow-Origin", "*");
@@ -40,7 +39,7 @@ const handler = async (req: NextRequest) => {
         auth: auth,
         headers: req.headers,
         signal: req.signal,
-        scanReceipt: env.E2E_TESTING ? e2eReceiptScanner : undefined,
+        ...contextServices,
       }),
     onError({ error, path, ctx }) {
       if (getHTTPStatusCodeFromError(error) < 500) return;

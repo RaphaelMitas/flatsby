@@ -8,9 +8,11 @@ import {
 } from "@tanstack/react-query";
 import { useTranslations } from "use-intl";
 
+import { avatarMutation } from "@flatsby/api/userCache";
 import { translateIfKey } from "@flatsby/i18n/message-key";
 import { updateUserNameFormSchema } from "@flatsby/validators/user";
 
+import type { PhotoChoice } from "~/components/ProfileSection";
 import { PaypalHandleCard } from "~/components/PaypalHandleCard";
 import { ProfileSection } from "~/components/ProfileSection";
 import { TimedAlert } from "~/components/TimedAlert";
@@ -27,15 +29,59 @@ import { Form, FormField, useForm } from "~/lib/ui/form";
 import { Input } from "~/lib/ui/input";
 import { Label } from "~/lib/ui/label";
 import { trpc } from "~/utils/api";
+import { avatarBase64 } from "~/utils/jpeg-base64";
+import { pickPicture } from "~/utils/pick-picture";
 
 export default function ProfileScreen() {
   const t = useTranslations();
   const queryClient = useQueryClient();
   const [showSuccessMessage, setShowSuccessMessage] = useState(false);
+  const [preview, setPreview] = useState<string | null>();
+  const [photoError, setPhotoError] = useState<string>();
 
   const { data: user } = useSuspenseQuery(
     trpc.user.getCurrentUser.queryOptions(),
   );
+
+  const failPhoto = (message = "errors.updatePhotoFailed") => {
+    setPreview(undefined);
+    setPhotoError(message);
+  };
+
+  const avatarOptions = avatarMutation(
+    queryClient,
+    trpc.user.getCurrentUser.queryKey(),
+    trpc.user.getCurrentUserWithGroups.queryKey(),
+    { onFailure: failPhoto },
+  );
+  const updateAvatar = useMutation(
+    trpc.user.updateAvatar.mutationOptions(avatarOptions),
+  );
+  const removeAvatar = useMutation(
+    trpc.user.removeAvatar.mutationOptions(avatarOptions),
+  );
+
+  const choosePhoto = async (choice: PhotoChoice) => {
+    setPhotoError(undefined);
+    if (choice === "remove") {
+      setPreview(null);
+      removeAvatar.mutate();
+      return;
+    }
+    const asset = await pickPicture(choice, { square: true });
+    if (asset === "denied") {
+      setPhotoError("settings.profile.cameraDenied");
+      return;
+    }
+    if (!asset) return;
+    const imageBase64 = await avatarBase64(asset.uri).catch(() => undefined);
+    if (!imageBase64) {
+      failPhoto();
+      return;
+    }
+    setPreview(`data:image/jpeg;base64,${imageBase64}`);
+    updateAvatar.mutate({ imageBase64 });
+  };
 
   const onUpdateUserNameError = (errorMessage: string) => {
     form.setError("name", {
@@ -84,10 +130,20 @@ export default function ProfileScreen() {
       <ProfileSection
         name={user.name}
         subtitle={user.email}
+        image={preview === undefined ? user.image : preview}
         fallbackText={user.name.substring(0, 2).toUpperCase()}
-        showChangePhoto={true}
-        disabled={true}
+        photoPending={updateAvatar.isPending || removeAvatar.isPending}
+        onChoosePhoto={(choice) => void choosePhoto(choice)}
       />
+
+      {photoError && (
+        <TimedAlert
+          variant="destructive"
+          title={t("common.error")}
+          description={translateIfKey(t, photoError)}
+          onDismiss={() => setPhotoError(undefined)}
+        />
+      )}
 
       <Card className="gap-4">
         <CardHeader>

@@ -89,7 +89,11 @@ export const settings = {
     success: "Gespeichert!",
     nameUpdated: "Dein Name wurde erfolgreich geändert.",
     changePhoto: "Foto ändern",
-    photoComingSoon: "Foto-Upload kommt bald!",
+    removePhoto: "Foto entfernen",
+    takePhoto: "Foto aufnehmen",
+    choosePhoto: "Foto auswählen",
+    cameraDenied:
+      "Erlaube den Kamerazugriff in den Einstellungen, um ein Profilfoto aufzunehmen.",
     avatarAlt: "Avatar von {name}",
     userAvatar: "Avatar",
     userDetails: "Profildetails",
@@ -97,8 +101,6 @@ export const settings = {
     userNamePlaceholder: "Name eingeben",
     nameChanged: "Name erfolgreich geändert!",
     profilePicture: "Profilbild",
-    uploadNew: "Neues hochladen",
-    featureComingSoon: "Funktion kommt bald!",
   },
   payment: {
     title: "Geld bekommen",

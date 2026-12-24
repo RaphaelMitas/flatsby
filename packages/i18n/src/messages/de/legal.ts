@@ -111,13 +111,16 @@ export const legal = {
         "Aus der Anmeldung (per E-Mail-Code, Google oder Apple) und aus Ihrem Konto speichern wir:",
       name: "Ihren Namen",
       email: "Ihre E-Mail-Adresse",
-      picture: "Ihr Profilbild (nur Google)",
+      picture:
+        "Ihr Profilbild, von Google oder ein Foto, das Sie hochladen. Ein hochgeladenes Foto speichern wir bei unserem Hosting-Anbieter Vercel und zeigen es den Mitgliedern Ihrer Gruppen und allen, die einen Einladungslink einer Ihrer Gruppen öffnen",
       identifier:
         "Ihre Konto-ID bei Google oder Apple, wenn Sie sich damit anmelden",
       passkeys:
         "Für jeden Passkey den öffentlichen Schlüssel, einen Namen und das Erstelldatum; der private Schlüssel bleibt auf Ihrem Gerät oder in Ihrem Passwortmanager",
       aiUsage:
         "Wie viel KI Sie pro Monat genutzt haben, für das Fair-Use-Limit",
+      uploads:
+        "Wie viele Fotos Sie in den letzten 30 Tagen pro Tag hochgeladen haben, für das Upload-Limit",
       payment:
         "Wenn Sie ihn hinterlegen: den PayPal.me-Namen, über den Sie Geld bekommen",
     },
@@ -166,7 +169,7 @@ export const legal = {
       heading: "Dienstleister",
       neon: "<strong>Neon (Datenbank):</strong> Speichert unsere Daten in Frankfurt.",
       vercel:
-        "<strong>Vercel (Hosting):</strong> Jede Anfrage läuft über Vercel, mit Ihrer IP-Adresse und Ihren Browserangaben. Unsere API läuft in Frankfurt; Seiten können von einem Standort in Ihrer Nähe ausgeliefert werden, auch außerhalb der EU.",
+        "<strong>Vercel (Hosting):</strong> Jede Anfrage läuft über Vercel, mit Ihrer IP-Adresse und Ihren Browserangaben. Unsere API läuft in Frankfurt; Seiten können von einem Standort in Ihrer Nähe ausgeliefert werden, auch außerhalb der EU. Hochgeladene Profilfotos werden von Vercels Servern geladen, daher sieht Vercel die IP-Adresse aller, die sie ansehen.",
       auth: "<strong>Google und Apple (Anmeldung):</strong> Bestätigen Ihre Identität. Google-Profilbilder werden von Googles Servern geladen, daher sieht Google die IP-Adresse aller, die sie ansehen (Art. 6 Abs. 1 lit. b DSGVO).",
       resend:
         "<strong>Resend (E-Mail):</strong> Verschickt Anmeldecodes und erhält dafür Ihre E-Mail-Adresse und den Code. Die E-Mails gehen von Irland aus; Protokolle und Metadaten speichert Resend in den USA.",
@@ -195,7 +198,7 @@ export const legal = {
       content:
         "können Artikel und Ausgaben, die Sie angelegt haben, anonymisiert für die anderen Gruppenmitglieder erhalten bleiben",
       outro:
-        "Backups werden nach einem kurzen Wiederherstellungszeitraum überschrieben. Anmeldesitzungen werden beim Abmelden gelöscht, spätestens mit Ihrem Konto. Anmeldecodes gelten 5 Minuten; Zähler für Anmeldeversuche werden nach Ablauf ihres Zeitfensters von höchstens einer Stunde gelöscht. PostHog löscht Analyseereignisse nach 12 Monaten. Ihr Profil bei PostHog und Ihre Kundendaten bei RevenueCat sowie bei Autumn (bis November 2026 unser Abrechnungsanbieter) bleiben nach der Kontolöschung bestehen, bis Sie uns um Löschung bitten. Rechnungen und Zahlungsbelege bewahren wir auf, solange Steuer- und Handelsrecht es verlangen (bis zu 10 Jahre).",
+        "Backups werden nach einem kurzen Wiederherstellungszeitraum überschrieben. Anmeldesitzungen werden beim Abmelden gelöscht, spätestens mit Ihrem Konto. Anmeldecodes gelten 5 Minuten; Zähler für Anmeldeversuche werden nach Ablauf ihres Zeitfensters von höchstens einer Stunde gelöscht. Zähler für Foto-Uploads, auch die eines gelöschten Kontos, werden beim nächsten Foto-Upload gelöscht, sobald sie älter als 30 Tage sind. PostHog löscht Analyseereignisse nach 12 Monaten. Ihr Profil bei PostHog und Ihre Kundendaten bei RevenueCat sowie bei Autumn (bis November 2026 unser Abrechnungsanbieter) bleiben nach der Kontolöschung bestehen, bis Sie uns um Löschung bitten. Rechnungen und Zahlungsbelege bewahren wir auf, solange Steuer- und Handelsrecht es verlangen (bis zu 10 Jahre).",
     },
     rights: {
       access: "<strong>Auskunft:</strong> eine Kopie Ihrer Daten erhalten",

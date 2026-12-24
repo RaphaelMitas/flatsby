@@ -49,6 +49,7 @@ export const errors = {
   invalidReference: "Invalid reference to related data",
   fieldRequired: "{field} is required",
   invalidName: "Please enter a valid name",
+  photoNotJpeg: "This photo isn't a JPEG image",
   monthNotShown: "That month is no longer shown",
   itemisedNotReady: "Your year review isn't ready yet",
   databaseFailed: "Database operation failed: {operation}",
@@ -59,6 +60,12 @@ export const errors = {
     "Unable to remove group member at this time. Please try again.",
   updateNameFailed:
     "Unable to update your name at this time. Please try again.",
+  updatePhotoFailed:
+    "Unable to save your photo at this time. Please try again.",
+  tooManyPhotoUploads:
+    "You've uploaded too many photos today. Try again tomorrow.",
+  photoUploadsPaused:
+    "Photo uploads are paused for now. Please try again later.",
   updatePaypalHandleFailed:
     "Unable to save your PayPal.me name at this time. Please try again.",
   updateConsentFailed:

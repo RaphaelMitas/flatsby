@@ -4,7 +4,7 @@ import type {
   ShoppingListItem,
 } from "@flatsby/validators/shopping-list";
 import type { ReactNode, RefObject } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useMutation } from "@tanstack/react-query";
@@ -24,7 +24,7 @@ import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
 import { useCategories } from "~/components/categories/useCategories";
 import { Button } from "~/lib/ui/button";
 import Icon from "~/lib/ui/custom/icons/Icon";
-import { SheetModal } from "~/lib/ui/sheet-modal";
+import { SheetModal, useCloseThen } from "~/lib/ui/sheet-modal";
 import { cn } from "~/lib/utils";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
@@ -48,18 +48,13 @@ export function ShoppingItemDetailsSheet({
 }: ShoppingItemDetailsSheetProps) {
   const router = useRouter();
   const [picking, setPicking] = useState(false);
-  const afterDismiss = useRef<(() => void) | null>(null);
+  const { closeThen, runPending } = useCloseThen(sheetRef);
 
   const claimMutation = useMutation(shoppingListMutations.claim);
 
   useEffect(() => {
     if (!item) sheetRef.current?.dismiss();
   }, [item, sheetRef]);
-
-  const closeThen = (run: () => void) => {
-    afterDismiss.current = run;
-    sheetRef.current?.dismiss();
-  };
 
   const assign = (groupMemberId: number | null) => {
     if (item) claimMutation.mutate({ id: item.id, groupMemberId });
@@ -71,9 +66,7 @@ export function ShoppingItemDetailsSheet({
       ref={sheetRef}
       onDismiss={() => {
         setPicking(false);
-        const run = afterDismiss.current;
-        afterDismiss.current = null;
-        run?.();
+        runPending();
       }}
     >
       <View className="px-5 pb-10">

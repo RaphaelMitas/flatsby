@@ -139,9 +139,14 @@ export const Errors = {
       cause,
     }),
 
-  externalService: (service: string, operation: string, cause?: unknown) =>
+  externalService: (
+    service: string,
+    operation: string,
+    cause?: unknown,
+    messageKey: MessageKey = "errors.serviceUnavailable",
+  ) =>
     new ExternalServiceError({
-      messageKey: "errors.serviceUnavailable",
+      messageKey,
       values: { service },
       service,
       operation,

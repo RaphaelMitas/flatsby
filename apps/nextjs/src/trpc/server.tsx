@@ -11,7 +11,7 @@ import {
 } from "@tanstack/react-query";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
-import { appRouter, createTRPCContext } from "@flatsby/api";
+import { appRouter, contextServices, createTRPCContext } from "@flatsby/api";
 import { posthog } from "@flatsby/api/posthog";
 
 import { auth, getSession } from "~/auth/server";
@@ -25,6 +25,7 @@ const createContext = cache(async () => {
   return createTRPCContext({
     headers: heads,
     auth,
+    ...contextServices,
   });
 });
 
