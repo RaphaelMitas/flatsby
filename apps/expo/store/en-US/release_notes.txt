@@ -1,4 +1,4 @@
-• Tap a shopping item and say "I'll get it" so nobody buys it twice, or hand it to a flatmate.
-• Make the categories your own: rename them, change icons and colors, hide what you don't need, add your own, and give expenses subcategories.
-• Your household's year, itemised: play it back together, guess the big numbers and share the year receipt.
+• Set your own profile photo: take one or pick one in your profile settings.
+• See who's getting an item by their photo, right on the shopping list.
+• Home shows fresh numbers sooner after you open the app.
 • Small fixes and improvements.
