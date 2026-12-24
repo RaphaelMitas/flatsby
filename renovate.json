@@ -51,6 +51,7 @@
         "react-native-reanimated",
         "react-native-safe-area-context",
         "react-native-screens",
+        "react-native-svg",
         "react-native-worklets",
         "react-native-css",
         "@react-native-async-storage/async-storage",
@@ -131,9 +132,9 @@
       "allowedVersions": "17"
     },
     {
-      "description": "Group React Native Vector Icons",
-      "groupName": "react-native-vector-icons",
-      "matchPackageNames": ["/^@react-native-vector-icons//"]
+      "description": "Native code outside Expo's version list. A bump changes the native fingerprint, and ota.yml then refuses every OTA update until the next store release, so update these right before one",
+      "matchPackageNames": ["/^@react-native-vector-icons//"],
+      "enabled": false
     },
     {
       "description": "Group Better Auth",
