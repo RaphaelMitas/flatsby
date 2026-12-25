@@ -94,10 +94,13 @@ appId: ${APP_ID}
     file: ../subflows/tap-until.yaml
     env:
       TARGET_ID: "expense-add-button"
-      MARKER_ID: "expense-form-amount"
-- tapOn:
-    id: "expense-form-amount"
+      MARKER_ID: "PopoverDismissRegion"
 - inputText: "64.30"
+- runFlow:
+    file: ../subflows/tap-until.yaml
+    env:
+      TARGET_ID: "PopoverDismissRegion"
+      MARKER_ID: "expense-form-description"
 - tapOn:
     id: "expense-form-description"
 - inputText: ${output.store.description}
