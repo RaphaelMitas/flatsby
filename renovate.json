@@ -63,7 +63,6 @@
     {
       "description": "@effect/tsgo patches the TypeScript compiler and each release supports specific TypeScript versions, so both move in one PR, majors included",
       "groupName": "typescript",
-      "groupSlug": "typescript",
       "matchPackageNames": ["typescript", "@effect/tsgo"],
       "separateMajorMinor": false
     }
