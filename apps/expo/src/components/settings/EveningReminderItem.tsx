@@ -1,7 +1,8 @@
 import type { NotificationPermissionsStatus } from "expo-notifications";
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { AppState } from "react-native";
 import * as Notifications from "expo-notifications";
+import { useFocusEffect } from "expo-router";
 import { useTranslations } from "use-intl";
 
 import { Switch } from "~/lib/ui/switch";
@@ -18,18 +19,20 @@ export function EveningReminderItem() {
   const [permission, setPermission] =
     useState<NotificationPermissionsStatus | null>(null);
 
-  useEffect(() => {
-    const read = () => {
-      Notifications.getPermissionsAsync()
-        .then(setPermission)
-        .catch(console.error);
-    };
-    read();
-    const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "active") read();
-    });
-    return () => subscription.remove();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const read = () => {
+        Notifications.getPermissionsAsync()
+          .then(setPermission)
+          .catch(console.error);
+      };
+      read();
+      const subscription = AppState.addEventListener("change", (state) => {
+        if (state === "active") read();
+      });
+      return () => subscription.remove();
+    }, []),
+  );
 
   const blocked =
     permission?.granted === false &&
