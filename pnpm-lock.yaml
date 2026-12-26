@@ -347,8 +347,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/validators
       '@formatjs/intl-pluralrules':
-        specifier: ^7.2.2
-        version: 7.2.2
+        specifier: ^8.0.0
+        version: 8.0.0
       '@hookform/resolvers':
         specifier: 'catalog:'
         version: 7.0.29(@standard-schema/spec@1.1.0)(ajv-formats@3.0.1(ajv@8.20.0))(ajv@8.20.0)(effect@4.2.1)(react-hook-form@7.94.0(@types/react@19.3.0)(react@19.3.0))(zod@4.6.7)
@@ -2665,8 +2665,8 @@ packages:
   '@formatjs/intl-localematcher@0.10.4':
     resolution: {integrity: sha512-G8uaHxciSKWiKRuBsB/kXd1401ZFXn9OB6N6wXH831b5ffJAnTUOH0dNOvPbMojAntwzvIohGoB8Av+D/yiB+A==}
 
-  '@formatjs/intl-pluralrules@7.2.2':
-    resolution: {integrity: sha512-SCJEPgAfT9ytZjs+nWbODJ1Ui8h3YjdZtv4ed4ndgzLhD+FOLw2j8KaBucNpu46F0XuBaXvXHqQihkIWcrf2jQ==}
+  '@formatjs/intl-pluralrules@8.0.0':
+    resolution: {integrity: sha512-RlFkoGCjgD3QNb9KaTAH2hkmUYBTUUBnqG3bgFrJwqocS4Pcu9RQoeQ+Yho2ZLIJZ+VI2YHz+GCalO9VYUZuYw==}
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -9600,7 +9600,7 @@ snapshots:
     dependencies:
       '@formatjs/fast-memoize': 3.1.8
 
-  '@formatjs/intl-pluralrules@7.2.2':
+  '@formatjs/intl-pluralrules@8.0.0':
     dependencies:
       '@formatjs/bigdecimal': 0.2.12
       '@formatjs/intl-localematcher': 0.10.4
