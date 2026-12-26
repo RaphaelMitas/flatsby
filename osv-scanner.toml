@@ -1,0 +1,9 @@
+[[IgnoredVulns]]
+id = "GHSA-42h4-gpjh-8xhf"
+effectiveUntil = 2027-03-31
+reason = "Fixed in domutils 4.1, but html-to-text 10.0.1 and react-native-svg 15.16.2 (both latest) still need domutils 3. Resend renders our email as HTML only, and only SvgCss uses css-select. Clears with html-to-text/node-html-to-text#332 and software-mansion/react-native-svg#3179."
+
+[[IgnoredVulns]]
+id = "GHSA-67qx-9g9r-35qr"
+effectiveUntil = 2027-03-31
+reason = "Fixed in domutils 4.1, but html-to-text 10.0.1 and react-native-svg 15.16.2 (both latest) still need domutils 3. Resend renders our email as HTML only, and only SvgCss uses css-select. Clears with html-to-text/node-html-to-text#332 and software-mansion/react-native-svg#3179."
