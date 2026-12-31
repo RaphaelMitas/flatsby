@@ -18,7 +18,11 @@ import {
   subcategoriesOf,
 } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
-import { splitsForStorage } from "@flatsby/validators/expenses/distribution";
+import {
+  keepOwnAmounts,
+  splitsForStorage,
+} from "@flatsby/validators/expenses/distribution";
+import { isSameMoney } from "@flatsby/validators/expenses/expense-changes";
 import { expenseListFilterSchema } from "@flatsby/validators/expenses/list-filter";
 import {
   createExpenseSchema,
@@ -210,10 +214,13 @@ const withExpenseMembers = ({
   ...expense,
   paidByGroupMember: withMemberUser(paidByGroupMember),
   createdByGroupMember: withMemberUser(createdByGroupMember),
-  expenseSplits: expenseSplits.map(({ groupMember, ...split }) => ({
-    ...split,
-    groupMember: withMemberUser(groupMember),
-  })),
+  expenseSplits: expenseSplits.map(
+    ({ groupMember, ownAmountInCents, ...split }) => ({
+      ...split,
+      ...(ownAmountInCents > 0 && { ownAmountInCents }),
+      groupMember: withMemberUser(groupMember),
+    }),
+  ),
 });
 
 function withDerivedCategory<T extends { id: number; subcategory: string }>(
@@ -315,6 +322,7 @@ export const expenseRouter = createTRPCRouter({
                     amountInCents: split.amountInCents,
                     percentage: split.percentage,
                     shares: split.shares,
+                    ownAmountInCents: split.ownAmountInCents,
                   })),
                 );
 
@@ -375,6 +383,9 @@ export const expenseRouter = createTRPCRouter({
             expense.paidByGroupMemberId,
             ...storedSplits.map((split) => split.groupMemberId),
           ]);
+          const seenOnExpense = new Set(
+            input.seen?.splits.map((split) => split.groupMemberId),
+          );
           const reach =
             input.subcategory !== undefined &&
             [expense.subcategory, input.subcategory].some(isCustomCategoryKey)
@@ -398,7 +409,9 @@ export const expenseRouter = createTRPCRouter({
             expense.groupId,
             [
               ...(input.paidByGroupMemberId ? [input.paidByGroupMemberId] : []),
-              ...(input.splits ?? []).map((split) => split.groupMemberId),
+              ...(input.splits ?? [])
+                .map((split) => split.groupMemberId)
+                .filter((id) => !seenOnExpense.has(id)),
             ].filter((id) => !alreadyOnExpense.has(id)),
           );
           const result = yield* database.query(
@@ -410,6 +423,7 @@ export const expenseRouter = createTRPCRouter({
                     splitMethod: expenses.splitMethod,
                     amountInCents: expenses.amountInCents,
                     currency: expenses.currency,
+                    convertedAmountInCents: expenses.convertedAmountInCents,
                   })
                   .from(expenses)
                   .where(eq(expenses.id, input.expenseId))
@@ -421,18 +435,26 @@ export const expenseRouter = createTRPCRouter({
                   splitMethodSchema.parse(locked.splitMethod);
                 const amountInCents =
                   input.amountInCents ?? locked.amountInCents;
-                const source =
-                  input.splits ??
-                  (input.splitMethod !== undefined ||
-                  input.amountInCents !== undefined
+                const resplits =
+                  input.splits !== undefined ||
+                  input.splitMethod !== undefined ||
+                  input.amountInCents !== undefined;
+                const storedSplits = resplits
+                  ? await trx.query.expenseSplits.findMany({
+                      where: eq(expenseSplits.expenseId, input.expenseId),
+                    })
+                  : [];
+                const source = input.splits
+                  ? method === "custom" && !input.seen
+                    ? keepOwnAmounts(input.splits, storedSplits)
+                    : input.splits
+                  : resplits
                     ? splitsForTotal(
                         editableSplitMethod(method),
-                        await trx.query.expenseSplits.findMany({
-                          where: eq(expenseSplits.expenseId, input.expenseId),
-                        }),
+                        storedSplits,
                         amountInCents,
                       )
-                    : null);
+                    : null;
                 const splitsToWrite =
                   source && splitsForStorage(method, source, amountInCents);
                 const check =
@@ -491,6 +513,20 @@ export const expenseRouter = createTRPCRouter({
                   updateData.splitMethod = input.splitMethod;
                 }
 
+                const stored = { ...locked, splits: storedSplits };
+                const written = {
+                  ...locked,
+                  ...updateData,
+                  splits: splitsToWrite ?? storedSplits,
+                };
+                if (
+                  input.seen &&
+                  !isSameMoney(stored, input.seen) &&
+                  !isSameMoney(stored, written)
+                ) {
+                  return { changed: true };
+                }
+
                 if (Object.keys(updateData).length > 0) {
                   await trx
                     .update(expenses)
@@ -510,6 +546,7 @@ export const expenseRouter = createTRPCRouter({
                       amountInCents: split.amountInCents,
                       percentage: split.percentage,
                       shares: split.shares,
+                      ownAmountInCents: split.ownAmountInCents,
                     })),
                   );
                 }
@@ -517,6 +554,9 @@ export const expenseRouter = createTRPCRouter({
                 return { splits: splitsToWrite };
               }),
           );
+          if (result.changed) {
+            return yield* Errors.conflict("errors.calendarItemChanged");
+          }
           if (result.invalid) {
             return yield* Errors.validation(result.invalid.userMessage);
           }

@@ -12,6 +12,44 @@ export function decimalToCents(decimal: number): number {
   return Math.round(decimal * 100);
 }
 
+type DecimalMark = "." | ",";
+
+export const MAX_CENTS = 2_147_483_647;
+const THOUSAND_IN_CENTS = 100_000;
+
+export function moneyText(
+  typed: string,
+  decimalMark: DecimalMark,
+  max = MAX_CENTS,
+): string {
+  const surplusDecimals = {
+    ".": /(\.\d\d)\d+(?=\+|$)/g,
+    ",": /(,\d\d)\d+(?=\+|$)/g,
+    either: /([.,]\d{0,2})[\d.,]*/g,
+  }[max < THOUSAND_IN_CENTS ? "either" : decimalMark];
+  return typed
+    .replace(/[^\d.,+]/g, "")
+    .replace(/^\++|\+(?=\+)/g, "")
+    .replace(surplusDecimals, "$1");
+}
+
+export function moneyTextToCents(
+  text: string,
+  decimalMark: DecimalMark,
+): number {
+  const thousandsMark = decimalMark === "," ? /\.(?=\d{3})/ : /,(?=\d{3})/;
+  return text
+    .split("+")
+    .map((amount) =>
+      amount
+        .replace(/[.,]+$/, "")
+        .replace(/[.,](?=.*[.,])/g, "")
+        .replace(thousandsMark, "")
+        .replace(",", "."),
+    )
+    .reduce((sum, amount) => sum + decimalToCents(Number(amount) || 0), 0);
+}
+
 export function rateBetween(cents: number, convertedCents: number): number {
   return convertedCents / cents;
 }

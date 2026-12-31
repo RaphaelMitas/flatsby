@@ -49,6 +49,10 @@ import {
 } from "@flatsby/ui/select";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
 import {
+  ownAmountTotal,
+  sharesRest,
+} from "@flatsby/validators/expenses/distribution";
+import {
   formatCurrencyFromCents,
   memberPerson,
 } from "@flatsby/validators/expenses/formatting";
@@ -105,6 +109,7 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
     onSubmit,
     group,
     allMembers,
+    equalSplits,
     conversion,
     receiptScan,
   } = formState;
@@ -112,6 +117,7 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
   const scanned = receiptScan.justApplied
     ? "ring-primary/40 ring-2"
     : undefined;
+  const hasOwnThings = ownAmountTotal(split.participants) > 0;
   const failure =
     failureOf(createExpenseMutation, t("expenses.genericError")) ??
     failureOf(updateExpenseMutation, t("expenses.genericError"));
@@ -163,6 +169,7 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
           <SplitEditor
             form={form}
             groupMembers={allMembers}
+            equalSplits={equalSplits}
             totalAmountCents={amountInCents}
             currency={currency}
             conversion={conversion.fields}
@@ -188,7 +195,6 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="0.00"
-                        min={1}
                         autoFocus={!isEditMode && field.value === 0}
                         enterKeyHint="next"
                         onEnter={() => form.setFocus("description")}
@@ -278,7 +284,14 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
                 )}
               />
               <ItemSeparator />
-              <FormRow Icon={Users} title={t("expenses.splitTitle")}>
+              <FormRow
+                Icon={Users}
+                title={t(
+                  allMembers.length > 1
+                    ? "expenses.splitAndOwn"
+                    : "expenses.splitTitle",
+                )}
+              >
                 <ItemActions>
                   <Button
                     type="button"
@@ -288,7 +301,7 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
                     data-testid="expense-form-split"
                   >
                     {t("expenses.reviewSplit", {
-                      count: split.participants.length,
+                      count: split.participants.filter(sharesRest).length,
                       method: splitMethod,
                     })}
                     <ChevronRight />
@@ -302,13 +315,15 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
                     {t(split.problem.key, split.problem.values)}
                   </p>
                 ) : (
-                  splitMethod !== "equal" &&
+                  (splitMethod !== "equal" || hasOwnThings) &&
                   amountInCents > 0 && (
                     <div className="text-muted-foreground flex basis-full flex-wrap gap-x-3 gap-y-1 text-sm">
                       {split.participants.map((participant) => {
                         const member = allMembers.find(
                           (m) => m.id === participant.groupMemberId,
                         );
+                        const own = participant.ownAmountInCents;
+                        if (hasOwnThings && !own) return null;
                         return (
                           <span
                             key={participant.groupMemberId}
@@ -317,8 +332,9 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
                             {member && (
                               <UserAvatar {...memberPerson(member)} size="xs" />
                             )}
+                            {!!own && `${member?.user.name} +`}
                             {formatCurrencyFromCents({
-                              cents: participant.amountInCents,
+                              cents: own ? own : participant.amountInCents,
                               currency,
                               locale,
                             })}

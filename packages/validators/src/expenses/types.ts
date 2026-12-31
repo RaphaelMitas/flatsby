@@ -19,6 +19,7 @@ export interface ExpenseSplit {
   amountInCents: number;
   percentage: number | null;
   shares?: number | null;
+  ownAmountInCents?: number;
 }
 
 export interface SplitValidationResult {

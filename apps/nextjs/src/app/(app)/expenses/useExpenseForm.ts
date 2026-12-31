@@ -5,7 +5,10 @@ import type {
   GroupWithAccess,
 } from "@flatsby/api";
 import type { ExpenseValues } from "@flatsby/validators/expenses/schemas";
-import type { CurrencyCode } from "@flatsby/validators/expenses/types";
+import type {
+  CurrencyCode,
+  ExpenseSplit,
+} from "@flatsby/validators/expenses/types";
 import { useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,6 +27,7 @@ import {
 import { isCurrencyCode } from "@flatsby/validators/expenses/types";
 import { useExpenseConversion } from "@flatsby/validators/expenses/useExpenseConversion";
 import { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
+import { meFirst } from "@flatsby/validators/group";
 
 import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
@@ -66,6 +70,8 @@ export function useExpenseForm({
   const queryClient = useQueryClient();
   const { groupOf } = useCategories("expense");
   const [view, setView] = useState<"details" | "split">("details");
+  const equalSplits = useState<ExpenseSplit[]>([]);
+  const [opened] = useState(expense);
 
   const isEditMode = !!expense;
 
@@ -94,13 +100,17 @@ export function useExpenseForm({
       expenseDate: expense?.expenseDate
         ? new Date(expense.expenseDate)
         : new Date(),
-      splitMethod: editableSplitMethod(expense?.splitMethod),
+      splitMethod: editableSplitMethod(
+        expense?.splitMethod,
+        expense?.expenseSplits,
+      ),
       splits:
         expense?.expenseSplits.map((split) => ({
           groupMemberId: split.groupMemberId,
           amountInCents: split.amountInCents,
           percentage: split.percentage,
           shares: split.shares,
+          ownAmountInCents: split.ownAmountInCents,
         })) ?? group.groupMembers.map((member) => emptySplit(member.id)),
     },
   });
@@ -217,6 +227,7 @@ export function useExpenseForm({
                   amountInCents: split.amountInCents,
                   percentage: split.percentage,
                   shares: split.shares ?? null,
+                  ownAmountInCents: split.ownAmountInCents,
                   groupMember: member
                     ? {
                         id: member.id,
@@ -352,10 +363,14 @@ export function useExpenseForm({
           return [{ queryKey: expenseQueryKey, previous: previousData }];
         },
         rollback: restoreSnapshot(queryClient),
-        onFailure: (message) =>
+        onFailure: (message, _, errorType) => {
           toast.error(t("expenses.updateFailed"), {
             description: message ?? t("errors.unexpected"),
-          }),
+          });
+          invalidateAll(
+            errorType === "ConflictError" ? expense?.id : undefined,
+          );
+        },
         onSuccess: () => {
           toast.success(t("expenses.updateSuccess"));
           invalidateAll(expense?.id);
@@ -372,6 +387,7 @@ export function useExpenseForm({
     if (isEditMode) {
       updateExpenseMutation.mutate({
         expenseId: expense.id,
+        seen: opened && { ...opened, splits: opened.expenseSplits },
         paidByGroupMemberId: values.paidByGroupMemberId,
         amountInCents: values.amountInCents,
         currency: values.currency,
@@ -404,7 +420,8 @@ export function useExpenseForm({
     createExpenseMutation.isPending || updateExpenseMutation.isPending;
 
   const allMembers = useMemo(() => {
-    if (!expense) return group.groupMembers;
+    const members = meFirst(group.groupMembers, group.thisGroupMember.id);
+    if (!expense) return members;
     const activeIds = new Set(group.groupMembers.map((m) => m.id));
     const inactiveMembers = expense.expenseSplits
       .filter((s) => !activeIds.has(s.groupMemberId))
@@ -413,8 +430,8 @@ export function useExpenseForm({
         isActive: false,
         placeholderName: null,
       }));
-    return [...group.groupMembers, ...inactiveMembers];
-  }, [expense, group.groupMembers]);
+    return [...members, ...inactiveMembers];
+  }, [expense, group.groupMembers, group.thisGroupMember.id]);
 
   return {
     form,
@@ -431,6 +448,7 @@ export function useExpenseForm({
     onSubmit,
     group,
     allMembers,
+    equalSplits,
     conversion,
     receiptScan,
   };

@@ -473,7 +473,6 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
                         value={field.value}
                         onChange={field.onChange}
                         placeholder="0.00"
-                        min={1}
                         max={prefill?.debt.amountInCents}
                         className="flex-1"
                         data-testid="settlement-amount-input"

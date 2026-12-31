@@ -12,12 +12,19 @@ import {
 } from "./types";
 import { validateSplits } from "./validation";
 
-export const expenseSplitSchema = z.object({
-  groupMemberId: z.number(),
-  amountInCents: z.number().int(),
-  percentage: z.number().int().min(0).max(10000).nullable(),
-  shares: z.number().int().min(1).max(MAX_SHARES).nullish(),
-});
+export const expenseSplitSchema = z
+  .object({
+    groupMemberId: z.number(),
+    amountInCents: z.number().int(),
+    percentage: z.number().int().min(0).max(10000).nullable(),
+    shares: z.number().int().min(0).max(MAX_SHARES).nullish(),
+    ownAmountInCents: z.number().int().min(0).optional(),
+  })
+  .refine(
+    (split) =>
+      (split.ownAmountInCents ?? 0) <= Math.max(split.amountInCents, 0),
+    msg("expenses.validation.splitAmountsInvalid"),
+  );
 
 export const splitMethodSchema = z.enum(SPLIT_METHODS);
 
@@ -121,6 +128,21 @@ export const updateExpenseSchema = expenseSchema
   .refine(isCompleteConversion, completeConversion)
   .safeExtend({
     expenseId: z.number(),
+    seen: z
+      .object({
+        amountInCents: z.number(),
+        currency: z.string(),
+        convertedAmountInCents: z.number().nullish(),
+        splitMethod: z.string(),
+        splits: z.array(
+          z.object({
+            groupMemberId: z.number(),
+            amountInCents: z.number(),
+            ownAmountInCents: z.number().optional(),
+          }),
+        ),
+      })
+      .optional(),
   });
 
 export type UpdateExpenseInput = z.infer<typeof updateExpenseSchema>;

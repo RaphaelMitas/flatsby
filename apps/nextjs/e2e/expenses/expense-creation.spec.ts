@@ -209,7 +209,10 @@ test.describe("Expense Creation", () => {
     await expect(authPage.getByTestId("expense-form-submit")).toBeDisabled();
 
     await openSplitView(authPage);
+    const emptyAmount = authPage.getByTestId(/^split-member-amount-/).last();
+    await emptyAmount.click();
     await authPage.getByTestId("split-rest").click();
+    await expect(emptyAmount).toHaveValue("20.00");
     await expect(authPage.getByTestId("split-status")).toContainText(
       "Adds up to €30.00",
     );

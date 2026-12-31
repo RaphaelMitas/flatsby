@@ -1,0 +1,1 @@
+ALTER TABLE "flat-cove_expense_splits" ADD COLUMN "own_amount_in_cents" integer DEFAULT 0 NOT NULL;

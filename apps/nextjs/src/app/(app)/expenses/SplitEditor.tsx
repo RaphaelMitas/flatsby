@@ -4,7 +4,9 @@ import type { GroupWithAccess } from "@flatsby/api";
 import type { ConvertibleExpense } from "@flatsby/validators/expenses/conversion";
 import type { ExpenseValues } from "@flatsby/validators/expenses/schemas";
 import type { EditableSplitMethod } from "@flatsby/validators/expenses/split-editing";
+import type { ComponentProps } from "react";
 import type { UseFormReturn } from "react-hook-form";
+import { useRef, useState } from "react";
 import { Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useWatch } from "react-hook-form";
@@ -15,12 +17,17 @@ import { Checkbox } from "@flatsby/ui/checkbox";
 import { Input } from "@flatsby/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@flatsby/ui/tabs";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
+import {
+  ownAmountTotal,
+  sharesRest,
+} from "@flatsby/validators/expenses/distribution";
 import { memberPerson } from "@flatsby/validators/expenses/formatting";
 import {
   editableSplitMethod,
   splitEditor,
 } from "@flatsby/validators/expenses/split-editing";
 
+import type { UseExpenseFormReturn } from "./useExpenseForm";
 import { CurrencyInput } from "~/components/CurrencyInput";
 
 const SPLIT_METHODS = [
@@ -42,9 +49,42 @@ const TONE_BAR = {
   success: "bg-success",
 } as const;
 
+function OwnAmountInput(props: ComponentProps<typeof CurrencyInput>) {
+  const t = useTranslations("expenses");
+  const field = useRef<HTMLInputElement>(null);
+  const addAmount = () => {
+    field.current?.focus();
+    field.current?.select();
+    document.execCommand("insertText", false, "+");
+  };
+  return (
+    <div className="relative w-36 sm:w-56">
+      <CurrencyInput
+        {...props}
+        ref={field}
+        className="pr-9 text-right text-ellipsis placeholder:text-sm"
+      />
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        tabIndex={-1}
+        className="absolute inset-y-0 right-0.5 my-auto"
+        disabled={props.value === 0}
+        aria-label={t("addAmount")}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={addAmount}
+      >
+        <Plus />
+      </Button>
+    </div>
+  );
+}
+
 interface SplitEditorProps {
   form: UseFormReturn<ExpenseValues>;
   groupMembers: GroupWithAccess["groupMembers"];
+  equalSplits: UseExpenseFormReturn["equalSplits"];
   totalAmountCents: number;
   currency: string;
   conversion: Pick<
@@ -57,6 +97,7 @@ interface SplitEditorProps {
 export function SplitEditor({
   form,
   groupMembers,
+  equalSplits,
   totalAmountCents,
   currency,
   conversion,
@@ -81,8 +122,10 @@ export function SplitEditor({
     setPercentage,
     setShares,
     setAmount,
+    setOwnAmount,
   } = splitEditor({
     splits: storedSplits,
+    equalSplits,
     getSplits: () => form.getValues("splits"),
     setSplits: (next) => form.setValue("splits", next),
     method,
@@ -92,6 +135,12 @@ export function SplitEditor({
     locale,
     conversion,
   });
+
+  const hasOwnThings = ownAmountTotal(storedSplits) > 0;
+  const [askedForOwnThings, askForOwnThings] = useState(hasOwnThings);
+  const takesOwnThings = askedForOwnThings || hasOwnThings;
+  const offersOwnThings =
+    method === "equal" && !takesOwnThings && groupMembers.length > 1;
 
   return (
     <div className="space-y-4">
@@ -116,18 +165,22 @@ export function SplitEditor({
         className="divide-y overflow-hidden rounded-lg border"
         data-testid="split-details-card"
       >
-        {groupMembers.map((member) => {
+        {groupMembers.map((member, index) => {
           const row = rows.get(member.id);
           const name = member.user.name;
           const shares = row?.split.shares ?? 0;
-          const hasInput = !!row && method !== "equal";
+          const isTicked =
+            !!row && (method !== "equal" || sharesRest(row.split));
+          const hasOwnInput = method === "equal" && takesOwnThings;
+          const hasInput = hasOwnInput || (!!row && method !== "equal");
 
           return (
             <div
               key={member.id}
               className={cn(
                 "flex items-center",
-                hasInput && "min-h-13 gap-3 pr-3",
+                hasInput && "gap-3 pr-3",
+                hasInput && !hasOwnInput && "min-h-13",
               )}
             >
               <label
@@ -135,11 +188,12 @@ export function SplitEditor({
                 className={cn(
                   "hover:bg-muted/50 active:bg-muted flex min-w-0 flex-1 cursor-pointer items-center gap-3 self-stretch py-2 pl-3",
                   !hasInput && "pr-3",
+                  (hasOwnInput || row?.converted) && "min-h-12 py-1.5",
                 )}
               >
                 <Checkbox
                   id={`split-member-${member.id}`}
-                  checked={!!row}
+                  checked={isTicked}
                   onCheckedChange={() => toggleMember(member.id)}
                   aria-label={t("expenses.includeInSplit", { name })}
                 />
@@ -152,15 +206,23 @@ export function SplitEditor({
                   <UserAvatar {...memberPerson(member)} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-sm font-medium">{name}</div>
-                    {!!row?.detail && (
-                      <div className="text-muted-foreground text-xs">
-                        {row.detail}
+                    {(!!row?.detail || (row && hasOwnInput)) && (
+                      <div
+                        className={cn(
+                          "text-xs",
+                          hasOwnInput ? "font-medium" : "text-muted-foreground",
+                        )}
+                      >
+                        {row.detail ?? row.amount}
+                        {hasOwnInput && row.converted && (
+                          <span className="max-sm:hidden">{` · ${row.converted}`}</span>
+                        )}
                       </div>
                     )}
                   </div>
                 </div>
 
-                {row && method === "equal" && (
+                {row && !hasInput && (
                   <div className="text-right">
                     <div className="text-sm font-semibold">{row.amount}</div>
                     {row.converted && (
@@ -172,12 +234,24 @@ export function SplitEditor({
                 )}
               </label>
 
+              {hasOwnInput && (
+                <OwnAmountInput
+                  value={row?.split.ownAmountInCents ?? 0}
+                  onChange={(cents) => setOwnAmount(member.id, cents)}
+                  placeholder={t("expenses.ownFor", {
+                    name: name.split(" ")[0] ?? name,
+                  })}
+                  autoFocus={index === 0 && !hasOwnThings}
+                  aria-label={t("expenses.ownFor", { name })}
+                  data-testid={`split-member-own-${member.id}`}
+                />
+              )}
+
               {row && method === "custom" && (
                 <CurrencyInput
                   value={row.split.amountInCents}
                   onChange={(cents) => setAmount(member.id, cents)}
                   placeholder={row.placeholder}
-                  min={0}
                   max={totalAmountCents}
                   className="w-28 text-right"
                   aria-label={t("expenses.amountFor", { name })}
@@ -193,7 +267,6 @@ export function SplitEditor({
                       setPercentage(member.id, basisPoints)
                     }
                     placeholder={row.placeholder}
-                    min={0}
                     max={10000}
                     className="w-24 text-right"
                     aria-label={t("expenses.percentageFor", { name })}
@@ -249,7 +322,7 @@ export function SplitEditor({
       </div>
 
       <div className="bg-background sticky bottom-0 space-y-3 border-t py-4">
-        <div className="flex min-h-9 items-center justify-between gap-2 text-sm">
+        <div className="flex min-h-10 items-center justify-between gap-2 text-sm">
           <p data-testid="split-status">
             <span className={cn("font-semibold", TONE_TEXT[status.tone])}>
               {t(status.primary.key, status.primary.values)}
@@ -260,6 +333,18 @@ export function SplitEditor({
               </span>
             )}
           </p>
+          {offersOwnThings && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => askForOwnThings(true)}
+              data-testid="split-own-things"
+            >
+              <Plus />
+              {t("expenses.ownThings")}
+            </Button>
+          )}
           {canSplitRest && (
             <Button
               type="button"

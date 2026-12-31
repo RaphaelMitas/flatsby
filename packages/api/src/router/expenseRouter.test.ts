@@ -21,10 +21,12 @@ const { fakeDb } = vi.hoisted(() => ({
     query: {
       groups: { findFirst: vi.fn() },
       expenses: { findFirst: vi.fn(), findMany: vi.fn() },
+      expenseSplits: { findMany: vi.fn() },
     },
     select: vi.fn(),
     insert: vi.fn(),
     update: vi.fn(),
+    delete: vi.fn(),
     transaction: vi.fn(),
   },
 }));
@@ -457,11 +459,9 @@ describe("expense.updateExpense", () => {
     fakeDb.update.mockImplementation(() => queryChain(undefined));
   });
 
-  const lockedRow = () =>
+  const lockedRow = (splitMethod = "equal") =>
     fakeDb.select.mockReturnValueOnce(
-      queryChain([
-        { splitMethod: "equal", amountInCents: 1000, currency: "EUR" },
-      ]),
+      queryChain([{ splitMethod, amountInCents: 1000, currency: "EUR" }]),
     );
 
   it("keeps a custom key when an old app sends back the other it was shown", async () => {
@@ -483,6 +483,163 @@ describe("expense.updateExpense", () => {
     expect(fakeDb.update.mock.results[0]?.value.args.set[0]).toEqual({
       subcategory: "other",
       category: "other",
+    });
+  });
+
+  const splitOf = (amountInCents: number) => [
+    { groupMemberId: 1, amountInCents, percentage: null },
+  ];
+  const seen = {
+    amountInCents: 1000,
+    currency: "EUR",
+    splitMethod: "equal",
+    splits: splitOf(1000),
+  };
+  const storedSplits = (ownAmountInCents = 0) => {
+    fakeDb.query.expenseSplits.findMany.mockResolvedValue([
+      {
+        groupMemberId: 1,
+        amountInCents: 1000,
+        percentage: null,
+        shares: null,
+        ownAmountInCents,
+      },
+    ]);
+    fakeDb.delete.mockReturnValue(queryChain(undefined));
+    fakeDb.insert.mockReturnValue(queryChain(undefined));
+  };
+
+  it.each([
+    ["the total", { ...seen, amountInCents: 900 }, 0],
+    ["the converted amount", { ...seen, convertedAmountInCents: 9 }, 0],
+    ["own things", seen, 249],
+  ])(
+    "refuses new amounts when somebody changed %s in the meantime",
+    async (_, seenThen, ownAmountInCents) => {
+      lockedRow();
+      storedSplits(ownAmountInCents);
+
+      const saved = await callerWith().updateExpense({
+        expenseId: 9,
+        amountInCents: 1200,
+        splitMethod: "equal",
+        splits: splitOf(1200),
+        seen: seenThen,
+      });
+
+      expect(saved).toMatchObject({
+        success: false,
+        error: { type: "ConflictError" },
+      });
+      expect(fakeDb.update).not.toHaveBeenCalled();
+    },
+  );
+
+  it("calls it a conflict when somebody who moved out was taken off meanwhile", async () => {
+    lockedRow();
+    storedSplits();
+    const withMovedOut = [
+      ...splitOf(500),
+      { groupMemberId: 7, amountInCents: 500, percentage: null },
+    ];
+
+    const saved = await callerWith().updateExpense({
+      expenseId: 9,
+      amountInCents: 1000,
+      splitMethod: "equal",
+      splits: withMovedOut,
+      seen: { ...seen, splits: withMovedOut },
+    });
+
+    expect(saved).toMatchObject({ error: { type: "ConflictError" } });
+  });
+
+  it("never takes a payer's membership from what the client says it saw", async () => {
+    fakeDb.select.mockReturnValueOnce(queryChain([]));
+    lockedRow();
+    storedSplits();
+
+    const saved = await callerWith().updateExpense({
+      expenseId: 9,
+      paidByGroupMemberId: 7,
+      amountInCents: 1000,
+      splitMethod: "equal",
+      splits: splitOf(1000),
+      seen: {
+        ...seen,
+        splits: [...splitOf(1000), { groupMemberId: 7, amountInCents: 0 }],
+      },
+    });
+
+    expect(saved).toMatchObject({
+      success: false,
+      error: { type: "NotFoundError" },
+    });
+    expect(fakeDb.update).not.toHaveBeenCalled();
+  });
+
+  it("accepts amounts that are already stored, like a save repeated after a lost answer", async () => {
+    lockedRow();
+    storedSplits();
+
+    const saved = await callerWith().updateExpense({
+      expenseId: 9,
+      amountInCents: 1000,
+      splitMethod: "equal",
+      splits: splitOf(1000),
+      seen: { ...seen, amountInCents: 900, splits: splitOf(900) },
+    });
+
+    expect(saved).toMatchObject({ success: true });
+  });
+
+  it.each([
+    ["keeps own things for an app that doesn't know them", undefined, 249],
+    [
+      "drops own things when the web saves fixed amounts",
+      {
+        ...seen,
+        splitMethod: "custom",
+        splits: [
+          { groupMemberId: 1, amountInCents: 1000, ownAmountInCents: 249 },
+        ],
+      },
+      undefined,
+    ],
+  ])("%s", async (_, seenThen, ownAmountInCents) => {
+    lockedRow("custom");
+    storedSplits(249);
+
+    const saved = await callerWith().updateExpense({
+      expenseId: 9,
+      amountInCents: 1000,
+      splitMethod: "custom",
+      splits: splitOf(1000),
+      seen: seenThen,
+    });
+
+    expect(saved).toMatchObject({
+      success: true,
+      data: { splits: [{ amountInCents: 1000, ownAmountInCents }] },
+    });
+  });
+
+  it("lets a phone switch to shares that come to the same amounts", async () => {
+    lockedRow();
+    storedSplits();
+
+    const saved = await callerWith().updateExpense({
+      expenseId: 9,
+      amountInCents: 1000,
+      splitMethod: "shares",
+      splits: [
+        { groupMemberId: 1, amountInCents: 1000, percentage: null, shares: 2 },
+      ],
+    });
+
+    expect(saved).toMatchObject({
+      success: true,
+      data: { splits: [{ amountInCents: 1000, shares: 2 }] },
     });
   });
 });

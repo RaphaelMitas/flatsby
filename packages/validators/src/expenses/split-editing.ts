@@ -8,10 +8,13 @@ import type { ExpenseValues } from "./schemas";
 import type { ExpenseSplit, SplitMethod } from "./types";
 import { centsToDecimal, inLedgerCurrency } from "./conversion";
 import {
+  distributeEqualAfterOwn,
   distributeEqualAmounts,
   distributePercentageAmounts,
   distributeShareAmounts,
   emptySplit,
+  ownAmountTotal,
+  sharesRest,
 } from "./distribution";
 import { formatCurrencyFromCents } from "./formatting";
 import { expenseSchemaWithValidateSplits, splitMethodSchema } from "./schemas";
@@ -34,21 +37,24 @@ export type EditableSplitMethod = z.infer<typeof editableSplitMethodSchema>;
 
 export function editableSplitMethod(
   method: string | undefined,
+  splits: Pick<ExpenseSplit, "ownAmountInCents">[] = [],
 ): EditableSplitMethod {
+  if (method === "custom" && ownAmountTotal(splits) > 0) return "equal";
   return editableSplitMethodSchema.safeParse(method).data ?? "equal";
 }
 
-export const expenseFormSchema = z.preprocess(
-  (values: ExpenseValues) => ({
+export const expenseFormSchema = z.preprocess((values: ExpenseValues) => {
+  const splits = finalizeSplits(
+    editableSplitMethod(values.splitMethod),
+    values.splits,
+    values.amountInCents,
+  );
+  return {
     ...values,
-    splits: finalizeSplits(
-      editableSplitMethod(values.splitMethod),
-      values.splits,
-      values.amountInCents,
-    ),
-  }),
-  expenseSchemaWithValidateSplits,
-);
+    splitMethod: ownAmountTotal(splits) > 0 ? "custom" : values.splitMethod,
+    splits,
+  };
+}, expenseSchemaWithValidateSplits);
 
 export function splitsForTotal(
   method: EditableSplitMethod,
@@ -57,10 +63,7 @@ export function splitsForTotal(
 ): ExpenseSplit[] {
   switch (method) {
     case "equal":
-      return distributeEqualAmounts(
-        splits.map((s) => s.groupMemberId),
-        totalAmountCents,
-      );
+      return distributeEqualAfterOwn(splits, totalAmountCents);
     case "percentage":
       return distributePercentageAmounts(splits, totalAmountCents);
     case "shares":
@@ -132,6 +135,10 @@ export function splitRemaining(
   splits: ExpenseSplit[],
   totalAmountCents: number,
 ): number {
+  if (method === "equal") {
+    const rest = totalAmountCents - ownAmountTotal(splits);
+    return splits.some(sharesRest) ? Math.min(rest, 0) : rest;
+  }
   if (!isTypedMethod(method)) return 0;
   return (
     splitGoal(method, totalAmountCents) -
@@ -172,7 +179,12 @@ export function splitState({
   const remaining = splitRemaining(method, splits, totalAmountCents);
   const goal = splitGoal(method, totalAmountCents);
   const left: SplitMessage = {
-    key: remaining > 0 ? msg("expenses.splitLeft") : msg("expenses.splitOver"),
+    key:
+      remaining > 0
+        ? msg("expenses.splitLeft")
+        : method === "equal"
+          ? msg("expenses.splitOwnOver")
+          : msg("expenses.splitOver"),
     values: {
       amount: formatSplitEntry({
         method,
@@ -216,9 +228,26 @@ function splitsWithMemberToggled(
   splits: ExpenseSplit[],
   memberId: number,
 ): ExpenseSplit[] {
-  return splits.some((s) => s.groupMemberId === memberId)
-    ? splits.filter((s) => s.groupMemberId !== memberId)
-    : [...splits, emptySplit(memberId)];
+  const toggled = splits.find((s) => s.groupMemberId === memberId);
+  if (!toggled) return [...splits, emptySplit(memberId)];
+  return toggled.ownAmountInCents
+    ? splits.map((s) =>
+        s === toggled ? { ...s, shares: sharesRest(s) ? 0 : null } : s,
+      )
+    : splits.filter((s) => s !== toggled);
+}
+
+function splitsWithOwnAmount(
+  splits: ExpenseSplit[],
+  memberId: number,
+  ownAmountInCents: number,
+): ExpenseSplit[] {
+  const listed = splits.some((s) => s.groupMemberId === memberId)
+    ? splits
+    : [...splits, { ...emptySplit(memberId), shares: 0 }];
+  return listed
+    .map((s) => (s.groupMemberId === memberId ? { ...s, ownAmountInCents } : s))
+    .filter((s) => sharesRest(s) || s.ownAmountInCents);
 }
 
 export function splitEditor({
@@ -231,8 +260,10 @@ export function splitEditor({
   currency,
   locale,
   conversion,
+  equalSplits: [equalSplits, keepEqualSplits] = [[], () => undefined],
 }: SplitMoney & {
   splits: ExpenseSplit[];
+  equalSplits?: [ExpenseSplit[], (splits: ExpenseSplit[]) => void];
   getSplits: () => ExpenseSplit[];
   setSplits: (splits: ExpenseSplit[]) => void;
   method: EditableSplitMethod;
@@ -259,7 +290,8 @@ export function splitEditor({
   });
   const { validation, isTyped, problem } = state;
   const rest = restShares(method, state.splits, totalAmountCents);
-  const canSplitRest = rest.size > 0 && !validation.isValid;
+  const canSplitRest = isTyped && rest.size > 0 && !validation.isValid;
+  const ownTotal = ownAmountTotal(state.splits);
   const totalShares = state.splits.reduce((sum, s) => sum + (s.shares ?? 0), 0);
   const ledger = inLedgerCurrency({
     amountInCents: totalAmountCents,
@@ -274,6 +306,8 @@ export function splitEditor({
     currency,
     locale,
   });
+  const money = (cents: number) =>
+    formatCurrencyFromCents({ cents, currency, locale });
   const status: {
     primary: SplitMessage;
     secondary?: SplitMessage;
@@ -292,29 +326,36 @@ export function splitEditor({
           primary: { key: msg("expenses.splitAddsUp"), values: { total } },
           tone: "success",
         }
-      : {
-          primary:
-            method === "shares"
-              ? {
-                  key: msg("expenses.sharesCount"),
-                  values: { count: totalShares },
-                }
-              : {
-                  key: msg("expenses.splitEach"),
-                  values: {
-                    amount: formatCurrencyFromCents({
-                      cents: state.splits[0]?.amountInCents ?? 0,
-                      currency,
-                      locale,
-                    }),
+      : ownTotal > 0 && method === "equal"
+        ? {
+            primary: {
+              key:
+                ownTotal === totalAmountCents
+                  ? msg("expenses.splitOnlyOwn")
+                  : msg("expenses.splitAfterOwn"),
+              values: { amount: money(ownTotal) },
+            },
+            tone: "default",
+          }
+        : {
+            primary:
+              method === "shares"
+                ? {
+                    key: msg("expenses.sharesCount"),
+                    values: { count: totalShares },
+                  }
+                : {
+                    key: msg("expenses.splitEach"),
+                    values: {
+                      amount: money(state.splits[0]?.amountInCents ?? 0),
+                    },
                   },
-                },
-          secondary: {
-            key: msg("expenses.splitAmong"),
-            values: { count: state.splits.length },
-          },
-          tone: "default",
-        };
+            secondary: {
+              key: msg("expenses.splitAmong"),
+              values: { count: state.splits.length },
+            },
+            tone: "default",
+          };
 
   return {
     ...state,
@@ -322,11 +363,7 @@ export function splitEditor({
     canSplitRest,
     rows: new Map(
       state.splits.map((split, index) => {
-        const amount = formatCurrencyFromCents({
-          cents: split.amountInCents,
-          currency,
-          locale,
-        });
+        const amount = money(split.amountInCents);
         const converted = showsConverted
           ? formatCurrencyFromCents({
               cents: ledger.expenseSplits[index]?.amountInCents ?? 0,
@@ -355,7 +392,20 @@ export function splitEditor({
     ),
     changeMethod: (next: EditableSplitMethod) => {
       if (next === method) return;
-      update((current) => current.map((s) => emptySplit(s.groupMemberId)));
+      const equal = method === "equal" ? splits : equalSplits;
+      keepEqualSplits(equal);
+      const hasOwn = ownAmountTotal(equal) > 0;
+      update((current) =>
+        hasOwn && next === "equal"
+          ? equal
+          : hasOwn && next === "custom"
+            ? splitsForTotal(
+                next,
+                splitsForTotal("equal", equal, totalAmountCents),
+                totalAmountCents,
+              )
+            : current.map((s) => emptySplit(s.groupMemberId)),
+      );
       onMethodChange(next);
     },
     toggleMember: (memberId: number) =>
@@ -372,5 +422,9 @@ export function splitEditor({
       ),
     setAmount: (memberId: number, amountInCents: number) =>
       setSplits(patch(memberId, { amountInCents })),
+    setOwnAmount: (memberId: number, ownAmountInCents: number) =>
+      update((current) =>
+        splitsWithOwnAmount(current, memberId, ownAmountInCents),
+      ),
   };
 }

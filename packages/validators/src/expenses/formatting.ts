@@ -3,11 +3,12 @@ import type { Translate } from "@flatsby/i18n/message-key";
 import type { ConvertibleExpense } from "./conversion";
 import type { DebtKind } from "./debt";
 import type { PairActivityItem } from "./schemas";
-import type { DebtEntry, GroupDebtSummary } from "./types";
+import type { DebtEntry, ExpenseSplit, GroupDebtSummary } from "./types";
 import { formatDateShort, omitCurrentYear } from "../dates";
 import { isPlaceholder } from "../group";
 import { centsToDecimal, rateBetween } from "./conversion";
 import { debtsBetweenOthers, expenseBalanceFor } from "./debt";
+import { ownAmountTotal } from "./distribution";
 
 export function formatCurrency({
   amountDecimal,
@@ -165,16 +166,29 @@ export function formatSplitPortion({
   t,
   locale,
 }: {
-  split: { amountInCents: number; shares?: number | null };
+  split: Pick<ExpenseSplit, "amountInCents" | "shares" | "ownAmountInCents">;
   expense: {
     amountInCents: number;
+    currency: string;
     splitMethod: string;
-    expenseSplits: { shares?: number | null }[];
+    expenseSplits: Pick<ExpenseSplit, "shares" | "ownAmountInCents">[];
   };
   t: Translate;
   locale: Intl.LocalesArgument;
 }): string | null {
   if (expense.splitMethod === "equal") return null;
+  if (ownAmountTotal(expense.expenseSplits) > 0) {
+    if (split.shares === 0) return t("expenses.ownOnly");
+    return split.ownAmountInCents
+      ? t("expenses.ownIncluded", {
+          amount: formatCurrencyFromCents({
+            cents: split.ownAmountInCents,
+            currency: expense.currency,
+            locale,
+          }),
+        })
+      : null;
+  }
   if (expense.splitMethod === "shares") {
     const totalShares = expense.expenseSplits.reduce(
       (sum, s) => sum + (s.shares ?? 0),

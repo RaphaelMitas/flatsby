@@ -440,6 +440,7 @@ export const expenseSplits = createTable(
     amountInCents: integer("amount_in_cents").notNull(),
     percentage: integer("percentage"),
     shares: integer("shares"),
+    ownAmountInCents: integer("own_amount_in_cents").notNull().default(0),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
   (table) => [index("expense_splits_expense_idx").on(table.expenseId)],

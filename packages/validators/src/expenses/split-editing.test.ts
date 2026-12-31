@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import type { EditableSplitMethod } from "./split-editing";
 import type { ExpenseSplit } from "./types";
+import { keepOwnAmounts, ownAmountTotal } from "./distribution";
 import {
+  editableSplitMethod,
   expenseFormSchema,
   restShares,
   splitEditor,
@@ -14,9 +17,12 @@ const split = (
   percentage: number | null = null,
 ): ExpenseSplit => ({ groupMemberId, amountInCents, percentage });
 
+const withoutOwnAmount = ({ ownAmountInCents: _, ...rest }: ExpenseSplit) =>
+  rest;
+
 function editorOn(
   initial: ExpenseSplit[],
-  method: "custom" | "percentage",
+  method: EditableSplitMethod,
   totalAmountCents: number,
   conversion: {
     convertedAmountInCents?: number;
@@ -24,15 +30,24 @@ function editorOn(
   } = {},
 ) {
   let splits = initial;
+  let equal: ExpenseSplit[] = [];
   const editor = () =>
     splitEditor({
       splits,
+      equalSplits: [
+        equal,
+        (next) => {
+          equal = next;
+        },
+      ],
       getSplits: () => splits,
       setSplits: (next) => {
         splits = next;
       },
       method,
-      onMethodChange: () => undefined,
+      onMethodChange: (next) => {
+        method = next;
+      },
       totalAmountCents,
       currency: "USD",
       locale: "en",
@@ -175,6 +190,118 @@ describe("splitEditor status", () => {
     expect(status.primary.key).toBe("expenses.validation.atLeastOnePerson");
     expect(status.tone).toBe("destructive");
     expect(canSplitRest).toBe(false);
+  });
+});
+
+describe("own things in an equal split", () => {
+  const own = (
+    groupMemberId: number,
+    ownAmountInCents: number,
+    amountInCents = 0,
+  ): ExpenseSplit => ({
+    ...split(groupMemberId, amountInCents),
+    ownAmountInCents,
+  });
+
+  it("come off first, and the rest is shared equally", () => {
+    const { editor } = editorOn([split(1), split(2), split(3)], "equal", 6240);
+    editor().setOwnAmount(1, 899);
+    editor().setOwnAmount(2, 549);
+    const { splits, status, validation } = editor();
+    expect(splits.map((s) => s.amountInCents)).toEqual([2497, 2146, 1597]);
+    expect(validation.isValid).toBe(true);
+    expect(status.primary.values).toEqual({ amount: "$14.48" });
+  });
+
+  it("can't be more than the whole receipt", () => {
+    const { validation, status } = editorOn(
+      [own(1, 900), own(2, 400), split(3)],
+      "equal",
+      1000,
+    ).editor();
+    expect(validation.isValid).toBe(false);
+    expect(status.primary).toEqual({
+      key: "expenses.splitOwnOver",
+      values: { amount: "$3.00" },
+    });
+  });
+
+  it("survive a look at another method, and fill in the custom one", () => {
+    const { editor, current } = editorOn(
+      [split(1), own(2, 549), split(3)],
+      "equal",
+      6240,
+    );
+    const typed = current();
+    const clickedTwice = editor();
+    clickedTwice.changeMethod("percentage");
+    clickedTwice.changeMethod("percentage");
+    editor().changeMethod("custom");
+    expect(current().map((s) => s.amountInCents)).toEqual([1897, 2446, 1897]);
+    editor().changeMethod("equal");
+    expect(current()).toEqual(typed);
+  });
+
+  it("are all that somebody who isn't ticked pays", () => {
+    const { editor, current } = editorOn([split(1), split(2)], "equal", 3120);
+    editor().setOwnAmount(2, 1399);
+    editor().toggleMember(2);
+    expect(editor().splits.map((s) => s.amountInCents)).toEqual([1721, 1399]);
+
+    const saved = expenseFormSchema.parse(formValues("equal", 3120, current()));
+    const reopened = editorOn(saved.splits, "equal", 4000);
+    expect(reopened.editor().splits.map((s) => s.amountInCents)).toEqual([
+      2601, 1399,
+    ]);
+
+    reopened.editor().toggleMember(1);
+    expect(reopened.editor().status.primary).toEqual({
+      key: "expenses.splitLeft",
+      values: { amount: "$26.01" },
+    });
+    reopened.editor().setOwnAmount(2, 0);
+    expect(reopened.current()).toEqual([]);
+  });
+
+  it("are saved as a custom split and reopen as an equal one", () => {
+    const saved = expenseFormSchema.parse(
+      formValues("equal", 6240, [split(1), own(2, 549), split(3)]),
+    );
+    expect(saved.splitMethod).toBe("custom");
+    expect(saved.splits.map((s) => s.amountInCents)).toEqual([
+      1897, 2446, 1897,
+    ]);
+
+    const method = editableSplitMethod(saved.splitMethod, saved.splits);
+    expect(method).toBe("equal");
+    expect(
+      editorOn(saved.splits, method, 9000)
+        .editor()
+        .splits.map((s) => s.amountInCents),
+    ).toEqual([2817, 3366, 2817]);
+  });
+
+  it("survive a phone that changes only the title", () => {
+    const stored = [own(1, 0, 1897), own(2, 549, 2446), own(3, 0, 1897)];
+    const { splits } = expenseFormSchema.parse(
+      formValues("custom", 6240, stored.map(withoutOwnAmount)),
+    );
+    expect(keepOwnAmounts(splits, stored)).toMatchObject(stored);
+    expect(
+      keepOwnAmounts(
+        [split(1, 2000), split(2, 2446), split(3, 1794)],
+        stored,
+      ).some((s) => s.ownAmountInCents),
+    ).toBe(false);
+  });
+
+  it("survive it too when somebody on the receipt pays nothing", () => {
+    const stored = [own(1, 1000, 1000), own(2, 1400, 1400), own(3, 0, 0)];
+    const { splits } = expenseFormSchema.parse(
+      formValues("custom", 2400, stored.map(withoutOwnAmount)),
+    );
+    expect(splits).toHaveLength(2);
+    expect(ownAmountTotal(keepOwnAmounts(splits, stored))).toBe(2400);
   });
 });
 

@@ -99,7 +99,9 @@ test.describe("Debt & Settlements", () => {
     await expect(form.getByTestId("settlement-outstanding")).toContainText(
       "Sophie owes you directly",
     );
-    await expect(form.getByTestId("settlement-amount-input")).toHaveValue("18");
+    await expect(form.getByTestId("settlement-amount-input")).toHaveValue(
+      "18.00",
+    );
     await form.getByTestId("settlement-record-button").click();
 
     await expect(form).not.toBeVisible();

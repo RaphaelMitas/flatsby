@@ -17,6 +17,58 @@ export function distributeEqualAmounts(
   }));
 }
 
+export function ownAmountTotal(
+  splits: Pick<ExpenseSplit, "ownAmountInCents">[],
+): number {
+  return splits.reduce((sum, s) => sum + (s.ownAmountInCents ?? 0), 0);
+}
+
+export function sharesRest(split: Pick<ExpenseSplit, "shares">): boolean {
+  return split.shares !== 0;
+}
+
+export function distributeEqualAfterOwn(
+  splits: ExpenseSplit[],
+  totalAmountCents: number,
+): ExpenseSplit[] {
+  return distributeShareAmounts(
+    splits.map((s) => ({ ...s, shares: sharesRest(s) ? 1 : 0 })),
+    Math.max(totalAmountCents - ownAmountTotal(splits), 0),
+    1,
+  ).map((share, index) => {
+    const ownAmountInCents = splits[index]?.ownAmountInCents ?? 0;
+    const amountInCents = share.amountInCents + ownAmountInCents;
+    return { ...share, amountInCents, ownAmountInCents };
+  });
+}
+
+export function keepOwnAmounts(
+  splits: ExpenseSplit[],
+  stored: ExpenseSplit[],
+): ExpenseSplit[] {
+  const paying = stored.filter((s) => s.amountInCents > 0);
+  if (ownAmountTotal(paying) === 0 || paying.length !== splits.length) {
+    return splits;
+  }
+  const kept = splits.flatMap((split) => {
+    const match = paying.find(
+      (s) =>
+        s.groupMemberId === split.groupMemberId &&
+        s.amountInCents === split.amountInCents,
+    );
+    return match
+      ? [
+          {
+            ...split,
+            ownAmountInCents: match.ownAmountInCents,
+            shares: match.shares,
+          },
+        ]
+      : [];
+  });
+  return kept.length === splits.length ? kept : splits;
+}
+
 export function emptySplit(groupMemberId: number): ExpenseSplit {
   return { groupMemberId, amountInCents: 0, percentage: null };
 }
@@ -74,7 +126,11 @@ export function splitsForStorage(
 ): ExpenseSplit[] {
   return method === "shares"
     ? distributeShareAmounts(splits, totalAmountCents, 0)
-    : splits.map((s) => ({ ...s, shares: null }));
+    : splits.map((s) => ({
+        ...s,
+        shares: method === "custom" && !sharesRest(s) ? 0 : null,
+        ownAmountInCents: method === "custom" ? s.ownAmountInCents : 0,
+      }));
 }
 
 function roundByLargestRemainder(

@@ -678,6 +678,7 @@ export const userRouter = createTRPCRouter({
                             amountInCents: true,
                             percentage: true,
                             shares: true,
+                            ownAmountInCents: true,
                           },
                         },
                       },

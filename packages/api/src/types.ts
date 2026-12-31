@@ -103,7 +103,10 @@ export type ShoppingListSummary = Pick<
 export type Expense = typeof expenses.$inferSelect;
 export type NewExpense = typeof expenses.$inferInsert;
 
-export type ExpenseSplit = typeof expenseSplits.$inferSelect;
+export type ExpenseSplit = Omit<
+  typeof expenseSplits.$inferSelect,
+  "ownAmountInCents"
+> & { ownAmountInCents?: number };
 export type NewExpenseSplit = typeof expenseSplits.$inferInsert;
 
 export type ExpenseWithSplits = Expense & {

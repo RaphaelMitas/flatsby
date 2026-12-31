@@ -4,7 +4,9 @@ import type {
   QueryKey,
 } from "@tanstack/react-query";
 
-import type { ApiResult } from "./errors";
+import type { ApiErrorResult, ApiResult } from "./errors";
+
+type ApiErrorType = ApiErrorResult["error"]["type"];
 
 export type QuerySnapshot = { queryKey: QueryKey; previous: unknown }[];
 
@@ -22,7 +24,11 @@ export const restoreSnapshot =
 interface ResultMutationOptions<TData, TInput, TContext> {
   onMutate?: (input: TInput) => TContext | Promise<TContext>;
   rollback?: (context: NonNullable<TContext>) => void;
-  onFailure?: (message: string | undefined, input: TInput) => void;
+  onFailure?: (
+    message: string | undefined,
+    input: TInput,
+    errorType?: ApiErrorType,
+  ) => void;
   onSuccess?: (data: TData, input: TInput, context: TContext) => void;
   onSettled?: () => void;
 }
@@ -38,9 +44,10 @@ export const resultMutation = <TData, TInput, TContext = undefined>({
     context: TContext | undefined,
     message: string | undefined,
     input: TInput,
+    errorType?: ApiErrorType,
   ) => {
     if (context != null) rollback?.(context);
-    onFailure?.(message, input);
+    onFailure?.(message, input, errorType);
   };
   return {
     onMutate,
@@ -48,7 +55,7 @@ export const resultMutation = <TData, TInput, TContext = undefined>({
       fail(context, undefined, input),
     onSuccess: (result: ApiResult<TData>, input: TInput, context: TContext) => {
       if (result.success) onSuccess?.(result.data, input, context);
-      else fail(context, result.error.message, input);
+      else fail(context, result.error.message, input, result.error.type);
     },
     onSettled,
   };
