@@ -12,6 +12,9 @@ export const statistics = {
   },
   yourShare: "Dein Anteil",
   yourShareBy: "Dein Anteil bis {date}",
+  householdSpent: "Haushalt",
+  householdSpentBy: "Haushalt bis {date}",
+  ofWhichYours: "davon <b>{amount}</b> dein Anteil",
   ofHousehold: "von <b>{amount}</b>, die der Haushalt ausgegeben hat",
   wholeMonth: {
     less: "<b>{amount} weniger</b> als im {month}",

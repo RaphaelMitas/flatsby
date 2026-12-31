@@ -37,9 +37,10 @@ export function useShoppingListInvalidation(
     void queryClient.invalidateQueries(
       trpc.shoppingList.suggestItems.pathFilter(),
     );
-    void queryClient.invalidateQueries(
-      trpc.shoppingList.getShoppingLists.queryFilter({ groupId }),
-    );
+    void queryClient.invalidateQueries({
+      ...trpc.shoppingList.getShoppingLists.queryFilter({ groupId }),
+      refetchType: "all",
+    });
   }, [queryClient, trpc, groupId, invalidateItems, invalidateCategoryCounts]);
 
   return {

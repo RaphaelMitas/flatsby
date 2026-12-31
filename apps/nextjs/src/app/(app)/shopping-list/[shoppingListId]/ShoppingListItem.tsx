@@ -20,12 +20,17 @@ import {
   TrailingActions,
 } from "react-swipeable-list";
 
-import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
+import {
+  patchResultQuery,
+  restoreSnapshot,
+  resultMutation,
+} from "@flatsby/api/resultMutation";
 import {
   claimShoppingListItemInCache,
   removeShoppingListItemFromCache,
   updateShoppingListItemInCache,
 } from "@flatsby/api/shoppingListItemsCache";
+import { shoppingListsPatches } from "@flatsby/api/shoppingListsCache";
 import { cn } from "@flatsby/ui";
 import { Checkbox } from "@flatsby/ui/checkbox";
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
@@ -75,18 +80,28 @@ const ShoppingListItem = ({
     },
   );
 
-  const optimisticItems = <TInput,>(
+  const listsKey = trpc.shoppingList.getShoppingLists.queryKey({ groupId });
+
+  const optimisticItems = <TInput extends { id: number }>(
     patch: (
       old: ShoppingListInfiniteData | undefined,
       input: TInput,
     ) => ShoppingListInfiniteData | undefined,
+    patchLists: (
+      input: TInput,
+    ) => ReturnType<typeof shoppingListsPatches.itemGone>,
   ) =>
     resultMutation({
       onMutate: async (input: TInput) => {
         await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-        const previous = queryClient.getQueryData(itemsQueryKey);
+        await queryClient.cancelQueries({ queryKey: listsKey });
+        const snapshot = [itemsQueryKey, listsKey].map((queryKey) => ({
+          queryKey,
+          previous: queryClient.getQueryData<unknown>(queryKey),
+        }));
         queryClient.setQueryData(itemsQueryKey, (old) => patch(old, input));
-        return [{ queryKey: itemsQueryKey, previous }];
+        patchResultQuery(queryClient, listsKey, patchLists(input));
+        return snapshot;
       },
       rollback: restoreSnapshot(queryClient),
       onSettled: () => {
@@ -96,21 +111,37 @@ const ShoppingListItem = ({
 
   const updateShoppingListItemMutation = useMutation(
     trpc.shoppingList.updateShoppingListItem.mutationOptions(
-      optimisticItems(updateShoppingListItemInCache),
+      optimisticItems(
+        updateShoppingListItemInCache,
+        ({ completed, ...changed }) =>
+          completed
+            ? shoppingListsPatches.itemGone(item.id)
+            : shoppingListsPatches.itemOpen(shoppingListId, {
+                ...item,
+                ...changed,
+              }),
+      ),
     ),
   );
 
   const deleteShoppingListItemMutation = useMutation(
     trpc.shoppingList.deleteShoppingListItem.mutationOptions(
-      optimisticItems((old, { id }: { id: number }) =>
-        removeShoppingListItemFromCache(old, id),
+      optimisticItems(
+        (old, { id }: { id: number }) =>
+          removeShoppingListItemFromCache(old, id),
+        ({ id }) => shoppingListsPatches.itemGone(id),
       ),
     ),
   );
 
   const claimShoppingListItemMutation = useMutation(
     trpc.shoppingList.claimShoppingListItem.mutationOptions(
-      optimisticItems(claimShoppingListItemInCache),
+      optimisticItems(claimShoppingListItemInCache, ({ groupMemberId }) =>
+        shoppingListsPatches.itemOpen(shoppingListId, {
+          ...item,
+          claimedByGroupMemberId: groupMemberId,
+        }),
+      ),
     ),
   );
 

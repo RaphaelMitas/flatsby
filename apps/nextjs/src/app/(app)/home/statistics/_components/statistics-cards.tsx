@@ -177,7 +177,7 @@ export function MonthByMonthCard({
 }
 
 export function ShoppingStatsCard({
-  stats: { shopping, to, wholeMonth },
+  stats: { shopping, to },
   picker,
   onFilter,
 }: {
@@ -216,7 +216,6 @@ export function ShoppingStatsCard({
       }
       pace={shopping.pace}
       to={to}
-      wholeMonth={wholeMonth}
       months={shopping.months.map(({ month, total, categories }) => ({
         month,
         total: filtered ? (categories[filtered.key] ?? 0) : total,
@@ -281,7 +280,7 @@ export function ShoppingStatsCard({
 }
 
 export function ChoresStatsCard({
-  stats: { chores, to, wholeMonth },
+  stats: { chores, to },
   picker,
 }: {
   stats: Statistics;
@@ -296,7 +295,6 @@ export function ChoresStatsCard({
       unit={(count) => t("home.choresDone", { count })}
       pace={chores.pace}
       to={to}
-      wholeMonth={wholeMonth}
       months={chores.months}
       picker={picker}
     >
@@ -327,7 +325,6 @@ function CountCard({
   only,
   pace,
   to,
-  wholeMonth,
   months,
   picker,
   children,
@@ -338,7 +335,6 @@ function CountCard({
   only?: { label: string; tint: string; of: string };
   pace: Pace | null;
   to: string;
-  wholeMonth: boolean;
   months: { month: string; total: number }[];
   picker: MonthPicker;
   children: React.ReactNode;
@@ -347,18 +343,12 @@ function CountCard({
     <TitledCard title={title}>
       <Headline
         value={useCountUp(total)}
-        format={String}
-        unit={() => (only ? `× ${only.label}` : unit(total))}
+        unit={only ? `× ${only.label}` : unit(total)}
       />
       {pace && (
         <p className="text-muted-foreground text-sm">
           {only?.of ?? (
-            <PaceComparison
-              pace={pace}
-              today={to}
-              format={String}
-              wholeMonth={wholeMonth}
-            />
+            <PaceComparison pace={pace} today={to} format={String} />
           )}
         </p>
       )}

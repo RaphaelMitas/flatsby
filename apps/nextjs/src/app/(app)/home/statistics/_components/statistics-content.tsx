@@ -18,6 +18,7 @@ import { ArrowLeft, Check, ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { useCountUp } from "@flatsby/api/hooks/useCountUp";
+import { msg } from "@flatsby/i18n/message-key";
 import { cn } from "@flatsby/ui";
 import { Button } from "@flatsby/ui/button";
 import {
@@ -41,10 +42,12 @@ import {
   scrubbedShare,
   statisticsChoices,
   statisticsPeriod,
+  swapShareAndHousehold,
 } from "@flatsby/validators/statistics";
 
 import { useGroupContext } from "~/app/_components/context/group-context";
 import { useToday } from "~/app/_components/local-clock";
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
 import { bold, PaceComparison } from "../../_components/home-card";
 import { PACE_SIZE, PaceChart } from "../../_components/pace-chart";
@@ -60,14 +63,17 @@ export function StatisticsContent() {
   const { currentGroup } = useGroupContext();
   const today = useToday();
   const trpc = useTRPC();
-  const chosen = useSearchParams().get("range");
+  const search = useSearchParams();
+  const chosen = search.get("range");
   const range =
     today === null
       ? undefined
       : chosen && statisticsPeriod(chosen, today, today)
         ? chosen
         : monthOf(today);
-  const used = useMutation(trpc.stats.statisticsUsed.mutationOptions());
+  const used = useMutation(
+    trpc.stats.statisticsUsed.mutationOptions({ meta: savesNothing }),
+  );
   const count = (action: StatisticsAction, counted = range) => {
     if (currentGroup && counted)
       used.mutate({ groupId: currentGroup.id, action, range: counted });
@@ -77,7 +83,7 @@ export function StatisticsContent() {
     window.history.replaceState(
       null,
       "",
-      `?${new URLSearchParams({ range: next })}`,
+      `?${new URLSearchParams({ ...Object.fromEntries(search), range: next })}`,
     );
   };
 
@@ -103,6 +109,7 @@ export function StatisticsContent() {
           key={currentGroup.id}
           groupId={currentGroup.id}
           range={range}
+          householdFirst={search.get("first") === "household"}
           onMonth={(month) => choose("month", month)}
           onUsed={count}
         />
@@ -164,11 +171,13 @@ function RangeTitle({
 function StatisticsBody({
   groupId,
   range,
+  householdFirst,
   onMonth,
   onUsed,
 }: {
   groupId: number;
   range: StatisticsRange | undefined;
+  householdFirst: boolean;
   onMonth: (month: string) => void;
   onUsed: (action: StatisticsAction) => void;
 }) {
@@ -232,7 +241,12 @@ function StatisticsBody({
         isPlaceholderData && "opacity-50",
       )}
     >
-      <ShareHero stats={stats} money={money} onScrub={() => onUsed("scrub")} />
+      <SpendingHero
+        stats={stats}
+        householdFirst={householdFirst}
+        money={money}
+        onScrub={() => onUsed("scrub")}
+      />
       {spending.categories.length > 0 && (
         <CategoriesCard
           spending={spending}
@@ -257,20 +271,38 @@ function StatisticsBody({
   );
 }
 
-function ShareHero({
+const HERO_WORDS = {
+  share: {
+    title: msg("statistics.yourShare"),
+    by: msg("statistics.yourShareBy"),
+    of: msg("statistics.ofHousehold"),
+  },
+  household: {
+    title: msg("statistics.householdSpent"),
+    by: msg("statistics.householdSpentBy"),
+    of: msg("statistics.ofWhichYours"),
+  },
+};
+
+function SpendingHero({
   stats: { spending, to, wholeMonth },
+  householdFirst,
   money,
   onScrub,
 }: {
   stats: Statistics;
+  householdFirst: boolean;
   money: (cents: number) => string;
   onScrub: () => void;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const [scrubX, setScrubX] = useState<number | null>(null);
-  const share = useCountUp(spending.share);
-  const { pace } = spending;
+  const { pace, ...totals } = householdFirst
+    ? swapShareAndHousehold(spending)
+    : spending;
+  const words = HERO_WORDS[householdFirst ? "household" : "share"];
+  const share = useCountUp(totals.share);
   const point =
     pace && scrubX !== null ? paceAt(pace, to, PACE_SIZE, scrubX) : null;
   const scrubbed = pace && point && scrubbedShare(pace, point);
@@ -281,8 +313,8 @@ function ShareHero({
     <section className="mb-2">
       <p className="text-muted-foreground text-sm font-semibold">
         {scrubbed?.by
-          ? t("statistics.yourShareBy", { date: date(scrubbed.by) })
-          : t("statistics.yourShare")}
+          ? t(words.by, { date: date(scrubbed.by) })
+          : t(words.title)}
       </p>
       <p
         data-testid="statistics-share"
@@ -291,8 +323,8 @@ function ShareHero({
         {money(scrubbed?.share ?? share)}
       </p>
       <p className="text-muted-foreground mt-2 text-balance">
-        {t.rich("statistics.ofHousehold", {
-          amount: money(scrubbed?.household ?? spending.household),
+        {t.rich(words.of, {
+          amount: money(scrubbed?.household ?? totals.household),
           b: bold,
         })}
       </p>
@@ -306,21 +338,13 @@ function ShareHero({
                 b: bold,
               })
             ) : (
-              <PaceComparison
-                pace={pace}
-                today={to}
-                format={money}
-                wholeMonth={wholeMonth}
-              />
+              <PaceComparison pace={pace} today={to} format={money} />
             )}
           </p>
           <PaceChart
             pace={pace}
             today={to}
-            className="h-28"
-            labelled
             wholeMonth={wholeMonth}
-            fadeIn={false}
             scrub={{
               point,
               onMove: (x) => {

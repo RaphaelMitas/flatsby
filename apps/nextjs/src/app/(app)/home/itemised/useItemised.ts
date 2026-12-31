@@ -10,6 +10,7 @@ import {
 } from "@flatsby/validators/itemised";
 
 import { useToday } from "~/app/_components/local-clock";
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
 
 export function useItemised(groupId: number, refetchInterval?: number) {
@@ -36,6 +37,8 @@ export function useLiveGuesses(groupId: number, paused: boolean) {
 
 export function useReportItemisedUse(groupId: number) {
   const trpc = useTRPC();
-  const { mutate } = useMutation(trpc.itemised.reportUse.mutationOptions());
+  const { mutate } = useMutation(
+    trpc.itemised.reportUse.mutationOptions({ meta: savesNothing }),
+  );
   return (action: "finished" | "shared") => mutate({ groupId, action });
 }

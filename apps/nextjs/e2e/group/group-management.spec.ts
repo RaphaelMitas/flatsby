@@ -367,12 +367,12 @@ test.describe("Group Management", () => {
     await expect(switcher).not.toContainText(groupName);
   });
 
-  test("home cards open their tabs", async ({ authPage }) => {
+  test("a new home says what it is good for", async ({ authPage }) => {
     await authPage.goto("/home");
-    await expect(authPage.getByTestId("home-card-shopping")).toBeVisible();
-    await expect(authPage.getByTestId("home-card-calendar")).toBeVisible();
-    await expect(authPage.getByTestId("home-first-day-expenses")).toBeVisible();
-    const expenses = authPage.getByTestId("home-card-expenses");
+    const firstDay = authPage.getByTestId("home-first-day");
+    await expect(firstDay).toContainText("every morning");
+    await expect(authPage.getByTestId("home-missing")).toHaveCount(0);
+    const expenses = firstDay.getByRole("link", { name: "what you pay" });
     await waitForHydration(expenses);
     await expenses.click();
     await authPage.waitForURL(/\/expenses$/);
@@ -382,14 +382,11 @@ test.describe("Group Management", () => {
     await createAndSelectGroup(authPage, uniqueGroupName());
     const { description } = await createTestExpense(authPage);
     await authPage.goto("/home");
-    await expect(authPage.getByTestId("home-card-expenses")).toContainText("€");
-    await expect(authPage.getByTestId("home-first-day-expenses")).toHaveCount(
-      0,
-    );
-    const statistics = authPage.getByTestId("home-statistics");
+    await expect(authPage.getByTestId("home-month")).toContainText("€");
+    const statistics = authPage.getByTestId("home-month");
     await waitForHydration(statistics);
     await statistics.click();
-    await authPage.waitForURL(/\/home\/statistics$/);
+    await authPage.waitForURL(/\/home\/statistics\?/);
     await expect(authPage.getByTestId("statistics-share")).toBeVisible();
 
     const title = authPage.getByTestId("statistics-range");

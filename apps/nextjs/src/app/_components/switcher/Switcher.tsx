@@ -38,6 +38,7 @@ export function Switcher({
   onSelect,
   actions,
   disabled,
+  defaultOpen,
 }: {
   testId: string;
   icon: LucideIcon;
@@ -50,9 +51,10 @@ export function Switcher({
   onSelect: (item: SwitcherItem) => void;
   actions: SwitcherAction[];
   disabled?: boolean;
+  defaultOpen?: boolean;
 }) {
   return (
-    <DropdownMenu>
+    <DropdownMenu defaultOpen={defaultOpen}>
       <DropdownMenuTrigger
         data-testid={testId}
         disabled={disabled}

@@ -13,6 +13,7 @@ import {
   spendingStatistics,
   statisticsPeriod,
   statisticsWindow,
+  swapShareAndHousehold,
 } from "./statistics";
 
 const noParents = new Map<string, string>();
@@ -156,6 +157,24 @@ describe("spendingStatistics", () => {
       total: 4,
       difference: -2,
       direction: "less",
+    });
+  });
+
+  it("leads with the household when asked to, with its own month before", () => {
+    const { share, household, pace } = swapShareAndHousehold(
+      spendingOf(
+        [
+          { day: "2026-10-03", subcategory: "rent", household: 50, share: 20 },
+          { day: "2026-11-04", subcategory: "rent", household: 90, share: 30 },
+        ],
+        month("2026-11", "2026-11-19"),
+      ),
+    );
+
+    expect({ share, household }).toEqual({ share: 90, household: 30 });
+    expect(pace && paceSummary(pace)).toMatchObject({
+      total: 90,
+      difference: 40,
     });
   });
 

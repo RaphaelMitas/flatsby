@@ -28,6 +28,8 @@ export const homePaceSchema = z.object({
   spending: paceSchema,
   itemsBought: paceSchema,
   choresDone: paceSchema,
+  hasCalendar: z.boolean(),
+  isNew: z.boolean(),
 });
 
 export const homeCardOpenedSchema = z.object({
@@ -86,6 +88,12 @@ export function paceSummary({ current, previous }: Pace) {
   return { total, difference, direction: directionOf(difference) };
 }
 
+export const hasPreviousToDate = ({ current, previous }: Pace) =>
+  sum(previous.slice(0, current.length)) > 0;
+
+export const reachesWholeMonth = ({ current, previous }: Pace) =>
+  current.length >= previous.length;
+
 export function paceLabels(today: string, locale: Intl.LocalesArgument) {
   const month = monthOf(today);
   return {
@@ -96,6 +104,7 @@ export function paceLabels(today: string, locale: Intl.LocalesArgument) {
     end: formatCalendarDate(`${month}-${daysInMonth(month)}`, locale, {
       day: "numeric",
     }),
+    month: formatCalendarDate(today, locale, { month: "long" }),
     previousMonth: formatCalendarDate(`${previousMonth(today)}-01`, locale, {
       month: "long",
     }),

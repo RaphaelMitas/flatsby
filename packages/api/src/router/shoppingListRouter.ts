@@ -116,9 +116,16 @@ export const shoppingList = createTRPCRouter({
                   with: {
                     shoppingListItems: {
                       columns: {
-                        completed: true,
+                        id: true,
+                        name: true,
+                        categoryId: true,
+                        claimedByGroupMemberId: true,
                       },
                       where: eq(shoppingListItems.completed, false),
+                      orderBy: (item, { desc }) => [
+                        desc(item.createdAt),
+                        desc(item.id),
+                      ],
                     },
                   },
                 },
@@ -131,6 +138,7 @@ export const shoppingList = createTRPCRouter({
             description: list.description,
             icon: list.icon,
             uncheckedItemLength: list.shoppingListItems.length,
+            openItems: list.shoppingListItems,
           }));
         }),
       ),
@@ -372,6 +380,7 @@ export const shoppingList = createTRPCRouter({
                 orderBy: (item, { desc }) => [
                   desc(item.completedAt),
                   desc(item.createdAt),
+                  desc(item.id),
                 ],
                 limit: input.limit + 1,
                 offset: input.cursor,

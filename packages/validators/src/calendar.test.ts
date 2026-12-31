@@ -27,6 +27,7 @@ import {
   monthDayChoices,
   monthGrid,
   monthWeeks,
+  openingPosition,
   recurrenceOf,
   recurrenceSchema,
   repeatFormOf,
@@ -427,6 +428,32 @@ describe("listAgenda", () => {
       ),
     ).toEqual([1, 1]);
     expect(Object.fromEntries(turns)).toEqual({ 1: 4, 2: 4 });
+  });
+
+  it("puts your turns first, then events, then what anyone may do", () => {
+    const on = (id: number, title: string, memberIds: number[]) => ({
+      ...item(null, "2026-10-21", memberIds),
+      id,
+      title,
+    });
+    const { days } = listAgenda(
+      rangeOf(
+        on(1, "A for anyone", []),
+        on(2, "B for a flatmate", [2]),
+        { ...on(3, "C dinner", []), kind: "event" },
+        on(4, "D for you", [1]),
+      ),
+      "2026-10-21",
+      "2026-10-21",
+      1,
+      null,
+    );
+    expect(titlesOn(days, "2026-10-21")).toEqual([
+      "D for you",
+      "C dinner",
+      "A for anyone",
+      "B for a flatmate",
+    ]);
   });
 
   it("shows no overdue chores on another week", () => {
@@ -1104,5 +1131,25 @@ describe("eveningReminders", () => {
     expect(
       summary([done("2026-10-20"), done("2026-10-22"), done("2026-10-24")]),
     ).toEqual([["2026-10-22", [], ["Party"], []]]);
+  });
+});
+
+describe("openingPosition", () => {
+  it.each([
+    ["a month without a day", null, { view: "month", start: null }],
+    ["today's list", "2026-10-21", { view: "list", start: null }],
+    [
+      "the list from a later day",
+      "2026-10-24",
+      { view: "list", start: "2026-10-24" },
+    ],
+    [
+      "today's list for an old link",
+      "2026-10-02",
+      { view: "list", start: null },
+    ],
+    ["today's list for nonsense", "zz", { view: "list", start: null }],
+  ])("opens %s", (_, day, position) => {
+    expect(openingPosition(day, "2026-10-21")).toMatchObject(position);
   });
 });

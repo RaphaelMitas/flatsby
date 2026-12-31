@@ -7,6 +7,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gte,
   isNotNull,
   isNull,
@@ -17,6 +18,7 @@ import {
   calendarOccurrences,
   expenses,
   expenseSplits,
+  groups,
   shoppingListItems,
   shoppingLists,
 } from "@flatsby/db/schema";
@@ -81,55 +83,91 @@ export const statsRouter = createTRPCRouter({
           const today = input.today ?? localDateIn(input.timeZone);
           const { from, to } = paceWindow(today);
           return yield* database.query("fetch home pace", async (db) => {
-            const [spending, itemsBought, choresDone] = await Promise.all([
+            const calendar = exists(
               db
-                .select({
-                  day: localDay(expenses.expenseDate, input.timeZone),
-                  total: sql`sum(${ledgerAmount})`.mapWith(Number),
-                })
-                .from(expenses)
-                .where(spentIn(input.groupId, group.currency, { from, to }))
-                .groupBy(firstColumn),
-
+                .select({ id: calendarItems.id })
+                .from(calendarItems)
+                .where(eq(calendarItems.groupId, input.groupId)),
+            );
+            const shopping = exists(
               db
-                .select({
-                  day: localDay(shoppingListItems.completedAt, input.timeZone),
-                  total: count(),
-                })
+                .select({ id: shoppingListItems.id })
                 .from(shoppingListItems)
                 .innerJoin(
                   shoppingLists,
                   eq(shoppingListItems.shoppingListId, shoppingLists.id),
                 )
-                .where(boughtIn(input.groupId, { from, to }))
-                .groupBy(firstColumn),
-
+                .where(eq(shoppingLists.groupId, input.groupId)),
+            );
+            const spent = exists(
               db
-                .select({ day: calendarOccurrences.date, total: count() })
-                .from(calendarOccurrences)
-                .where(
-                  and(
-                    sql`${calendarOccurrences.itemId} = any(array(${db
-                      .select({ id: calendarItems.id })
-                      .from(calendarItems)
-                      .where(
-                        and(
-                          eq(calendarItems.groupId, input.groupId),
-                          eq(calendarItems.kind, "task"),
-                        ),
-                      )}))`,
-                    isNotNull(calendarOccurrences.completedAt),
-                    between(calendarOccurrences.date, from, to),
-                  ),
-                )
-                .groupBy(calendarOccurrences.date),
-            ]);
+                .select({ id: expenses.id })
+                .from(expenses)
+                .where(eq(expenses.groupId, input.groupId)),
+            );
+            const [[used], spending, itemsBought, choresDone] =
+              await Promise.all([
+                db
+                  .select({
+                    calendar: sql<boolean>`${calendar}`,
+                    anything: sql<boolean>`${calendar} or ${shopping} or ${spent}`,
+                  })
+                  .from(groups)
+                  .where(eq(groups.id, input.groupId)),
+
+                db
+                  .select({
+                    day: localDay(expenses.expenseDate, input.timeZone),
+                    total: sql`sum(${ledgerAmount})`.mapWith(Number),
+                  })
+                  .from(expenses)
+                  .where(spentIn(input.groupId, group.currency, { from, to }))
+                  .groupBy(firstColumn),
+
+                db
+                  .select({
+                    day: localDay(
+                      shoppingListItems.completedAt,
+                      input.timeZone,
+                    ),
+                    total: count(),
+                  })
+                  .from(shoppingListItems)
+                  .innerJoin(
+                    shoppingLists,
+                    eq(shoppingListItems.shoppingListId, shoppingLists.id),
+                  )
+                  .where(boughtIn(input.groupId, { from, to }))
+                  .groupBy(firstColumn),
+
+                db
+                  .select({ day: calendarOccurrences.date, total: count() })
+                  .from(calendarOccurrences)
+                  .where(
+                    and(
+                      sql`${calendarOccurrences.itemId} = any(array(${db
+                        .select({ id: calendarItems.id })
+                        .from(calendarItems)
+                        .where(
+                          and(
+                            eq(calendarItems.groupId, input.groupId),
+                            eq(calendarItems.kind, "task"),
+                          ),
+                        )}))`,
+                      isNotNull(calendarOccurrences.completedAt),
+                      between(calendarOccurrences.date, from, to),
+                    ),
+                  )
+                  .groupBy(calendarOccurrences.date),
+              ]);
 
             return {
               today,
               spending: monthPace(spending, today),
               itemsBought: monthPace(itemsBought, today),
               choresDone: monthPace(choresDone, today),
+              hasCalendar: used?.calendar ?? false,
+              isNew: used?.anything === false,
             };
           });
         }),

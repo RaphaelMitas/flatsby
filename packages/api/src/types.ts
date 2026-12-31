@@ -8,6 +8,7 @@ import type {
   shoppingLists,
   users,
 } from "@flatsby/db/schema";
+import type { OpenItem } from "@flatsby/validators/home-sentences";
 import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
 import type { InfiniteData } from "@tanstack/react-query";
 
@@ -98,6 +99,7 @@ export type ShoppingListSummary = Pick<
   "id" | "name" | "description" | "icon"
 > & {
   uncheckedItemLength: number;
+  openItems: OpenItem[];
 };
 
 export type Expense = typeof expenses.$inferSelect;

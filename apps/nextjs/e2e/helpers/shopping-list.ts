@@ -64,7 +64,7 @@ export async function addShoppingListItem(
 }
 
 export async function getShoppingListItemLocator(page: Page, itemName: string) {
-  const items = page.getByTestId(/^shopping-list-item-\d+$/);
+  const items = page.getByTestId(/^shopping-list-item--?\d+$/);
   for (let i = 0; i < (await items.count()); i++) {
     const item = items.nth(i);
     if (

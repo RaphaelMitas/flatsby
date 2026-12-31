@@ -26,6 +26,7 @@ import { useExpenseConversion } from "@flatsby/validators/expenses/useExpenseCon
 import { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
 
 import { useCategories } from "~/hooks/use-categories";
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
 import { useExpenseInvalidation } from "./useExpenseInvalidation";
 
@@ -132,9 +133,11 @@ export function useExpenseForm({
     locale,
   });
   const reportScanFailureMutation = useMutation(
-    trpc.receipt.reportFailure.mutationOptions(),
+    trpc.receipt.reportFailure.mutationOptions({ meta: savesNothing }),
   );
-  const scanReceiptMutation = useMutation(trpc.receipt.scan.mutationOptions());
+  const scanReceiptMutation = useMutation(
+    trpc.receipt.scan.mutationOptions({ meta: savesNothing }),
+  );
   const receiptScan = useReceiptScan({
     read: (file) => scanReceiptMutation.mutateAsync(file),
     reportFailure: (failure) => reportScanFailureMutation.mutate(failure),

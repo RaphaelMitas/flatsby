@@ -17,19 +17,13 @@ interface PaceScrub {
 export function PaceChart({
   pace,
   today,
-  className,
-  labelled = false,
-  wholeMonth = false,
-  fadeIn,
+  wholeMonth,
   scrub,
 }: {
   pace: Pace;
   today: string;
-  className: string;
-  labelled?: boolean;
-  wholeMonth?: boolean;
-  fadeIn: boolean;
-  scrub?: PaceScrub;
+  wholeMonth: boolean;
+  scrub: PaceScrub;
 }) {
   const t = useTranslations();
   const locale = useLocale();
@@ -42,30 +36,17 @@ export function PaceChart({
   const labels = paceLabels(today, locale);
 
   return (
-    <div
-      className={cn(
-        "mt-2 flex flex-col",
-        fadeIn && "animate-in fade-in duration-300",
-      )}
-      aria-hidden
-    >
+    <div className="mt-2 flex flex-col" aria-hidden>
       <div
-        className={cn(
-          "text-foreground relative",
-          scrub && "cursor-crosshair touch-pan-y",
-          className,
-        )}
-        onPointerMove={
-          scrub &&
-          ((event) => {
-            const box = event.currentTarget.getBoundingClientRect();
-            scrub.onMove(
-              ((event.clientX - box.left) / box.width) * PACE_SIZE.width,
-            );
-          })
-        }
-        onPointerLeave={scrub && (() => scrub.onMove(null))}
-        onPointerCancel={scrub && (() => scrub.onMove(null))}
+        className="text-foreground relative h-28 cursor-crosshair touch-pan-y"
+        onPointerMove={(event) => {
+          const box = event.currentTarget.getBoundingClientRect();
+          scrub.onMove(
+            ((event.clientX - box.left) / box.width) * PACE_SIZE.width,
+          );
+        }}
+        onPointerLeave={() => scrub.onMove(null)}
+        onPointerCancel={() => scrub.onMove(null)}
       >
         <svg
           viewBox={`0 0 ${PACE_SIZE.width} ${PACE_SIZE.height}`}
@@ -110,11 +91,11 @@ export function PaceChart({
         <span
           className={cn(
             "bg-foreground ring-card absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-3 transition-opacity",
-            scrub?.point && "opacity-25",
+            scrub.point && "opacity-25",
           )}
           style={{ left: `${end.x}%`, top: `${end.y}%` }}
         />
-        {scrub?.point && (
+        {scrub.point && (
           <>
             <span
               className="bg-border absolute inset-y-0 w-px"
@@ -140,41 +121,35 @@ export function PaceChart({
             )}
           </>
         )}
-        {labelled && (
+        <span
+          className={cn(
+            "text-muted-foreground absolute right-0 text-xs",
+            beforeEnd.y > 30 ? "-translate-y-full pb-1" : "pt-2",
+          )}
+          style={{ top: `${beforeEnd.y}%` }}
+        >
+          {labels.previousMonth}
+        </span>
+      </div>
+      <div className="text-muted-foreground relative mt-2 h-4 text-xs">
+        {end.x > 20 && <span className="absolute left-0">{labels.start}</span>}
+        {!wholeMonth && (
           <span
             className={cn(
-              "text-muted-foreground absolute right-0 text-xs",
-              beforeEnd.y > 30 ? "-translate-y-full pb-1" : "pt-2",
+              "absolute",
+              end.x > 90
+                ? "-translate-x-full"
+                : end.x >= 10 && "-translate-x-1/2",
             )}
-            style={{ top: `${beforeEnd.y}%` }}
+            style={{ left: `${end.x}%` }}
           >
-            {labels.previousMonth}
+            {t("calendar.today")}
           </span>
         )}
+        {(wholeMonth || end.x < 80) && (
+          <span className="absolute right-0">{labels.end}</span>
+        )}
       </div>
-      {labelled && (
-        <div className="text-muted-foreground relative mt-2 h-4 text-xs">
-          {end.x > 20 && (
-            <span className="absolute left-0">{labels.start}</span>
-          )}
-          {!wholeMonth && (
-            <span
-              className={cn(
-                "absolute",
-                end.x > 90
-                  ? "-translate-x-full"
-                  : end.x >= 10 && "-translate-x-1/2",
-              )}
-              style={{ left: `${end.x}%` }}
-            >
-              {t("calendar.today")}
-            </span>
-          )}
-          {(wholeMonth || end.x < 80) && (
-            <span className="absolute right-0">{labels.end}</span>
-          )}
-        </div>
-      )}
     </div>
   );
 }

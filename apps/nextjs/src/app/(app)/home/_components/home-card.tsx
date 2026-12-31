@@ -1,108 +1,52 @@
 "use client";
 
 import type { HomeCardName, Pace } from "@flatsby/validators/home";
-import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
 import Link from "next/link";
-import {
-  skipToken,
-  useIsMutating,
-  useMutation,
-  useQuery,
-} from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { cn } from "@flatsby/ui";
 import { Card } from "@flatsby/ui/card";
-import { Skeleton } from "@flatsby/ui/skeleton";
-import { deviceTimeZone } from "@flatsby/validators/calendar";
-import { isEmptyPace, paceLabels, paceSummary } from "@flatsby/validators/home";
+import {
+  hasPreviousToDate,
+  paceLabels,
+  paceSummary,
+  reachesWholeMonth,
+} from "@flatsby/validators/home";
 
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
-
-export function useHomePace(groupId: number, today: string | null) {
-  const trpc = useTRPC();
-  const settled = useIsMutating() === 0;
-  const { data } = useQuery({
-    ...trpc.stats.getHomePace.queryOptions(
-      today ? { groupId, timeZone: deviceTimeZone() } : skipToken,
-    ),
-    staleTime: 0,
-    enabled: today !== null && settled,
-  });
-  const pace = data?.success ? data.data : undefined;
-  const [fadeIn] = useState(pace === undefined);
-  return { pace, fadeIn };
-}
 
 export function useHomeCardOpened(groupId: number) {
   const trpc = useTRPC();
-  const { mutate } = useMutation(trpc.stats.homeCardOpened.mutationOptions());
+  const { mutate } = useMutation(
+    trpc.stats.homeCardOpened.mutationOptions({ meta: savesNothing }),
+  );
   return (card: HomeCardName) => mutate({ groupId, card });
 }
 
-export function HomeCard({
-  href,
-  title,
-  testId,
-  onOpen,
-  children,
-}: {
-  href: string;
-  title: string;
-  testId: string;
-  onOpen: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <Link
-      href={href}
-      data-testid={testId}
-      onClick={onOpen}
-      className="block rounded-3xl"
-    >
-      <TitledCard
-        title={title}
-        aside={<ChevronRight className="size-4" />}
-        className="hover:border-foreground/30 transition-colors"
-      >
-        {children}
-      </TitledCard>
-    </Link>
-  );
-}
-
 export function HomeRow({
+  groupId,
   href,
-  testId,
-  icon: Icon,
-  onOpen,
-  className,
+  card,
   children,
 }: {
+  groupId: number;
   href: string;
-  testId: string;
-  icon: LucideIcon;
-  onOpen: () => void;
-  className?: string;
+  card: HomeCardName;
   children: React.ReactNode;
 }) {
+  const opened = useHomeCardOpened(groupId);
+
   return (
     <Link
       href={href}
-      data-testid={testId}
-      onClick={onOpen}
-      className={cn(
-        "bg-card hover:border-foreground/30 flex items-center gap-3 rounded-2xl border py-2 pr-4 pl-2 font-semibold transition-colors",
-        className,
-      )}
+      data-testid={`home-card-${card}`}
+      onClick={() => opened(card)}
+      className="text-muted-foreground hover:text-foreground flex items-center justify-between border-t px-1 py-4 font-medium transition-colors"
     >
-      <span className="bg-muted grid size-8 place-items-center rounded-full">
-        <Icon className="size-4" />
-      </span>
-      <span className="flex-1">{children}</span>
-      <ChevronRight className="text-muted-foreground size-4" />
+      {children}
+      <ChevronRight className="size-5" />
     </Link>
   );
 }
@@ -110,18 +54,14 @@ export function HomeRow({
 export function TitledCard({
   title,
   aside,
-  className,
   children,
 }: {
   title: string;
   aside?: React.ReactNode;
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <Card
-      className={cn("flex flex-col rounded-3xl p-4 shadow-none", className)}
-    >
+    <Card className="flex flex-col rounded-3xl p-4 shadow-none">
       <div className="text-muted-foreground flex items-center justify-between text-sm font-semibold">
         {title}
         {aside}
@@ -131,80 +71,17 @@ export function TitledCard({
   );
 }
 
-export function PaceNumbers({
-  pace,
-  today,
-  format,
-  unit,
-  fadeIn,
-  firstDay,
-  children,
-}: {
-  pace: Pace | undefined;
-  today: string | undefined;
-  format: (value: number) => string;
-  unit?: (count: number) => string;
-  fadeIn: boolean;
-  firstDay: "expenses" | "shopping" | "calendar";
-  children?: React.ReactNode;
-}) {
-  const t = useTranslations();
-
-  if (pace && today && isEmptyPace(pace))
-    return (
-      <div data-testid={`home-first-day-${firstDay}`} className="mt-2">
-        <p className="font-semibold">{t(`home.firstDay.${firstDay}.title`)}</p>
-        <p className="text-muted-foreground text-sm">
-          {t(`home.firstDay.${firstDay}.body`)}
-        </p>
-      </div>
-    );
-
-  return (
-    <>
-      {pace && today ? (
-        <div className={cn(fadeIn && "animate-in fade-in duration-300")}>
-          <Headline
-            value={paceSummary(pace).total}
-            format={format}
-            unit={unit}
-          />
-          <p className="text-muted-foreground text-sm">
-            <PaceComparison pace={pace} today={today} format={format} />
-          </p>
-        </div>
-      ) : (
-        <>
-          <Skeleton className="mt-2 h-10 w-32" />
-          <Skeleton className="mt-1 h-4 w-48" />
-        </>
-      )}
-      {children}
-    </>
-  );
-}
-
 export const bold = (chunks: React.ReactNode) => (
   <b className="text-foreground font-semibold">{chunks}</b>
 );
 
-export function Headline({
-  value,
-  format,
-  unit,
-}: {
-  value: number;
-  format: (value: number) => string;
-  unit?: (count: number) => string;
-}) {
+export function Headline({ value, unit }: { value: number; unit: string }) {
   return (
     <p className="mt-2 text-4xl font-extrabold tracking-tight tabular-nums">
-      {format(value)}
-      {unit && (
-        <span className="text-muted-foreground ml-1 text-base font-medium tracking-normal">
-          {unit(value)}
-        </span>
-      )}
+      {value}
+      <span className="text-muted-foreground ml-1 text-base font-medium tracking-normal">
+        {unit}
+      </span>
     </p>
   );
 }
@@ -213,19 +90,19 @@ export function PaceComparison({
   pace,
   today,
   format,
-  wholeMonth = false,
 }: {
   pace: Pace;
   today: string;
   format: (value: number) => string;
-  wholeMonth?: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { difference, direction } = paceSummary(pace);
 
+  if (!hasPreviousToDate(pace)) return null;
+
   return t.rich(
-    wholeMonth
+    reachesWholeMonth(pace)
       ? `statistics.wholeMonth.${direction}`
       : `home.pace.${direction}`,
     {

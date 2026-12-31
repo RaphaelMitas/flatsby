@@ -827,6 +827,18 @@ export const describeListRange = (
     )
     .join(" – ");
 
+function yoursFirst<Entry extends CalendarEntry>(
+  entries: Entry[],
+  meId: number,
+) {
+  const rank = ({ item, occurrence }: Entry) => {
+    if (item.kind === "event") return 1;
+    if (occurrence.turnGroupMemberId === null) return 2;
+    return occurrence.turnGroupMemberId === meId ? 0 : 3;
+  };
+  return [...entries].sort((a, b) => rank(a) - rank(b));
+}
+
 export function listAgenda(
   range: CalendarRange,
   start: string,
@@ -840,14 +852,17 @@ export function listAgenda(
       : [];
   const days = agendaDays(range, weekDays(start), meId).map((day) => ({
     ...day,
-    entries: day.entries.map(
+    entries: yoursFirst(day.entries, meId).map(
       (entry) =>
         due.find(({ occurrence }) => occurrence === entry.occurrence) ?? entry,
     ),
   }));
   return agenda(
     days,
-    due.filter(({ occurrence }) => occurrence.date < today),
+    yoursFirst(
+      due.filter(({ occurrence }) => occurrence.date < today),
+      meId,
+    ),
     member,
   );
 }
@@ -934,6 +949,18 @@ export function showDate(
   const month = monthOf(date);
   return { ...position, month: month === monthOf(today) ? null : month };
 }
+
+export const openingPosition = (
+  day: string | null,
+  today: string,
+): CalendarPosition =>
+  showDate(
+    { view: day === null ? "month" : "list", start: null, month: null },
+    calendarDateSchema.safeParse(day).success && day && day > today
+      ? day
+      : today,
+    today,
+  );
 
 export function revealDate(
   position: CalendarPosition,
@@ -1036,6 +1063,44 @@ export function homeAgenda(
     nextEvent: entries.find(
       (entry) => entry.item.kind === "event" && notOverYet(entry, today, now),
     ),
+  };
+}
+
+export function homePlan(
+  range: CalendarRange,
+  today: string,
+  now: string,
+  meId: number,
+) {
+  const { overdue, days } = listAgenda(range, today, today, meId, null);
+  const concernsMe = (entry: CalendarEntry) =>
+    entry.item.kind === "event"
+      ? notOverYet(entry, today, now)
+      : isOpenTask(entry) &&
+        [null, meId].includes(entry.occurrence.turnGroupMemberId);
+  const late = overdue.filter(concernsMe);
+  const among = (named: CalendarEntry[], { item }: CalendarEntry) =>
+    named.some((entry) => entry.item.id === item.id);
+  const [next, following] = (late.length > 0 ? days.slice(0, 2) : days)
+    .map(({ date, entries }) => ({
+      date,
+      entries: entries.filter(
+        (entry) => concernsMe(entry) && !among(late, entry),
+      ),
+    }))
+    .filter(({ entries }) => entries.length > 0);
+  const tomorrow = addDays(today, 1);
+  const isAppointment = (entry: CalendarEntry) =>
+    entry.item.time !== null &&
+    entry.occurrence.date === tomorrow &&
+    !among(next?.entries ?? [], entry);
+  return {
+    late,
+    next,
+    tomorrow:
+      next?.date === today && following?.date === tomorrow
+        ? following.entries.filter(isAppointment)
+        : [],
   };
 }
 

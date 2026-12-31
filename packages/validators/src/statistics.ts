@@ -47,7 +47,12 @@ export const statisticsSchema = z.object({
   to: calendarDateSchema,
   spending: z.object({
     ...spendingTotalsSchema,
-    pace: paceSchema.extend({ household: z.array(z.number()) }).nullable(),
+    pace: paceSchema
+      .extend({
+        household: z.array(z.number()),
+        householdBefore: z.array(z.number()),
+      })
+      .nullable(),
     categories: z.array(
       z.object({
         category: z.string(),
@@ -256,15 +261,18 @@ export function spendingStatistics(
     period,
     shown.map(({ day, share }) => ({ day, total: share })),
   );
+  const household = paceOf(
+    period,
+    shown.map(({ day, household }) => ({ day, total: household })),
+  );
   return {
     ...spendingTotals(inRange),
-    pace: pace && {
-      ...pace,
-      household: monthPace(
-        shown.map(({ day, household }) => ({ day, total: household })),
-        period.to,
-      ).current,
-    },
+    pace: pace &&
+      household && {
+        ...pace,
+        household: household.current,
+        householdBefore: household.previous,
+      },
     categories: [...byCategoryGroup(inRange, parents)]
       .map(([category, rows]) => ({ category, ...spendingTotals(rows) }))
       .filter(({ share }) => share > 0)
@@ -272,6 +280,21 @@ export function spendingStatistics(
     months: byMonth(shown, period.today, spendingTotals),
   };
 }
+
+export const swapShareAndHousehold = ({
+  share,
+  household,
+  pace,
+}: Pick<Statistics["spending"], "share" | "household" | "pace">) => ({
+  share: household,
+  household: share,
+  pace: pace && {
+    current: pace.household,
+    previous: pace.householdBefore,
+    household: pace.current,
+    householdBefore: pace.previous,
+  },
+});
 
 const MIN_ITEMS_FOR_DAYS_ON_LIST = 5;
 

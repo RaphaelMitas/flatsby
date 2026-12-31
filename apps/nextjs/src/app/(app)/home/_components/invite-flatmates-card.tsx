@@ -26,6 +26,7 @@ import {
 
 import { useGroupContext } from "~/app/_components/context/group-context";
 import { platformForUserAgent } from "~/app/_components/landing/platform";
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
 
 const dismissedKey = (groupId: number) => `invite_card_dismissed_${groupId}`;
@@ -59,7 +60,9 @@ export function InviteFlatmatesCard() {
     ...trpc.invite.get.queryOptions({ groupId }),
     enabled: visible,
   });
-  const sharePressed = useMutation(trpc.invite.sharePressed.mutationOptions());
+  const sharePressed = useMutation(
+    trpc.invite.sharePressed.mutationOptions({ meta: savesNothing }),
+  );
 
   useEffect(() => {
     if (!hasGroup) return;

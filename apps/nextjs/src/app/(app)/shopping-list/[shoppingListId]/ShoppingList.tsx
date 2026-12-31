@@ -14,7 +14,14 @@ import {
 import { useTranslations } from "next-intl";
 import { InView } from "react-intersection-observer";
 
-import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
+import {
+  patchResultQuery,
+  restoreSnapshot,
+  resultMutation,
+  temporaryId,
+} from "@flatsby/api/resultMutation";
+import { addShoppingListItemToCache } from "@flatsby/api/shoppingListItemsCache";
+import { shoppingListsPatches } from "@flatsby/api/shoppingListsCache";
 import { cn } from "@flatsby/ui";
 import { CategoryFilter } from "@flatsby/ui/categories/category-filter";
 import { CategoryFilterSidebar } from "@flatsby/ui/categories/category-filter-sidebar";
@@ -136,69 +143,41 @@ const ShoppingListInner = ({
     trpc.shoppingList.createShoppingListItem.mutationOptions(
       resultMutation({
         onMutate: async ({ name, categoryId }) => {
-          await queryClient.cancelQueries({
-            queryKey: trpc.shoppingList.getShoppingListItems.infiniteQueryKey({
-              groupId,
-              shoppingListId,
-              limit: PAGE_SIZE.shoppingListItems,
-              categoryId: selectedCategory ?? undefined,
-            }),
+          const listsKey = trpc.shoppingList.getShoppingLists.queryKey({
+            groupId,
           });
-
-          const previousItems = queryClient.getQueryData(
-            trpc.shoppingList.getShoppingListItems.infiniteQueryKey({
-              groupId,
-              shoppingListId,
-              limit: PAGE_SIZE.shoppingListItems,
-              categoryId: selectedCategory ?? undefined,
+          await queryClient.cancelQueries({ queryKey: itemsOptions.queryKey });
+          await queryClient.cancelQueries({ queryKey: listsKey });
+          const snapshot = [itemsOptions.queryKey, listsKey].map(
+            (queryKey) => ({
+              queryKey,
+              previous: queryClient.getQueryData<unknown>(queryKey),
             }),
           );
-
-          queryClient.setQueryData(
-            trpc.shoppingList.getShoppingListItems.infiniteQueryKey({
-              groupId,
-              shoppingListId,
-              limit: PAGE_SIZE.shoppingListItems,
-              categoryId: selectedCategory ?? undefined,
-            }),
-            (old) => {
-              if (!old) return old;
-
-              const updatedPages = old.pages.map((page) => {
-                if (page.success === false) return page;
-
-                return {
-                  ...page,
-                  data: {
-                    ...page.data,
-                    items: [
-                      {
-                        id: Date.now(),
-                        name,
-                        categoryId,
-                        createdAt: new Date(),
-                        completed: false,
-                        createdByGroupMemberId: currentMember?.id ?? null,
-                        completedByGroupMemberId: null,
-                        claimedByGroupMemberId: null,
-                        completedAt: null,
-                        createdByGroupMember: currentMember,
-                        completedByGroupMember: null,
-                        isPending: true,
-                      },
-                      ...page.data.items,
-                    ],
-                  },
-                };
-              });
-
-              return { ...old, pages: updatedPages };
-            },
+          const item: ShoppingListItemType = {
+            id: temporaryId(),
+            name,
+            categoryId,
+            createdAt: new Date(),
+            completed: false,
+            createdByGroupMemberId: currentMember?.id ?? null,
+            completedByGroupMemberId: null,
+            claimedByGroupMemberId: null,
+            completedAt: null,
+            isPending: true,
+          };
+          queryClient.setQueryData(itemsOptions.queryKey, (old) =>
+            addShoppingListItemToCache(old, item),
           );
-          return [{ queryKey: itemsOptions.queryKey, previous: previousItems }];
+          patchResultQuery(
+            queryClient,
+            listsKey,
+            shoppingListsPatches.itemOpen(shoppingListId, item),
+          );
+          return snapshot;
         },
         rollback: restoreSnapshot(queryClient),
-        onSuccess: () => invalidateAll(),
+        onSettled: () => invalidateAll(),
       }),
     ),
   );

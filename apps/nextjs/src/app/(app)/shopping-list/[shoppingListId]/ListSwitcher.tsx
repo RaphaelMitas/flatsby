@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { Plus, Settings, ShoppingBasket } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -28,6 +28,11 @@ export function ListSwitcher({
   const [editing, setEditing] = useState<{ id: number; name: string } | null>(
     null,
   );
+  const opensMenu = useSearchParams().has("lists");
+  useEffect(() => {
+    if (opensMenu)
+      window.history.replaceState(null, "", window.location.pathname);
+  }, [opensMenu]);
   const { data } = useQuery(
     trpc.shoppingList.getShoppingLists.queryOptions({ groupId }),
   );
@@ -39,6 +44,7 @@ export function ListSwitcher({
     <div className="flex items-stretch gap-3">
       <Switcher
         testId="shopping-list-switcher"
+        defaultOpen={opensMenu}
         icon={ShoppingBasket}
         title={current?.name ?? name}
         subtitle={

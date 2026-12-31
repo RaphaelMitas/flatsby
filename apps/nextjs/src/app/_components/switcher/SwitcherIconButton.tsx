@@ -10,14 +10,13 @@ export function SwitcherIconButton({
   icon: Icon,
   ...target
 }: { testId: string; label: string; icon: LucideIcon } & (
-  { href: string; onClick?: () => void } | { onClick: () => void }
+  { href: string } | { onClick: () => void }
 )) {
   const icon = <Icon className="m-2.5 size-5" />;
 
   return "href" in target ? (
     <Link
       href={target.href}
-      onClick={target.onClick}
       data-testid={testId}
       aria-label={label}
       className={className}

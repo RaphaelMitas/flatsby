@@ -8,6 +8,7 @@ import type {
   CreateCalendarItemInput,
 } from "@flatsby/validators/calendar";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   usePrefetchQuery,
   useQuery,
@@ -40,6 +41,7 @@ import {
   describeListRange,
   formatCalendarDate,
   newEntryDate,
+  openingPosition,
   otherView,
   positionWindow,
   revealDate,
@@ -105,11 +107,8 @@ function CalendarScreen({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const isLargeScreen = useMediaQuery("lg");
-  const [position, setPosition] = useState<CalendarPosition>({
-    view: "month",
-    start: null,
-    month: null,
-  });
+  const day = useSearchParams().get("day");
+  const [position, setPosition] = useState(() => openingPosition(day, today));
   const [member, setMember] = useState<number | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
 
@@ -141,6 +140,8 @@ function CalendarScreen({
 
   const moveTo = (next: CalendarPosition) => {
     setPosition(next);
+    if (day !== null && next !== position)
+      window.history.replaceState(null, "", window.location.pathname);
     setPanel((open) =>
       open?.type === "form" && next.view === position.view ? open : null,
     );

@@ -13,6 +13,7 @@ import { pinboardMutation, pinboardPatches } from "@flatsby/api/pinboardCache";
 import { toast } from "@flatsby/ui/toast";
 import { pinFormOf } from "@flatsby/validators/pinboard";
 
+import { savesNothing } from "~/hooks/use-is-saving";
 import { useTRPC } from "~/trpc/react";
 
 export function usePinMutations(
@@ -60,6 +61,8 @@ export function usePinMutations(
 
 export function useReportPinUse(groupId: number) {
   const trpc = useTRPC();
-  const { mutate } = useMutation(trpc.pinboard.reportUse.mutationOptions());
+  const { mutate } = useMutation(
+    trpc.pinboard.reportUse.mutationOptions({ meta: savesNothing }),
+  );
   return (use: PinUse) => mutate({ groupId, ...use });
 }
