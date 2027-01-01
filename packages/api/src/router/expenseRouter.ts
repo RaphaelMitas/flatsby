@@ -38,6 +38,10 @@ import {
   splitsForTotal,
 } from "@flatsby/validators/expenses/split-editing";
 import { bulkCreateExpensesSchema } from "@flatsby/validators/expenses/splitwise-import";
+import {
+  usualNames,
+  usualNameSchema,
+} from "@flatsby/validators/expenses/usual-names";
 import { validateExpenseSplitsStrict } from "@flatsby/validators/expenses/validation";
 import {
   categoryDescription,
@@ -100,6 +104,7 @@ function validateExpenseSplitsEffect(
 }
 
 const PAIR_ACTIVITY_PAGE = 5;
+const REMEMBERED_EXPENSES = 200;
 const BULK_INSERT_BATCH = 250;
 
 async function fetchExchangeRate(from: string, to: string, day: string) {
@@ -555,7 +560,7 @@ export const expenseRouter = createTRPCRouter({
               }),
           );
           if (result.changed) {
-            return yield* Errors.conflict("errors.calendarItemChanged");
+            return yield* Errors.conflict("errors.expenseChanged");
           }
           if (result.invalid) {
             return yield* Errors.validation(result.invalid.userMessage);
@@ -668,6 +673,55 @@ export const expenseRouter = createTRPCRouter({
               nextCursor,
             };
           });
+        }),
+      ),
+    ),
+
+  getUsualNames: protectedProcedure
+    .input(z.object({ groupId: z.number() }))
+    .output(getApiResultZod(z.array(usualNameSchema)))
+    .query(async ({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const group = yield* getGroupWithAccess(input.groupId);
+          const reach = yield* categoryReachOf(
+            ctx.headers,
+            input.groupId,
+            "expense",
+          );
+          const database = yield* Database;
+          const recent = yield* database.query("fetch usual names", (db) =>
+            db.query.expenses.findMany({
+              where: and(
+                eq(expenses.groupId, input.groupId),
+                ne(expenses.splitMethod, "settlement"),
+              ),
+              orderBy: [desc(expenses.expenseDate), desc(expenses.id)],
+              limit: REMEMBERED_EXPENSES,
+              columns: {
+                description: true,
+                subcategory: true,
+                amountInCents: true,
+                currency: true,
+                splitMethod: true,
+                paidByGroupMemberId: true,
+              },
+              with: { expenseSplits: true },
+            }),
+          );
+          return usualNames(
+            recent.map((expense) => ({
+              ...expense,
+              subcategory: foldCategoryValue(
+                "expense",
+                expense.subcategory,
+                reach,
+              ),
+            })),
+            group.groupMembers.map((member) => member.id),
+            group.thisGroupMember.id,
+          );
         }),
       ),
     ),

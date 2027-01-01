@@ -1,91 +1,28 @@
 "use client";
 
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
-import { useRef } from "react";
-import { format } from "date-fns";
-import { de } from "date-fns/locale";
-import {
-  ArrowLeft,
-  CalendarIcon,
-  ChevronRight,
-  CircleExclamationPoint,
-  LoaderCircle,
-  Tag,
-  User,
-  Users,
-} from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, CircleExclamationPoint, LoaderCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 import { failureOf } from "@flatsby/api/resultMutation";
 import { cn } from "@flatsby/ui";
 import { Alert, AlertDescription, AlertTitle } from "@flatsby/ui/alert";
 import { Button } from "@flatsby/ui/button";
-import { Calendar } from "@flatsby/ui/calendar";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from "@flatsby/ui/form";
 import { Input } from "@flatsby/ui/input";
-import {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemGroup,
-  ItemMedia,
-  ItemSeparator,
-  ItemTitle,
-} from "@flatsby/ui/item";
-import { Popover, PopoverContent, PopoverTrigger } from "@flatsby/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@flatsby/ui/select";
-import { UserAvatar } from "@flatsby/ui/user-avatar";
-import {
-  ownAmountTotal,
-  sharesRest,
-} from "@flatsby/validators/expenses/distribution";
-import {
-  formatCurrencyFromCents,
-  memberPerson,
-} from "@flatsby/validators/expenses/formatting";
+import { ownAmountTotal } from "@flatsby/validators/expenses/distribution";
 
-import type { UseExpenseFormReturn } from "./useExpenseForm";
+import type { SentenceWord } from "./ExpenseSentence";
+import type { ExpenseFormView, UseExpenseFormReturn } from "./useExpenseForm";
 import { CurrencyInput } from "~/components/CurrencyInput";
 import { CurrencySelect } from "~/components/CurrencySelect";
 import { ConversionField } from "./ConversionField";
 import { ExpenseCategorySelector } from "./ExpenseCategorySelector";
+import { ExpenseSentence } from "./ExpenseSentence";
 import { ReceiptScanButton, ReceiptScanFailed } from "./ReceiptScan";
+import { SentenceChoices } from "./SentenceChoices";
 import { SplitEditor } from "./SplitEditor";
-
-function FormRow({
-  Icon,
-  title,
-  children,
-}: {
-  Icon: LucideIcon;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <Item size="sm">
-      <ItemMedia variant="icon">
-        <Icon />
-      </ItemMedia>
-      <ItemContent>
-        <ItemTitle>{title}</ItemTitle>
-      </ItemContent>
-      {children}
-    </Item>
-  );
-}
+import { UsualNames } from "./UsualNames";
 
 interface ExpenseFormContentProps {
   formState: UseExpenseFormReturn;
@@ -93,23 +30,28 @@ interface ExpenseFormContentProps {
 
 export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
   const t = useTranslations();
-  const locale = useLocale();
+  const router = useRouter();
   const {
     form,
     view,
-    setView,
+    show,
     isEditMode,
+    isSettlement,
     splitMethod,
     amountInCents,
     currency,
     split,
+    names,
+    description,
+    changeDescription,
+    subcategory,
+    chooseCategory,
     isPending,
+    isOutdated,
+    reloadMutation,
     createExpenseMutation,
     updateExpenseMutation,
     onSubmit,
-    group,
-    allMembers,
-    equalSplits,
     conversion,
     receiptScan,
   } = formState;
@@ -117,285 +59,171 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
   const scanned = receiptScan.justApplied
     ? "ring-primary/40 ring-2"
     : undefined;
-  const hasOwnThings = ownAmountTotal(split.participants) > 0;
+  const [openWord, setOpenWord] = useState<SentenceWord | null>(null);
+  const amountField = useRef<HTMLInputElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  const wordButton = useRef<HTMLButtonElement>(null);
+  const result = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (openWord)
+      result.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [openWord]);
+
+  const openSplit = (next: ExpenseFormView) => {
+    setOpenWord(null);
+    show(next);
+  };
+  const tapWord = (word: SentenceWord, button: HTMLButtonElement) => {
+    wordButton.current = button;
+    const isUneven =
+      splitMethod !== "equal" || ownAmountTotal(split.participants) > 0;
+    if (word === "who" && isUneven) return openSplit("split");
+    setOpenWord(openWord === word ? null : word);
+  };
+  const closeChoices = () => {
+    setOpenWord(null);
+    wordButton.current?.focus();
+  };
   const failure =
     failureOf(createExpenseMutation, t("expenses.genericError")) ??
     failureOf(updateExpenseMutation, t("expenses.genericError"));
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={
-          view === "split"
-            ? (event) => event.preventDefault()
-            : form.handleSubmit((values) => onSubmit(values))
-        }
-        className="space-y-6"
-      >
-        <div className="flex items-center gap-2">
-          {view === "split" && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => setView("details")}
-              aria-label={t("common.back")}
-              data-testid="split-back"
-            >
-              <ArrowLeft />
-            </Button>
-          )}
-          <h2
-            data-testid="expense-form-title"
-            className="text-lg font-semibold"
-          >
-            {view === "split"
-              ? t("expenses.splitTitle")
+    <form
+      onSubmit={
+        view !== "details"
+          ? (event) => event.preventDefault()
+          : form.handleSubmit((values) => onSubmit(values))
+      }
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && openWord) closeChoices();
+      }}
+      className="space-y-3"
+    >
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className={cn("-ml-2", view === "details" && "lg:hidden")}
+          onClick={() => (view === "details" ? router.back() : show("details"))}
+          aria-label={t("common.back")}
+          data-testid={view === "details" ? "expense-form-back" : "split-back"}
+        >
+          <ArrowLeft />
+        </Button>
+        <h2 data-testid="expense-form-title" className="text-lg font-semibold">
+          {view !== "details"
+            ? t("expenses.splitTitle")
+            : isSettlement
+              ? t("expenses.settlement")
               : isEditMode
                 ? t("expenses.editExpense")
                 : t("expenses.addExpense")}
-          </h2>
-          {view === "details" && !isEditMode && (
-            <div className="ml-auto">
-              <ReceiptScanButton
-                receiptScan={receiptScan}
-                fileInput={scanFileInput}
-              />
-            </div>
+        </h2>
+        {view === "details" && !isEditMode && (
+          <div className="ml-auto">
+            <ReceiptScanButton
+              receiptScan={receiptScan}
+              fileInput={scanFileInput}
+            />
+          </div>
+        )}
+      </div>
+
+      {view !== "details" ? (
+        <SplitEditor formState={formState} onDone={() => show("details")} />
+      ) : (
+        <>
+          {!isEditMode && (
+            <ReceiptScanFailed
+              receiptScan={receiptScan}
+              fileInput={scanFileInput}
+            />
           )}
-        </div>
 
-        {view === "split" ? (
-          <SplitEditor
-            form={form}
-            groupMembers={allMembers}
-            equalSplits={equalSplits}
-            totalAmountCents={amountInCents}
-            currency={currency}
-            conversion={conversion.fields}
-            onDone={() => setView("details")}
-          />
-        ) : (
-          <>
-            {!isEditMode && (
-              <ReceiptScanFailed
-                receiptScan={receiptScan}
-                fileInput={scanFileInput}
-              />
-            )}
-
-            <div className="flex flex-col items-center gap-2">
-              <FormField
-                control={form.control}
-                name="amountInCents"
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormControl>
-                      <CurrencyInput
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder="0.00"
-                        autoFocus={!isEditMode && field.value === 0}
-                        enterKeyHint="next"
-                        onEnter={() => form.setFocus("description")}
-                        className={cn(
-                          "h-16 text-center text-4xl font-bold md:text-4xl",
-                          scanned,
-                        )}
-                        aria-label={t("expenses.amount")}
-                        data-testid="expense-form-amount"
-                      />
-                    </FormControl>
-                    <FormMessage className="text-center" />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <CurrencySelect
-                    className="w-24"
-                    data-testid="expense-form-currency"
-                    value={field.value}
-                    onChange={field.onChange}
-                  />
-                )}
-              />
-            </div>
-
-            <ConversionField currency={currency} conversion={conversion} />
-
-            <FormField
-              control={form.control}
-              name="description"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl>
-                    <Input
-                      placeholder={t("expenses.descriptionPlaceholder")}
-                      {...field}
-                      aria-label={t("expenses.description")}
-                      data-testid="expense-form-description"
-                      maxLength={512}
-                      className={scanned}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+          <div className="flex items-baseline gap-2">
+            <CurrencyInput
+              ref={amountField}
+              value={amountInCents}
+              onChange={(cents) => form.setValue("amountInCents", cents)}
+              autoFocus={!isEditMode && amountInCents === 0}
+              enterKeyHint="next"
+              onEnter={() => nameField.current?.focus()}
+              className={cn(
+                "field-sizing-content h-12 w-auto max-w-full min-w-8 border-0 bg-transparent px-0 text-5xl font-bold shadow-none focus-visible:ring-0 md:text-5xl dark:bg-transparent",
+                scanned,
               )}
+              aria-label={t("expenses.amount")}
+              data-testid="expense-form-amount"
+            />
+            <CurrencySelect
+              className="text-muted-foreground h-10 w-auto shrink-0 gap-1 border-0 px-1 text-2xl font-semibold shadow-none"
+              data-testid="expense-form-currency"
+              value={currency}
+              onChange={(next) => form.setValue("currency", next)}
+              showsSymbol
+            />
+          </div>
+
+          <ConversionField currency={currency} conversion={conversion} />
+
+          {!isSettlement && (
+            <ExpenseCategorySelector
+              value={subcategory}
+              autoDetect={!isEditMode}
+              onChange={chooseCategory}
+              instead={
+                names.length > 0 ? (
+                  <UsualNames
+                    formState={formState}
+                    onTapped={() => {
+                      setOpenWord(null);
+                      nameField.current?.focus();
+                    }}
+                  />
+                ) : undefined
+              }
+            >
+              <Input
+                ref={nameField}
+                value={description}
+                onChange={(event) => changeDescription(event.target.value)}
+                placeholder={t("expenses.descriptionPlaceholder")}
+                aria-label={t("expenses.description")}
+                data-testid="expense-form-description"
+                autoComplete="off"
+                maxLength={512}
+                className={cn(
+                  "h-8 scroll-mb-60 border-0 bg-transparent px-0 text-xl shadow-none focus-visible:ring-0 md:text-xl dark:bg-transparent",
+                  scanned,
+                )}
+              />
+            </ExpenseCategorySelector>
+          )}
+
+          <div ref={result} className="scroll-mb-2 space-y-3">
+            <ExpenseSentence
+              formState={formState}
+              openWord={openWord}
+              onWord={tapWord}
             />
 
-            <ItemGroup className="rounded-lg border">
-              <FormField
-                control={form.control}
-                name="paidByGroupMemberId"
-                render={({ field }) => (
-                  <FormRow Icon={User} title={t("expenses.paidByField")}>
-                    <ItemActions className="basis-1/2">
-                      <Select
-                        value={field.value.toString()}
-                        onValueChange={(value) =>
-                          field.onChange(parseInt(value, 10))
-                        }
-                      >
-                        <SelectTrigger
-                          className="w-full"
-                          aria-label={t("expenses.paidByField")}
-                          data-testid="expense-form-paid-by"
-                        >
-                          <SelectValue
-                            placeholder={t("expenses.selectPayer")}
-                          />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {group.groupMembers.map((member) => (
-                            <SelectItem
-                              key={member.id}
-                              value={member.id.toString()}
-                            >
-                              {member.user.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </ItemActions>
-                  </FormRow>
-                )}
+            {openWord && (
+              <SentenceChoices
+                word={openWord}
+                formState={formState}
+                onChosen={() => {
+                  closeChoices();
+                  if (!description) nameField.current?.focus();
+                }}
+                onSplit={openSplit}
+                onNeedsAmount={() => {
+                  setOpenWord(null);
+                  amountField.current?.focus();
+                }}
               />
-              <ItemSeparator />
-              <FormRow
-                Icon={Users}
-                title={t(
-                  allMembers.length > 1
-                    ? "expenses.splitAndOwn"
-                    : "expenses.splitTitle",
-                )}
-              >
-                <ItemActions>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    onClick={() => setView("split")}
-                    disabled={amountInCents <= 0}
-                    data-testid="expense-form-split"
-                  >
-                    {t("expenses.reviewSplit", {
-                      count: split.participants.filter(sharesRest).length,
-                      method: splitMethod,
-                    })}
-                    <ChevronRight />
-                  </Button>
-                </ItemActions>
-                {split.problem ? (
-                  <p
-                    className="text-destructive basis-full text-sm"
-                    data-testid="expense-form-split-problem"
-                  >
-                    {t(split.problem.key, split.problem.values)}
-                  </p>
-                ) : (
-                  (splitMethod !== "equal" || hasOwnThings) &&
-                  amountInCents > 0 && (
-                    <div className="text-muted-foreground flex basis-full flex-wrap gap-x-3 gap-y-1 text-sm">
-                      {split.participants.map((participant) => {
-                        const member = allMembers.find(
-                          (m) => m.id === participant.groupMemberId,
-                        );
-                        const own = participant.ownAmountInCents;
-                        if (hasOwnThings && !own) return null;
-                        return (
-                          <span
-                            key={participant.groupMemberId}
-                            className="flex items-center gap-1.5"
-                          >
-                            {member && (
-                              <UserAvatar {...memberPerson(member)} size="xs" />
-                            )}
-                            {!!own && `${member?.user.name} +`}
-                            {formatCurrencyFromCents({
-                              cents: own ? own : participant.amountInCents,
-                              currency,
-                              locale,
-                            })}
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )
-                )}
-              </FormRow>
-              <ItemSeparator />
-
-              <FormField
-                control={form.control}
-                name="subcategory"
-                render={({ field }) => (
-                  <FormRow Icon={Tag} title={t("common.category")}>
-                    <ItemActions className="basis-1/2">
-                      <ExpenseCategorySelector
-                        value={field.value}
-                        autoDetect={!isEditMode}
-                        onChange={field.onChange}
-                      />
-                    </ItemActions>
-                  </FormRow>
-                )}
-              />
-              <ItemSeparator />
-
-              <FormField
-                control={form.control}
-                name="expenseDate"
-                render={({ field }) => (
-                  <FormRow Icon={CalendarIcon} title={t("common.date")}>
-                    <ItemActions className="basis-1/2">
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="w-full justify-start text-left font-normal"
-                            aria-label={t("common.date")}
-                          >
-                            {format(field.value, "PPP", {
-                              locale: locale === "de" ? de : undefined,
-                            })}
-                          </Button>
-                        </PopoverTrigger>
-                        <PopoverContent align="end">
-                          <Calendar
-                            mode="single"
-                            selected={field.value}
-                            onSelect={(date) => date && field.onChange(date)}
-                            autoFocus
-                          />
-                        </PopoverContent>
-                      </Popover>
-                    </ItemActions>
-                  </FormRow>
-                )}
-              />
-            </ItemGroup>
+            )}
 
             {failure && (
               <Alert variant="destructive">
@@ -405,31 +233,50 @@ export function ExpenseFormContent({ formState }: ExpenseFormContentProps) {
               </Alert>
             )}
 
-            <Button
-              type="submit"
-              disabled={
-                isPending ||
-                amountInCents <= 0 ||
-                conversion.isMissingConverted ||
-                !split.validation.isValid
-              }
-              className="w-full"
-              data-testid="expense-form-submit"
-            >
-              {isPending ? (
-                <>
-                  <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
-                  {isEditMode ? t("common.updating") : t("common.creating")}
-                </>
-              ) : isEditMode ? (
-                t("expenses.updateExpense")
-              ) : (
-                t("expenses.createExpense")
-              )}
-            </Button>
-          </>
-        )}
-      </form>
-    </Form>
+            {isOutdated ? (
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                disabled={reloadMutation.isPending}
+                onClick={() => reloadMutation.mutate()}
+                data-testid="expense-form-reload"
+              >
+                {reloadMutation.isPending && (
+                  <LoaderCircle className="animate-spin" />
+                )}
+                {t("common.reload")}
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                disabled={
+                  isPending ||
+                  amountInCents <= 0 ||
+                  conversion.isMissingConverted ||
+                  !split.validation.isValid
+                }
+                size="lg"
+                className="w-full"
+                data-testid="expense-form-submit"
+              >
+                {isPending ? (
+                  <>
+                    <LoaderCircle className="mr-2 h-4 w-4 animate-spin" />
+                    {isEditMode ? t("common.updating") : t("common.creating")}
+                  </>
+                ) : isSettlement ? (
+                  t("common.save")
+                ) : isEditMode ? (
+                  t("expenses.updateExpense")
+                ) : (
+                  t("expenses.createExpense")
+                )}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
+    </form>
   );
 }

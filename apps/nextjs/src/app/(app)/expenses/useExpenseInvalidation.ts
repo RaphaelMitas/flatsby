@@ -63,11 +63,21 @@ export function useExpenseInvalidation(groupId: number) {
     (expenseId?: number) => {
       void invalidateList();
       void invalidateDebtSummary();
+      void queryClient.invalidateQueries(
+        trpc.expense.getUsualNames.queryFilter({ groupId }),
+      );
       if (expenseId !== undefined) {
         void invalidateExpense(expenseId);
       }
     },
-    [invalidateList, invalidateDebtSummary, invalidateExpense],
+    [
+      queryClient,
+      trpc,
+      groupId,
+      invalidateList,
+      invalidateDebtSummary,
+      invalidateExpense,
+    ],
   );
 
   return {

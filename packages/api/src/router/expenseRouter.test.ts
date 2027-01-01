@@ -643,3 +643,33 @@ describe("expense.updateExpense", () => {
     });
   });
 });
+
+describe("expense.getUsualNames", () => {
+  const usualNames = () =>
+    callerWith(capableExpoHeaders()).getUsualNames({ groupId: 3 });
+
+  beforeEach(() => {
+    groupHasRows(custom);
+    fakeDb.query.expenses.findMany.mockResolvedValue([
+      expense(1, custom),
+      expense(2, "gas"),
+    ]);
+  });
+
+  it("returns each name once with its newest category", async () => {
+    expect(await usualNames()).toMatchObject({
+      success: true,
+      data: [{ name: "Shampoo", subcategory: custom }],
+    });
+  });
+
+  it("refuses someone from outside the household", async () => {
+    fakeDb.query.groups.findFirst.mockResolvedValue({
+      id: 3,
+      currency: "EUR",
+      groupMembers: [{ ...member, userId: "someone-else" }],
+    });
+    expect(await usualNames()).toMatchObject({ success: false });
+    expect(fakeDb.query.expenses.findMany).not.toHaveBeenCalled();
+  });
+});

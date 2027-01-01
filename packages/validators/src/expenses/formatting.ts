@@ -260,7 +260,7 @@ export function formatSignedCents(
   return `${cents > 0 ? "+" : ""}${formatCurrencyFromCents({ cents, currency, locale })}`;
 }
 
-function joinNames(names: string[], t: Translate): string {
+export function joinNames(names: string[], t: Translate): string {
   const last = names.at(-1);
   if (names.length < 2 || last === undefined) return last ?? "";
   return t("debts.nameList", { names: names.slice(0, -1).join(", "), last });

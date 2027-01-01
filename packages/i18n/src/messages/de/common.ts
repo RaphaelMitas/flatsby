@@ -1,6 +1,7 @@
 import type { Messages } from "../../messages";
 
 export const common = {
+  reload: "Neu laden",
   back: "Zurück",
   beta: "Beta",
   cancel: "Abbrechen",

@@ -45,6 +45,50 @@ export const expenses = {
   selectPayer: "Wer hat bezahlt?",
   reviewSplit:
     "{count, plural, one {# Person} other {# Personen}} ({method, select, equal {gleichmäßig} percentage {prozentual} shares {nach Anteilen} custom {individuell} other {{method}}})",
+  sentence: {
+    settlement:
+      "{kind, select, byMe {Du hast {recipient}} toMe {{payer} hat dir} other {{payer} hat {recipient}}} <dateWord>{date}</dateWord> {amount} zurückgezahlt.",
+    text: "<paid>{payer, select, me {<payerWord>Du</payerWord> hast} other {<payerWord>{name}</payerWord> hat}} <dateWord>{date}</dateWord> bezahlt,</paid> <for>{only, select, yes {nur } other {}}für <whoWord>{who}</whoWord>{how}.</for>",
+    today: "heute",
+    yesterday: "gestern",
+    onDate: "am {date}",
+    you: "dich",
+    youAfterExcept: "dir",
+    themselves: "sich selbst",
+    nobody: "niemanden",
+    both: "euch beide",
+    allThree: "euch drei",
+    everyone: "euch alle",
+    everyoneExcept: "alle außer {names}",
+    people: "{count} Personen",
+    ratio: "{first}\u00a0zu\u00a0{second}",
+    unevenly: "ungleich",
+    split: "{how}\u00a0geteilt",
+    ownAmountOfIt: "{amount} davon nur für\u00a0{name}",
+    ownAmountFor: "{amount} nur für\u00a0{name}",
+    splitWith: "{how} mit {names}",
+    splitAgain: "Wieder {how} teilen",
+    onlyOwnThings: "nur eigene Sachen",
+  },
+  owed: {
+    toYouNothing: "Niemand schuldet dir davon etwas.",
+    toYou:
+      "{own, select, yes {{name} schuldet dir} other {Davon schuldet dir {name}}} {amount}.",
+    toYouWhole: "{name} schuldet dir die ganzen {amount}.",
+    toYouEach:
+      "{own, select, yes {{names} schulden dir} other {Davon schulden dir {names}}} je {amount}.",
+    toYouByTwo:
+      "{own, select, yes {{first} schuldet dir} other {Davon schulden dir {first}}} {firstAmount} und {second} {secondAmount}.",
+    toYouTogether:
+      "{own, select, yes {Du bekommst} other {Davon bekommst du}} {amount} zurück.",
+    byYou:
+      "{own, select, yes {Du schuldest} other {Davon schuldest du}} {name} {amount}.",
+    byYouWhole: "Du schuldest {name} die ganzen {amount}.",
+    nothing: "Du schuldest davon nichts.",
+  },
+  splitUnevenly: "Ungleich aufteilen",
+  splitOffItems: "Einzelne Sachen vorher abziehen",
+  splitNeedsAmount: "Zum Aufteilen erst den Betrag eingeben",
   splitMethods: {
     equal: "Gleichmäßig",
     percentage: "Prozentual",
@@ -66,11 +110,10 @@ export const expenses = {
   splitAmong: "· {count, plural, one {# Person} other {# Personen}}",
   splitAfterOwn: "{amount} sind eigene Sachen, der Rest wird gleich geteilt.",
   splitOnlyOwn: "Alles sind eigene Sachen.",
-  splitAndOwn: "Aufteilung & eigene Sachen",
   ownIncluded: "davon {amount} eigene Sachen",
   ownOnly: "nur eigene Sachen",
   ownFor: "Nur {name}",
-  ownThings: "Eigene Sachen",
+  ownForYou: "Nur du",
   splitOwnOver: "Eigene Sachen liegen {amount} über dem Betrag",
   addAmount: "Weiteren Betrag dazurechnen",
   sharesCount: "{count, plural, one {# Anteil} other {# Anteile}}",

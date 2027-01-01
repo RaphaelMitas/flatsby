@@ -69,6 +69,21 @@ export function keepOwnAmounts(
   return kept.length === splits.length ? kept : splits;
 }
 
+export function isEvenSplit(
+  method: SplitMethod,
+  splits: ExpenseSplit[],
+): boolean {
+  const portions = splits.map((s) =>
+    method === "percentage"
+      ? (s.percentage ?? 0)
+      : method === "shares"
+        ? (s.shares ?? 0)
+        : s.amountInCents,
+  );
+  const roundingGap = method === "shares" ? 0 : 1;
+  return Math.max(...portions) - Math.min(...portions) <= roundingGap;
+}
+
 export function emptySplit(groupMemberId: number): ExpenseSplit {
   return { groupMemberId, amountInCents: 0, percentage: null };
 }

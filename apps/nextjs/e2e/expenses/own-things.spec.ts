@@ -23,9 +23,10 @@ test("own things come off first and are still there on reopening", async ({
     "25.49",
   );
 
-  await openSplitView(authPage);
+  await authPage.getByTestId("expense-form-split").click();
+  await authPage.getByTestId("expense-form-own-things").click();
+  await expect(authPage.getByPlaceholder("Only you")).toBeFocused();
   const rows = authPage.getByTestId("split-details-card");
-  await authPage.getByTestId("split-own-things").click();
   const annaOwn = rows.getByLabel("Only Anna");
   await annaOwn.fill("3.49");
   await authPage.getByTestId("split-status").click();
@@ -39,7 +40,9 @@ test("own things come off first and are still there on reopening", async ({
   await rows.getByRole("checkbox", { name: /Anna/ }).click();
   await expect(rows).toContainText("€20.00");
   await closeSplitView(authPage);
-  await expect(authPage.getByText("Anna +€5.49")).toBeVisible();
+  await expect(authPage.getByTestId("expense-form-sentence")).toHaveText(
+    "You paid today, for you, €5.49 of it only for Anna.",
+  );
   await openSplitView(authPage);
   await rows.getByRole("checkbox", { name: /Anna/ }).click();
   await expect(annaOwn).toHaveValue("5.49");
@@ -64,4 +67,21 @@ test("own things come off first and are still there on reopening", async ({
   await expect(annaOwn).toHaveValue("5.49");
   await expect(rows).toContainText("€20.49");
   await expect(rows).toContainText("€15.00");
+
+  const title = authPage.getByTestId("expense-form-title");
+  const sentence = authPage.getByTestId("expense-form-sentence");
+  await closeSplitView(authPage);
+  await authPage.getByTestId("expense-form-submit").click();
+  await expect(title).toBeHidden();
+  await openExpenseDetail(authPage, "Mixed receipt");
+  await openExpenseEdit(authPage);
+  await openSplitView(authPage);
+  await authPage.getByTestId("split-method-custom").click();
+  await closeSplitView(authPage);
+  await expect(sentence).toContainText("split unevenly");
+  await authPage.getByTestId("expense-form-submit").click();
+  await expect(title).toBeHidden();
+  await openExpenseDetail(authPage, "Mixed receipt");
+  await openExpenseEdit(authPage);
+  await expect(sentence).toContainText("split unevenly");
 });

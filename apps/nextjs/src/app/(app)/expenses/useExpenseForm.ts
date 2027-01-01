@@ -5,11 +5,13 @@ import type {
   GroupWithAccess,
 } from "@flatsby/api";
 import type { ExpenseValues } from "@flatsby/validators/expenses/schemas";
+import type { EditableSplitMethod } from "@flatsby/validators/expenses/split-editing";
 import type {
   CurrencyCode,
   ExpenseSplit,
 } from "@flatsby/validators/expenses/types";
-import { useMemo, useState } from "react";
+import type { UsualName } from "@flatsby/validators/expenses/usual-names";
+import { useEffect, useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -19,6 +21,7 @@ import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
 import { toast } from "@flatsby/ui/toast";
 import { isExchangeRateFinal } from "@flatsby/validators/expenses/conversion";
 import { emptySplit } from "@flatsby/validators/expenses/distribution";
+import { expenseChanges } from "@flatsby/validators/expenses/expense-changes";
 import {
   editableSplitMethod,
   expenseFormSchema,
@@ -27,18 +30,26 @@ import {
 import { isCurrencyCode } from "@flatsby/validators/expenses/types";
 import { useExpenseConversion } from "@flatsby/validators/expenses/useExpenseConversion";
 import { useReceiptScan } from "@flatsby/validators/expenses/useReceiptScan";
+import {
+  matchingNames,
+  startsWithName,
+} from "@flatsby/validators/expenses/usual-names";
 import { meFirst } from "@flatsby/validators/group";
 
 import { useCategories } from "~/hooks/use-categories";
 import { useTRPC } from "~/trpc/react";
 import { useExpenseInvalidation } from "./useExpenseInvalidation";
 
-interface UseExpenseFormProps {
+export type ExpenseFormView = "details" | "split" | "ownThings" | "uneven";
+
+export interface UseExpenseFormProps {
   group: GroupWithAccess;
   expense?: ExpenseWithSplitsAndMembers;
   onClose: () => void;
   onSuccess?: (expenseId: number) => void;
   closeOnSubmit?: boolean;
+  unsaved?: Partial<ExpenseValues>;
+  onReload?: (unsaved: Partial<ExpenseValues>) => Promise<void>;
 }
 
 function useExchangeRate(
@@ -57,19 +68,50 @@ function useExchangeRate(
   );
 }
 
+const initialValues = (
+  group: GroupWithAccess,
+  expense: ExpenseWithSplitsAndMembers | undefined,
+): ExpenseValues => ({
+  paidByGroupMemberId: expense?.paidByGroupMemberId ?? group.thisGroupMember.id,
+  amountInCents: expense?.amountInCents ?? 0,
+  currency:
+    expense && isCurrencyCode(expense.currency)
+      ? expense.currency
+      : group.currency,
+  description: expense?.description ?? "",
+  subcategory: expense?.subcategory,
+  expenseDate: expense?.expenseDate
+    ? new Date(expense.expenseDate)
+    : new Date(),
+  splitMethod:
+    expense?.splitMethod === "settlement"
+      ? "settlement"
+      : editableSplitMethod(expense?.splitMethod, expense?.expenseSplits),
+  splits:
+    expense?.expenseSplits.map((split) => ({
+      groupMemberId: split.groupMemberId,
+      amountInCents: split.amountInCents,
+      percentage: split.percentage,
+      shares: split.shares,
+      ownAmountInCents: split.ownAmountInCents,
+    })) ?? group.groupMembers.map((member) => emptySplit(member.id)),
+});
+
 export function useExpenseForm({
   group,
   expense,
   onClose,
   onSuccess,
   closeOnSubmit,
+  unsaved,
+  onReload,
 }: UseExpenseFormProps) {
   const trpc = useTRPC();
   const t = useTranslations();
   const locale = useLocale();
   const queryClient = useQueryClient();
   const { groupOf } = useCategories("expense");
-  const [view, setView] = useState<"details" | "split">("details");
+  const [view, setView] = useState<ExpenseFormView>("details");
   const equalSplits = useState<ExpenseSplit[]>([]);
   const [opened] = useState(expense);
 
@@ -87,51 +129,99 @@ export function useExpenseForm({
 
   const form = useForm<ExpenseValues>({
     resolver: zodResolver(expenseFormSchema),
-    defaultValues: {
-      paidByGroupMemberId:
-        expense?.paidByGroupMemberId ?? group.thisGroupMember.id,
-      amountInCents: expense?.amountInCents ?? 0,
-      currency:
-        expense && isCurrencyCode(expense.currency)
-          ? expense.currency
-          : group.currency,
-      description: expense?.description ?? "",
-      subcategory: expense?.subcategory,
-      expenseDate: expense?.expenseDate
-        ? new Date(expense.expenseDate)
-        : new Date(),
-      splitMethod: editableSplitMethod(
-        expense?.splitMethod,
-        expense?.expenseSplits,
-      ),
-      splits:
-        expense?.expenseSplits.map((split) => ({
-          groupMemberId: split.groupMemberId,
-          amountInCents: split.amountInCents,
-          percentage: split.percentage,
-          shares: split.shares,
-          ownAmountInCents: split.ownAmountInCents,
-        })) ?? group.groupMembers.map((member) => emptySplit(member.id)),
-    },
+    defaultValues: { ...initialValues(group, expense), ...unsaved },
   });
 
-  const splitMethod = editableSplitMethod(
-    useWatch({ control: form.control, name: "splitMethod" }),
-  );
-  const amountInCents = useWatch({
+  const {
+    amountInCents,
+    currency,
+    description,
+    expenseDate,
+    paidByGroupMemberId: payerId,
+    subcategory: chosenCategory,
+    splitMethod: chosenMethod,
+    splits: chosenSplits,
+  } = useWatch({
     control: form.control,
-    name: "amountInCents",
+    compute: (values: ExpenseValues) => values,
   });
-  const currency = useWatch({ control: form.control, name: "currency" });
-  const storedSplits = useWatch({ control: form.control, name: "splits" });
+
+  const [tappedName, tapName] = useState<UsualName>();
+  const [choseCategory, setChoseCategory] = useState(false);
+  const [choseSplit, setChoseSplit] = useState(false);
+  const [untouchedMethod, setUntouchedMethod] = useState<EditableSplitMethod>();
+  const [lastUnevenMethod, setLastUnevenMethod] = useState(() => {
+    const method = editableSplitMethod(
+      expense?.splitMethod,
+      expense?.expenseSplits,
+    );
+    return method === "equal" ? "percentage" : method;
+  });
+  const remembered =
+    tappedName && startsWithName(description, tappedName.name)
+      ? tappedName
+      : undefined;
+  const subcategory =
+    remembered && !choseCategory ? remembered.subcategory : chosenCategory;
+  const rememberedSplit = choseSplit ? undefined : remembered?.split;
+  const splitMethod = editableSplitMethod(
+    rememberedSplit?.splitMethod ?? chosenMethod,
+  );
+  const splits = rememberedSplit?.splits ?? chosenSplits;
+  const changeDescription = (next: string) => {
+    form.setValue("description", next);
+    if (tappedName && !startsWithName(next, tappedName.name)) {
+      tapName(undefined);
+    }
+  };
+  const chooseCategory = (next: string | undefined) => {
+    form.setValue("subcategory", next);
+    setChoseCategory(true);
+  };
+  const splitEditing = untouchedMethod
+    ? {
+        method: untouchedMethod,
+        splits: splits.map((split) => emptySplit(split.groupMemberId)),
+      }
+    : { method: splitMethod, splits };
+  const chooseSplit = (next: ExpenseSplit[]) => {
+    form.setValue("splits", next);
+    form.setValue("splitMethod", splitEditing.method);
+    setUntouchedMethod(undefined);
+    setChoseSplit(true);
+  };
+  const chooseMethod = (next: EditableSplitMethod) => {
+    form.setValue("splitMethod", next);
+    if (next !== "equal") setLastUnevenMethod(next);
+  };
+  const show = (next: ExpenseFormView) => {
+    setView(next);
+    setUntouchedMethod(next === "uneven" ? lastUnevenMethod : undefined);
+  };
+
+  const { data: knownNames } = useQuery(
+    trpc.expense.getUsualNames.queryOptions(
+      { groupId: group.id },
+      { enabled: !isEditMode },
+    ),
+  );
+  const names =
+    remembered || isEditMode || !knownNames?.success
+      ? []
+      : matchingNames(knownNames.data, {
+          typed: description,
+          amountInCents,
+          currency,
+          choseSplit,
+        });
+
   const split = splitState({
     method: splitMethod,
-    splits: storedSplits,
+    splits,
     totalAmountCents: amountInCents,
     currency,
     locale,
   });
-  const expenseDate = useWatch({ control: form.control, name: "expenseDate" });
   const conversion = useExpenseConversion({
     group,
     expense,
@@ -141,6 +231,7 @@ export function useExpenseForm({
     useExchangeRate,
     locale,
   });
+
   const reportScanFailureMutation = useMutation(
     trpc.receipt.reportFailure.mutationOptions(),
   );
@@ -290,6 +381,13 @@ export function useExpenseForm({
     ),
   );
 
+  const isOpen = useRef(false);
+  useEffect(() => {
+    isOpen.current = true;
+    return () => {
+      isOpen.current = false;
+    };
+  }, []);
   const updateExpenseMutation = useMutation(
     trpc.expense.updateExpense.mutationOptions(
       resultMutation({
@@ -364,12 +462,12 @@ export function useExpenseForm({
         },
         rollback: restoreSnapshot(queryClient),
         onFailure: (message, _, errorType) => {
+          const isConflict = errorType === "ConflictError";
+          invalidateAll(isConflict ? expense?.id : undefined);
+          if (isConflict && isOpen.current) return;
           toast.error(t("expenses.updateFailed"), {
             description: message ?? t("errors.unexpected"),
           });
-          invalidateAll(
-            errorType === "ConflictError" ? expense?.id : undefined,
-          );
         },
         onSuccess: () => {
           toast.success(t("expenses.updateSuccess"));
@@ -383,61 +481,94 @@ export function useExpenseForm({
     ),
   );
 
-  const onSubmit = (values: ExpenseValues) => {
-    if (isEditMode) {
-      updateExpenseMutation.mutate({
-        expenseId: expense.id,
-        seen: opened && { ...opened, splits: opened.expenseSplits },
-        paidByGroupMemberId: values.paidByGroupMemberId,
-        amountInCents: values.amountInCents,
-        currency: values.currency,
-        description: values.description,
-        subcategory: values.subcategory,
-        expenseDate: values.expenseDate,
-        splits: values.splits,
-        splitMethod: values.splitMethod,
-        ...conversion.fields,
-      });
+  const isSaving = useRef(false);
+  const onSubmit = (typed: ExpenseValues) => {
+    if (isSaving.current) return;
+    isSaving.current = true;
+    const onSettled = () => {
+      isSaving.current = false;
+    };
+    const values = rememberedSplit
+      ? expenseFormSchema.parse({ ...typed, subcategory, ...rememberedSplit })
+      : { ...typed, subcategory };
+    if (opened) {
+      const { details, money } = expenseChanges(
+        {
+          ...expenseFormSchema.safeParse(initialValues(group, opened)).data,
+          convertedAmountInCents: opened.convertedAmountInCents,
+        },
+        { ...values, ...conversion.fields },
+      );
+      const { amountInCents, currency, convertedAmountInCents, splitMethod } =
+        opened;
+      updateExpenseMutation.mutate(
+        {
+          expenseId: opened.id,
+          ...details,
+          ...(money && {
+            ...money,
+            seen: {
+              amountInCents,
+              currency,
+              convertedAmountInCents,
+              splitMethod,
+              splits: opened.expenseSplits,
+            },
+          }),
+        },
+        { onSettled },
+      );
     } else {
-      createExpenseMutation.mutate({
-        groupId: group.id,
-        paidByGroupMemberId: values.paidByGroupMemberId,
-        amountInCents: values.amountInCents,
-        currency: values.currency,
-        description: values.description,
-        subcategory: values.subcategory,
-        expenseDate: values.expenseDate,
-        splits: values.splits,
-        splitMethod: values.splitMethod,
-        ...conversion.fields,
-        receipt: receiptScan.report(values),
-      });
+      createExpenseMutation.mutate(
+        {
+          ...values,
+          groupId: group.id,
+          ...conversion.fields,
+          receipt: receiptScan.report(values),
+        },
+        { onSettled },
+      );
       if (closeOnSubmit) onClose();
     }
   };
+  const reloadMutation = useMutation({
+    mutationFn: async () =>
+      onReload?.(
+        expenseChanges(initialValues(group, opened), form.getValues()).details,
+      ),
+    onError: () => toast.error(t("expenses.failedToLoadExpense")),
+  });
 
+  const isOutdated =
+    updateExpenseMutation.data?.success === false &&
+    updateExpenseMutation.data.error.type === "ConflictError";
   const isPending =
     createExpenseMutation.isPending || updateExpenseMutation.isPending;
 
-  const allMembers = useMemo(() => {
-    const members = meFirst(group.groupMembers, group.thisGroupMember.id);
-    if (!expense) return members;
-    const activeIds = new Set(group.groupMembers.map((m) => m.id));
-    const inactiveMembers = expense.expenseSplits
-      .filter((s) => !activeIds.has(s.groupMemberId))
-      .map((s) => ({
-        ...s.groupMember,
+  const home = meFirst(group.groupMembers, group.thisGroupMember.id);
+  const homeIds = new Set(home.map((member) => member.id));
+  const allMembers = [
+    ...home,
+    ...(expense?.expenseSplits ?? [])
+      .filter((split) => !homeIds.has(split.groupMemberId))
+      .map((split) => ({
+        ...split.groupMember,
         isActive: false,
         placeholderName: null,
-      }));
-    return [...members, ...inactiveMembers];
-  }, [expense, group.groupMembers, group.thisGroupMember.id]);
+      })),
+  ];
+  const people = {
+    meId: group.thisGroupMember.id,
+    home,
+    others: expense ? [expense.paidByGroupMember, ...allMembers] : [],
+  };
 
   return {
     form,
     view,
-    setView,
+    show,
     isEditMode,
+    isSettlement: chosenMethod === "settlement",
     splitMethod,
     amountInCents,
     currency,
@@ -446,7 +577,25 @@ export function useExpenseForm({
     createExpenseMutation,
     updateExpenseMutation,
     onSubmit,
-    group,
+    people,
+    payerId,
+    expenseDate,
+    names,
+    tapName: (usual: UsualName) => {
+      tapName(usual);
+      if (!startsWithName(description, usual.name)) {
+        form.setValue("description", usual.name);
+      }
+    },
+    description,
+    changeDescription,
+    subcategory,
+    chooseCategory,
+    splitEditing,
+    chooseSplit,
+    chooseMethod,
+    isOutdated,
+    reloadMutation,
     allMembers,
     equalSplits,
     conversion,

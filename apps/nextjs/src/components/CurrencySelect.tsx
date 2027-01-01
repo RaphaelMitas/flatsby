@@ -14,12 +14,20 @@ import {
   isCurrencyCode,
 } from "@flatsby/validators/expenses/types";
 
+const SYMBOLS = {
+  EUR: "€",
+  USD: "$",
+  GBP: "£",
+  CHF: "CHF",
+} satisfies Record<CurrencyCode, string>;
+
 interface CurrencySelectProps {
   value: CurrencyCode;
   onChange: (currency: CurrencyCode) => void;
   disabled?: boolean;
   id?: string;
   className?: string;
+  showsSymbol?: boolean;
   "data-testid"?: string;
 }
 
@@ -29,6 +37,7 @@ export function CurrencySelect({
   disabled,
   id,
   className,
+  showsSymbol,
   "data-testid": testId,
 }: CurrencySelectProps) {
   return (
@@ -40,7 +49,7 @@ export function CurrencySelect({
       disabled={disabled}
     >
       <SelectTrigger id={id} className={className} data-testid={testId}>
-        <SelectValue />
+        <SelectValue>{showsSymbol ? SYMBOLS[value] : value}</SelectValue>
       </SelectTrigger>
       <SelectContent>
         {CURRENCY_CODES.map((code) => (

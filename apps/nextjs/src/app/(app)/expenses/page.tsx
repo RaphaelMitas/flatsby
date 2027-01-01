@@ -29,6 +29,7 @@ export default async function ExpensesPage(props: {
   );
   prefetch(trpc.group.getGroup.queryOptions({ id: groupId }));
   prefetch(trpc.expense.getDebtSummary.queryOptions({ groupId }));
+  prefetch(trpc.expense.getUsualNames.queryOptions({ groupId }));
   await prefetchCategories(groupId);
 
   if (searchParams.selected) {

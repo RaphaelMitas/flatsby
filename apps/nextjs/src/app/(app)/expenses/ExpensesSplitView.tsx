@@ -66,12 +66,14 @@ export function ExpensesSplitView() {
                 </div>
               }
             >
-              <div className="border-b p-2 lg:hidden">
-                <Button variant="ghost" onClick={() => router.back()}>
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  {t("back")}
-                </Button>
-              </div>
+              {action === "view" && (
+                <div className="border-b p-2 lg:hidden">
+                  <Button variant="ghost" onClick={() => router.back()}>
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    {t("back")}
+                  </Button>
+                </div>
+              )}
               <div className="min-h-0 flex-1">
                 <ExpenseDetailPanel
                   selectedExpenseId={selectedExpenseId}

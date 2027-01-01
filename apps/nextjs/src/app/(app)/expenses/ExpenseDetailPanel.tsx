@@ -20,11 +20,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@flatsby/ui/alert-dialog";
+import { Button } from "@flatsby/ui/button";
 import LoadingSpinner from "@flatsby/ui/custom/loadingSpinner";
 import { useMediaQuery } from "@flatsby/ui/hooks/use-media-query";
 import { ScrollArea } from "@flatsby/ui/scroll-area";
 import { toast } from "@flatsby/ui/toast";
 
+import type { UseExpenseFormProps } from "./useExpenseForm";
 import type { ExpenseAction } from "./useExpenseSelection";
 import { useGroupContext } from "~/app/_components/context/group-context";
 import { useTRPC } from "~/trpc/react";
@@ -152,6 +154,29 @@ export function ExpenseDetailPanel({
   );
 }
 
+function ExpenseEditing({
+  refetch,
+  ...props
+}: Pick<UseExpenseFormProps, "group" | "expense" | "onClose" | "onSuccess"> & {
+  refetch: (options: { throwOnError: boolean }) => Promise<unknown>;
+}) {
+  const [{ reloads, unsaved }, setReloaded] = useState<{
+    reloads: number;
+    unsaved?: UseExpenseFormProps["unsaved"];
+  }>({ reloads: 0 });
+  return (
+    <ExpenseFormInline
+      {...props}
+      key={reloads}
+      unsaved={unsaved}
+      onReload={async (kept) => {
+        await refetch({ throwOnError: true });
+        setReloaded({ reloads: reloads + 1, unsaved: kept });
+      }}
+    />
+  );
+}
+
 interface ExpenseDetailPanelContentProps {
   expenseId: number;
   action: ExpenseAction | null;
@@ -185,23 +210,31 @@ function ExpenseDetailPanelContent({
   const trpc = useTRPC();
   const t = useTranslations();
 
-  const { data: expenseData } = useSuspenseQuery(
+  const { data: expenseData, refetch } = useSuspenseQuery(
     trpc.expense.getExpense.queryOptions({ expenseId }),
   );
-
   if (!expenseData.success) {
-    return null;
+    return (
+      <div className="flex flex-col items-center gap-4 p-8 text-center">
+        <p>{expenseData.error.message}</p>
+        <Button variant="outline" onClick={onBack}>
+          {t("common.back")}
+        </Button>
+      </div>
+    );
   }
 
   const expense = expenseData.data;
 
   if (action === "edit") {
     return (
-      <ExpenseFormInline
+      <ExpenseEditing
+        key={expense.id}
         group={groupData.data}
         expense={expense}
+        refetch={refetch}
         onClose={onBack}
-        onSuccess={(id) => onSelectExpense(id)}
+        onSuccess={onSelectExpense}
       />
     );
   }

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { createAuthSession, expect, test } from "../fixtures/auth";
+import { fillExpenseAmount, openExpenseDetail } from "../helpers/expenses";
 import { waitForHydration } from "../helpers/hydration";
 import { refetched } from "../helpers/refetched";
 
@@ -109,6 +110,33 @@ test.describe("Debt & Settlements", () => {
     await page.reload();
     await expect(directDebtRow(page, "Max")).toBeVisible();
     await expect(sophie).toHaveCount(0);
+  });
+
+  test("editing a settlement keeps it a settlement", async ({
+    page,
+    baseURL,
+  }) => {
+    await openSeededDebts(page, baseURL);
+    const settle = directDebtRow(page, "Sophie").getByTestId(
+      "direct-debt-settle",
+    );
+    await waitForHydration(settle);
+    await settle.click();
+    await page.getByTestId("settlement-record-button").click();
+    await expect(page.getByTestId("settlement-form")).not.toBeVisible();
+
+    await openExpenseDetail(page, "Sophie →");
+    await page.getByTestId("expense-edit-button").click();
+    await expect(page.getByTestId("expense-form-sentence")).toHaveText(
+      "Sophie paid you €18.00 back today.",
+    );
+    await fillExpenseAmount(page, "10");
+    await page.getByTestId("expense-form-submit").click();
+    await expect(page.getByText("Expense updated successfully")).toBeVisible();
+
+    await openExpenseDetail(page, "Sophie →");
+    await page.goto("/expenses/debts");
+    await expect(directDebtRow(page, "Sophie")).toContainText("€8.00");
   });
 
   test("paying Lena links to her PayPal with the amount", async ({

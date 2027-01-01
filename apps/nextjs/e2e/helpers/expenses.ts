@@ -4,14 +4,6 @@ import { expect } from "@playwright/test";
 import { selectExpenseCategory } from "./categories";
 import { waitForHydration } from "./hydration";
 
-export async function ensurePaidBySelected(page: Page) {
-  const paidByTrigger = page.getByTestId("expense-form-paid-by");
-  if ((await paidByTrigger.allTextContents())[0]?.trim() === "") {
-    await paidByTrigger.click();
-    await page.getByRole("option").first().click();
-  }
-}
-
 export async function fillExpenseAmount(page: Page, amount: string) {
   const amountInput = page.getByTestId("expense-form-amount");
   await amountInput.click();
@@ -29,14 +21,20 @@ export async function openExpenseForm(
   await waitForHydration(addButton);
   await addButton.click();
   await fillExpenseAmount(page, options.amount);
-  await ensurePaidBySelected(page);
   await page.getByTestId("expense-form-description").fill(options.description);
   await selectExpenseCategory(page, options.categoryId);
 }
 
 export async function openSplitView(page: Page) {
-  await page.getByTestId("expense-form-split").click();
-  await expect(page.getByTestId("split-details-card")).toBeVisible();
+  await page
+    .getByTestId("expense-form-split")
+    .filter({ visible: true })
+    .click();
+  const editor = page.getByTestId("split-details-card");
+  const splitUnevenly = page.getByTestId("expense-form-uneven");
+  await expect(editor.or(splitUnevenly)).toBeVisible();
+  if (await splitUnevenly.isVisible()) await splitUnevenly.click();
+  await expect(editor).toBeVisible();
 }
 
 export async function closeSplitView(page: Page) {

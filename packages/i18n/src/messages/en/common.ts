@@ -1,4 +1,5 @@
 export const common = {
+  reload: "Reload",
   back: "Back",
   beta: "Beta",
   cancel: "Cancel",

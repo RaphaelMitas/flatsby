@@ -33,6 +33,8 @@ export const errors = {
     "That would change days that are already over. Add a new entry instead.",
   calendarItemChanged:
     "Someone else just changed this. Open it again to see their edit.",
+  expenseChanged:
+    "Someone else just changed the amounts of this expense. If you reload, your amounts are lost and everything else you changed stays.",
   cannotRemoveLastAdmin: "Cannot remove the last admin from the group",
   promoteAdminFirst:
     "Cannot remove the last admin. Promote another member to admin first.",

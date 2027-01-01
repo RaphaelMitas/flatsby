@@ -2,7 +2,6 @@ import { expect, test } from "../fixtures/auth";
 import {
   closeSplitView,
   createEqualSplitExpense,
-  ensurePaidBySelected,
   fillExpenseAmount,
   openExpenseDetail,
   openExpenseEdit,
@@ -53,6 +52,7 @@ test.describe("Expense Creation", () => {
   });
 
   test("creates an expense with percentage split", async ({ authPage }) => {
+    await addPlaceholder(authPage, "Anna");
     await authPage.goto("/expenses");
     await openExpenseForm(authPage, {
       amount: "100.00",
@@ -74,9 +74,6 @@ test.describe("Expense Creation", () => {
     }
 
     await closeSplitView(authPage);
-
-    await expect(authPage.getByText("€100.00").first()).toBeVisible();
-
     await authPage.getByTestId("expense-form-submit").click();
 
     await expect(authPage.getByText("€100.00").first()).toBeVisible();
@@ -88,6 +85,7 @@ test.describe("Expense Creation", () => {
   test("creates and edits an expense with shares split", async ({
     authPage,
   }) => {
+    await addPlaceholder(authPage, "Anna");
     await authPage.goto("/expenses");
     await openExpenseForm(authPage, {
       amount: "90.00",
@@ -122,7 +120,7 @@ test.describe("Expense Creation", () => {
     });
     await openExpenseDetail(authPage, "Groceries split by shares");
     await expect(authPage.getByTestId("expense-split-details")).toContainText(
-      "2 of 2 shares",
+      "2 of 3 shares",
     );
 
     await openExpenseEdit(authPage);
@@ -131,7 +129,7 @@ test.describe("Expense Creation", () => {
     await expect(
       splitDetailsCard.getByTestId(/^split-member-shares-\d+$/).first(),
     ).toHaveValue("2");
-    await expect(splitDetailsCard).toContainText("€60.00");
+    await expect(splitDetailsCard).toContainText("€40.00");
 
     await closeSplitView(authPage);
     await authPage.getByTestId("expense-form-submit").click();
@@ -141,14 +139,15 @@ test.describe("Expense Creation", () => {
     await authPage.reload();
     await openExpenseDetail(authPage, "Groceries split by shares");
     await expect(authPage.getByTestId("expense-split-details")).toContainText(
-      "2 of 2 shares",
+      "2 of 3 shares",
     );
     await expect(authPage.getByTestId("expense-split-details")).toContainText(
-      "€60.00",
+      "€40.00",
     );
   });
 
   test("creates an expense with custom amount split", async ({ authPage }) => {
+    await addPlaceholder(authPage, "Anna");
     await authPage.goto("/expenses");
     await openExpenseForm(authPage, {
       amount: "30.00",
@@ -170,9 +169,6 @@ test.describe("Expense Creation", () => {
     }
 
     await closeSplitView(authPage);
-
-    await expect(authPage.getByText("€30.00").first()).toBeVisible();
-
     await authPage.getByTestId("expense-form-submit").click();
 
     await expect(authPage.getByText("€30.00").first()).toBeVisible();
@@ -270,8 +266,12 @@ test.describe("Expense Creation", () => {
       categoryId: "groceries",
     });
     await authPage.getByTestId("expense-form-paid-by").click();
-    await authPage.getByRole("option", { name: "Anna" }).click();
+    await authPage
+      .getByTestId("expense-form-choices")
+      .getByRole("button", { name: "Anna" })
+      .click();
     await openSplitView(authPage);
+    await authPage.getByTestId("split-method-equal").click();
     const annaName = authPage
       .getByTestId("split-details-card")
       .getByText("Anna", { exact: true });
@@ -348,7 +348,6 @@ test.describe("Expense Creation", () => {
     await expect(authPage.getByTestId("expense-form-amount")).toHaveValue(
       "23.47",
     );
-    await ensurePaidBySelected(authPage);
     await authPage.getByTestId("expense-form-submit").click();
 
     await expect(authPage.getByText("REWE").first()).toBeVisible();

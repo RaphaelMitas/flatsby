@@ -35,6 +35,8 @@ export const errors = {
     "Das würde schon vergangene Tage ändern. Leg stattdessen einen neuen Eintrag an.",
   calendarItemChanged:
     "Jemand anderes hat das gerade geändert. Öffne es erneut, um die Änderung zu sehen.",
+  expenseChanged:
+    "Jemand anderes hat gerade die Beträge dieser Ausgabe geändert. Beim Neuladen gehen deine Beträge verloren, deine anderen Änderungen bleiben.",
   cannotRemoveLastAdmin:
     "Der letzte Admin kann nicht aus der Gruppe entfernt werden",
   promoteAdminFirst:
