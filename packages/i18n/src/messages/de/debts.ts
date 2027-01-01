@@ -52,6 +52,11 @@ export const debts = {
   updateSettlement: "Ausgleich aktualisieren",
   markedAsPaid: "Als bezahlt markiert",
   markAsPaidFailed: "Konnte nicht als bezahlt markiert werden",
+  alreadyRecorded: {
+    title: "Schon eingetragen",
+    byMe: "Du hast gerade {amount} eingetragen.",
+    other: "{name} hat gerade {amount} eingetragen.",
+  },
   pay: {
     paypalOf: "PayPal von {name}",
     yourPaypal: "Dein PayPal",

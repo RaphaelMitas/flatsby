@@ -5,10 +5,11 @@ import type { DebtEntry } from "@flatsby/validators/expenses/types";
 import { ArrowRight } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "@flatsby/ui/button";
 import { Card } from "@flatsby/ui/card";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
 import { formatCurrencyFromCents } from "@flatsby/validators/expenses/formatting";
+
+import { SettleButton } from "./SettleButton";
 
 interface OtherDebtsCardProps {
   debts: DebtEntry[];
@@ -48,7 +49,7 @@ export function OtherDebtsCard({
                 locale,
               })}
             </span>
-            <Button
+            <SettleButton
               variant="outline"
               size="sm"
               data-testid="debt-others-record"
@@ -59,7 +60,7 @@ export function OtherDebtsCard({
               onClick={() => onSettle(debt)}
             >
               {t("settleUp")}
-            </Button>
+            </SettleButton>
           </div>
         );
       })}

@@ -50,6 +50,11 @@ export const debts = {
   updateSettlement: "Update Settlement",
   markedAsPaid: "Marked as paid",
   markAsPaidFailed: "Couldn't mark as paid",
+  alreadyRecorded: {
+    title: "Already recorded",
+    byMe: "You just recorded {amount}.",
+    other: "{name} just recorded {amount}.",
+  },
   pay: {
     paypalOf: "{name}'s PayPal",
     yourPaypal: "Your PayPal",

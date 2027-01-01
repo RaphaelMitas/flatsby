@@ -116,8 +116,8 @@ export const Errors = {
   unauthorized: () =>
     new UnauthorizedError({ messageKey: "errors.unauthorized" }),
 
-  conflict: (messageKey: MessageKey, cause?: unknown) =>
-    new ConflictError({ messageKey, cause }),
+  conflict: (messageKey: MessageKey, cause?: unknown, values?: MessageValues) =>
+    new ConflictError({ messageKey, cause, values }),
 
   validation: (
     messageKey: MessageKey,

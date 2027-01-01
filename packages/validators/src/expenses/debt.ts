@@ -3,6 +3,7 @@ import type { MessageKey, Translate } from "@flatsby/i18n/message-key";
 import { msg } from "@flatsby/i18n/message-key";
 
 import type { ConvertibleExpense } from "./conversion";
+import type { CreateExpenseInput } from "./schemas";
 import type { DebtEntry, GroupDebtSummary, MemberBalances } from "./types";
 import { inLedgerCurrency } from "./conversion";
 
@@ -94,6 +95,7 @@ export function applySettlement(
   const simplified = simplifyDebts(memberBalances, currency);
 
   return {
+    ...summary,
     memberBalances,
     currencies: {
       ...summary.currencies,
@@ -105,6 +107,24 @@ export function applySettlement(
       },
     },
   };
+}
+
+export const settlementOf = (input: CreateExpenseInput): DebtEntry => ({
+  fromGroupMemberId: input.paidByGroupMemberId,
+  toGroupMemberId: input.splits[0]?.groupMemberId ?? 0,
+  currency: input.currency,
+  amountInCents: input.amountInCents,
+});
+
+export function seenSettlementId(
+  { latestSettlementId = 0, ownSettlement: own }: GroupDebtSummary,
+  { fromGroupMemberId: from, toGroupMemberId: to, currency }: DebtEntry,
+) {
+  const isOwn =
+    own?.currency === currency &&
+    [from, to].includes(own.fromGroupMemberId) &&
+    [from, to].includes(own.toGroupMemberId);
+  return isOwn ? Math.max(latestSettlementId, own.id) : latestSettlementId;
 }
 
 export type DebtKind = "direct" | "simplified";

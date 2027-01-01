@@ -86,6 +86,7 @@ export type ExpenseValues = z.infer<typeof expenseSchemaWithValidateSplits>;
 
 export const createExpenseSchema = expenseSchemaWithValidateSplits.safeExtend({
   groupId: z.number(),
+  seenSettlementId: z.number().int().min(0).optional(),
   receipt: z
     .object({
       filled: z.array(receiptFieldSchema).max(4),

@@ -49,6 +49,8 @@ export type MemberBalances = Record<number, Record<string, number>>;
 export interface GroupDebtSummary {
   currencies: Record<string, DebtSummary>;
   memberBalances: MemberBalances;
+  latestSettlementId?: number;
+  ownSettlement?: DebtEntry & { id: number };
 }
 
 export const CURRENCY_CODES = ["EUR", "USD", "GBP", "CHF"] as const;

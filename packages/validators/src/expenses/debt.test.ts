@@ -10,6 +10,7 @@ import {
   debtsFor,
   expenseBalanceFor,
   pairDebt,
+  seenSettlementId,
 } from "./debt";
 import { allSquareMessage, debtHero, personLookup } from "./formatting";
 
@@ -791,5 +792,24 @@ describe("expenseBalanceFor", () => {
     expect(calculateDebts([skipass]).memberBalances[YOU]).toEqual({
       EUR: balance?.cents,
     });
+  });
+});
+
+describe("seenSettlementId", () => {
+  const payment = (from: number, to: number): DebtEntry => ({
+    fromGroupMemberId: from,
+    toGroupMemberId: to,
+    currency: "EUR",
+    amountInCents: 1000,
+  });
+
+  it("counts your own payment only for the two it was between", () => {
+    const summary = {
+      ...calculateDebts([]),
+      latestSettlementId: 5,
+      ownSettlement: { ...payment(LENA, YOU), id: 9 },
+    };
+    expect(seenSettlementId(summary, payment(YOU, LENA))).toBe(9);
+    expect(seenSettlementId(summary, payment(MAX, YOU))).toBe(5);
   });
 });

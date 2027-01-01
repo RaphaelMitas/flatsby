@@ -486,3 +486,72 @@ describe("expense.updateExpense", () => {
     });
   });
 });
+
+describe("two people settling the same debt", () => {
+  const payment = {
+    groupId: 3,
+    paidByGroupMemberId: 2,
+    amountInCents: 2900,
+    currency: "EUR",
+    description: "Settlement",
+    expenseDate: joinedOn,
+    splits: [{ groupMemberId: 1, amountInCents: 2900, percentage: null }],
+    splitMethod: "settlement",
+  } satisfies CreateExpenseInput;
+  const stored = (openInCents: number, missed: object[]) => {
+    fakeDb.query.groups.findFirst.mockResolvedValue({
+      id: 3,
+      currency: "EUR",
+      groupMembers: [
+        member,
+        { ...member, id: 2, user: { ...member.user, name: "Jonas" } },
+      ],
+    });
+    fakeDb.query.expenses.findMany.mockResolvedValue([
+      {
+        ...expense(1, "other"),
+        amountInCents: openInCents,
+        expenseSplits: [{ groupMemberId: 2, amountInCents: openInCents }],
+      },
+    ]);
+    fakeDb.select
+      .mockReturnValueOnce(queryChain([]))
+      .mockReturnValueOnce(queryChain([{ id: 3 }]))
+      .mockReturnValueOnce(queryChain(missed));
+    fakeDb.insert.mockImplementation(() => queryChain([expense(9, "other")]));
+  };
+  const byJonas = { recordedBy: 2, amountInCents: 2900 };
+
+  it("refuses when the web app missed a payment, even if the debt grew since", async () => {
+    stored(4000, [byJonas]);
+    await expect(
+      callerWith().createExpense({ ...payment, seenSettlementId: 7 }),
+    ).resolves.toMatchObject({
+      success: false,
+      error: {
+        type: "ConflictError",
+        message: "Jonas just recorded €29.00.",
+      },
+    });
+    expect(fakeDb.insert).not.toHaveBeenCalled();
+  });
+
+  it("names someone who left since as unknown", async () => {
+    stored(2900, [{ ...byJonas, recordedBy: 4 }]);
+    await expect(
+      callerWith().createExpense({ ...payment, seenSettlementId: 7 }),
+    ).resolves.toMatchObject({
+      error: { message: "Unknown just recorded €29.00." },
+    });
+  });
+
+  it.each([
+    ["refuses an identical payment nothing is open for", 0, false],
+    ["lets an identical part payment through", 2900, true],
+  ])("for a released phone app, %s", async (_name, open, success) => {
+    stored(open, [byJonas]);
+    await expect(callerWith().createExpense(payment)).resolves.toMatchObject({
+      success,
+    });
+  });
+});

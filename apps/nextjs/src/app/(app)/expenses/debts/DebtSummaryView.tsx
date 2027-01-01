@@ -8,7 +8,6 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { CircleCheck, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { Button } from "@flatsby/ui/button";
 import { Card } from "@flatsby/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@flatsby/ui/tabs";
 import { undecidedDebtCurrencies } from "@flatsby/validators/expenses/conversion";
@@ -33,6 +32,7 @@ import { DirectDebtsCard } from "./DirectDebtsCard";
 import { GroupBalancesCard } from "./GroupBalancesCard";
 import { OtherDebtsCard } from "./OtherDebtsCard";
 import { PaypalNudgeCard } from "./PaypalNudgeCard";
+import { SettleButton } from "./SettleButton";
 import { SettlementForm } from "./SettlementForm";
 
 export function DebtSummaryView() {
@@ -131,7 +131,7 @@ export function DebtSummaryView() {
 
       <PaypalNudgeCard />
 
-      <Button
+      <SettleButton
         variant="ghost"
         className="text-muted-foreground self-center"
         onClick={() => setSettling("blank")}
@@ -139,7 +139,7 @@ export function DebtSummaryView() {
       >
         <Plus />
         {t("debts.settleUpAnother")}
-      </Button>
+      </SettleButton>
 
       {settling && (
         <SettlementForm

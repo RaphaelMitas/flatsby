@@ -8,7 +8,18 @@ import type {
 import { Array as Arr, Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, desc, eq, gte, ilike, inArray, lt, ne, or } from "@flatsby/db";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  ilike,
+  inArray,
+  lt,
+  ne,
+  or,
+} from "@flatsby/db";
 import { expenses, expenseSplits, groupMembers } from "@flatsby/db/schema";
 import { translatorFor } from "@flatsby/i18n/translator";
 import { isCustomCategoryKey } from "@flatsby/validators/category-key";
@@ -18,7 +29,12 @@ import {
   subcategoriesOf,
 } from "@flatsby/validators/expenses/categories";
 import { inLedgerCurrency } from "@flatsby/validators/expenses/conversion";
+import { pairDebt, settlementOf } from "@flatsby/validators/expenses/debt";
 import { splitsForStorage } from "@flatsby/validators/expenses/distribution";
+import {
+  formatCurrencyFromCents,
+  personLookup,
+} from "@flatsby/validators/expenses/formatting";
 import { expenseListFilterSchema } from "@flatsby/validators/expenses/list-filter";
 import {
   createExpenseSchema,
@@ -50,7 +66,7 @@ import {
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
 
 import type { ApiError } from "../errors";
-import type { Database as DbClient } from "../types";
+import type { Database as DbClient, DbTransaction } from "../types";
 import type { CreditUser } from "../utils/credits";
 import {
   categoryReachOf,
@@ -195,6 +211,52 @@ function listFilterConditions(
   ];
 }
 
+const JUST_NOW_MS = 60 * 60 * 1000;
+
+async function findPaymentTheyMissed(
+  trx: DbTransaction,
+  input: CreateExpenseInput,
+) {
+  await GroupUtils.lockGroup(trx, input.groupId);
+  const { seenSettlementId, amountInCents } = input;
+  const { fromGroupMemberId: from, toGroupMemberId: to } = settlementOf(input);
+  const [payment] = await trx
+    .select({
+      recordedBy: expenses.createdByGroupMemberId,
+      amountInCents: expenses.amountInCents,
+    })
+    .from(expenses)
+    .innerJoin(expenseSplits, eq(expenseSplits.expenseId, expenses.id))
+    .where(
+      and(
+        eq(expenses.groupId, input.groupId),
+        eq(expenses.splitMethod, "settlement"),
+        eq(expenses.currency, input.currency),
+        ...(seenSettlementId === undefined
+          ? [
+              eq(expenses.paidByGroupMemberId, from),
+              eq(expenseSplits.groupMemberId, to),
+              eq(expenses.amountInCents, amountInCents),
+              gte(expenses.createdAt, new Date(Date.now() - JUST_NOW_MS)),
+            ]
+          : [
+              inArray(expenses.paidByGroupMemberId, [from, to]),
+              inArray(expenseSplits.groupMemberId, [from, to]),
+              gt(expenses.id, seenSettlementId),
+            ]),
+      ),
+    )
+    .orderBy(desc(expenses.id))
+    .limit(1);
+  if (!payment || seenSettlementId !== undefined) return payment;
+
+  const summary = await fetchGroupDebtSummary(trx, input.groupId);
+  const debt = pairDebt(summary, from, to, input.currency);
+  const isOpen =
+    debt?.fromGroupMemberId === from && debt.amountInCents >= amountInCents;
+  return isOpen ? undefined : payment;
+}
+
 const findExpense = (db: DbClient, expenseId: number) =>
   db.query.expenses.findFirst({
     where: eq(expenses.id, expenseId),
@@ -277,10 +339,14 @@ export const expenseRouter = createTRPCRouter({
           );
           const category = getSubcategoryGroup(subcategory, reach.parents);
           const database = yield* Database;
-          const created = yield* database.query(
+          const { missed, expense: created } = yield* database.query(
             "transaction: create expense with splits",
             (db) =>
               db.transaction(async (trx) => {
+                const missed = isSettlement
+                  ? await findPaymentTheyMissed(trx, input)
+                  : undefined;
+                if (missed) return { missed };
                 const expenseResult = await trx
                   .insert(expenses)
                   .values({
@@ -318,9 +384,32 @@ export const expenseRouter = createTRPCRouter({
                   })),
                 );
 
-                return { ...expense, splits };
+                return { expense: { ...expense, splits } };
               }),
           );
+          if (missed) {
+            const { recordedBy, amountInCents } = missed;
+            const meId = group.thisGroupMember.id;
+            const person = personLookup(
+              group.groupMembers,
+              meId,
+              translatorFor(ctx.locale),
+            );
+            return yield* Errors.conflict(
+              recordedBy === meId
+                ? "debts.alreadyRecorded.byMe"
+                : "debts.alreadyRecorded.other",
+              undefined,
+              {
+                name: person(recordedBy).name,
+                amount: formatCurrencyFromCents({
+                  cents: amountInCents,
+                  currency: input.currency,
+                  locale: ctx.locale,
+                }),
+              },
+            );
+          }
           if (
             input.currency !== group.currency &&
             input.convertedCurrency !== undefined &&

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { createAuthSession, expect, test } from "../fixtures/auth";
+import { directDebtRow } from "../helpers/expenses";
 import { waitForHydration } from "../helpers/hydration";
 import { refetched } from "../helpers/refetched";
 
@@ -12,10 +13,6 @@ async function openSeededDebts(page: Page, baseURL: string | undefined) {
 
 function expenseDebtCard(page: Page) {
   return page.getByTestId("expense-debt-card").filter({ visible: true });
-}
-
-function directDebtRow(page: Page, name: string) {
-  return page.getByTestId("direct-debt-row").filter({ hasText: name });
 }
 
 test.describe("Debt & Settlements", () => {

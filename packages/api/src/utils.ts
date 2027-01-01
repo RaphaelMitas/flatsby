@@ -1,5 +1,6 @@
 import type { MessageKey } from "@flatsby/i18n/message-key";
 import type { Messages } from "@flatsby/i18n/messages";
+import type { GroupDebtSummary } from "@flatsby/validators/expenses/types";
 import { Effect } from "effect";
 
 import { and, eq, inArray, isNull } from "@flatsby/db";
@@ -280,21 +281,33 @@ export const addMemberTx = async (
   return member.id;
 };
 
-export const fetchGroupDebtSummary = async (db: Database, groupId: number) =>
-  calculateDebts(
-    await db.query.expenses.findMany({
-      where: (expenses, { eq }) => eq(expenses.groupId, groupId),
-      columns: {
-        paidByGroupMemberId: true,
-        amountInCents: true,
-        currency: true,
-        convertedAmountInCents: true,
-        convertedCurrency: true,
+export async function fetchGroupDebtSummary(
+  db: Pick<Database, "query">,
+  groupId: number,
+): Promise<GroupDebtSummary> {
+  const rows = await db.query.expenses.findMany({
+    where: (expenses, { eq }) => eq(expenses.groupId, groupId),
+    columns: {
+      id: true,
+      splitMethod: true,
+      paidByGroupMemberId: true,
+      amountInCents: true,
+      currency: true,
+      convertedAmountInCents: true,
+      convertedCurrency: true,
+    },
+    with: {
+      expenseSplits: {
+        columns: { groupMemberId: true, amountInCents: true },
       },
-      with: {
-        expenseSplits: {
-          columns: { groupMemberId: true, amountInCents: true },
-        },
-      },
-    }),
-  );
+    },
+  });
+  return {
+    ...calculateDebts(rows),
+    latestSettlementId: rows.reduce(
+      (latest, { id, splitMethod }) =>
+        splitMethod === "settlement" ? Math.max(latest, id) : latest,
+      0,
+    ),
+  };
+}

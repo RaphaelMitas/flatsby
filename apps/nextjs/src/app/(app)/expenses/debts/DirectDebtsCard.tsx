@@ -26,6 +26,7 @@ import {
 } from "@flatsby/validators/expenses/formatting";
 
 import { useTRPC } from "~/trpc/react";
+import { SettleButton } from "./SettleButton";
 
 interface DirectDebtsCardProps {
   groupId: number;
@@ -164,7 +165,7 @@ function DirectDebtRow({
                   locale,
                 })}
               </span>
-              <Button
+              <SettleButton
                 variant="outline"
                 size="sm"
                 data-testid="direct-debt-settle"
@@ -175,7 +176,7 @@ function DirectDebtRow({
                 onClick={() => onSettle(debt)}
               >
                 {t("settleUp")}
-              </Button>
+              </SettleButton>
             </div>
           ))}
         </div>

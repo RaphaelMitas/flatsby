@@ -7,7 +7,11 @@ import type {
 import type { DebtKind } from "@flatsby/validators/expenses/debt";
 import type { PersonLookup } from "@flatsby/validators/expenses/formatting";
 import type { SettlementFormValues } from "@flatsby/validators/expenses/schemas";
-import type { DebtEntry } from "@flatsby/validators/expenses/types";
+import type {
+  DebtEntry,
+  GroupDebtSummary,
+} from "@flatsby/validators/expenses/types";
+import { useRef, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   useMutation,
@@ -20,6 +24,7 @@ import { useForm } from "react-hook-form";
 
 import {
   failureOf,
+  patchResultQuery,
   restoreSnapshot,
   resultMutation,
 } from "@flatsby/api/resultMutation";
@@ -48,7 +53,12 @@ import {
 } from "@flatsby/ui/sheet";
 import { toast } from "@flatsby/ui/toast";
 import { UserAvatar } from "@flatsby/ui/user-avatar";
-import { applySettlement, pairDebt } from "@flatsby/validators/expenses/debt";
+import {
+  applySettlement,
+  pairDebt,
+  seenSettlementId,
+  settlementOf,
+} from "@flatsby/validators/expenses/debt";
 import {
   formatCurrencyFromCents,
   personLookup,
@@ -90,6 +100,8 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
   const { data: debtData } = useSuspenseQuery(
     trpc.expense.getDebtSummary.queryOptions({ groupId }),
   );
+  const [shownDebts, setShownDebts] = useState(debtData);
+  const isSent = useRef(false);
   const debtBetween = (from: number, to: number, currency?: string) =>
     debtData.success ? pairDebt(debtData.data, from, to, currency) : undefined;
 
@@ -139,18 +151,11 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
           const previousDebtSummary =
             queryClient.getQueryData(debtSummaryQueryKey);
 
-          if (previousDebtSummary?.success) {
-            const optimistic: typeof previousDebtSummary = {
-              success: true,
-              data: applySettlement(previousDebtSummary.data, {
-                fromGroupMemberId: input.paidByGroupMemberId,
-                toGroupMemberId: input.splits[0]?.groupMemberId ?? 0,
-                currency: input.currency,
-                amountInCents: input.amountInCents,
-              }),
-            };
-            queryClient.setQueryData(debtSummaryQueryKey, optimistic);
-          }
+          patchResultQuery<GroupDebtSummary>(
+            queryClient,
+            debtSummaryQueryKey,
+            (summary) => applySettlement(summary, settlementOf(input)),
+          );
 
           const paidByMember = membersForOptimistic.find(
             (m) => m.id === input.paidByGroupMemberId,
@@ -267,11 +272,28 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
           ];
         },
         rollback: restoreSnapshot(queryClient),
-        onFailure: (message) =>
+        onFailure: (message, _input, type) => {
+          if (type === "ConflictError") {
+            toast.error(t("debts.alreadyRecorded.title"), {
+              description: message,
+            });
+            onClose();
+            return;
+          }
+          isSent.current = false;
           toast.error(t("debts.markAsPaidFailed"), {
             description: message ?? t("errors.unexpected"),
-          }),
-        onSuccess: () => {
+          });
+        },
+        onSuccess: ({ id }, input) => {
+          patchResultQuery<GroupDebtSummary>(
+            queryClient,
+            debtSummaryQueryKey,
+            (summary) => ({
+              ...summary,
+              ownSettlement: { ...settlementOf(input), id },
+            }),
+          );
           toast.success(t("debts.markedAsPaid"));
           onClose();
         },
@@ -284,8 +306,13 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
   );
 
   const onSubmit = (values: SettlementFormValues) => {
+    if (isSent.current) return;
+    isSent.current = true;
     createSettlementMutation.mutate({
       groupId,
+      seenSettlementId: shownDebts.success
+        ? seenSettlementId(shownDebts.data, values)
+        : undefined,
       paidByGroupMemberId: values.fromGroupMemberId,
       amountInCents: values.amountInCents,
       currency: values.currency,
@@ -318,6 +345,7 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
   const toMember = person(toGroupMemberId);
 
   const selectPair = (from: number, to: number) => {
+    setShownDebts(debtData);
     const options = { shouldValidate: form.formState.isSubmitted };
     form.setValue("fromGroupMemberId", from, options);
     form.setValue("toGroupMemberId", to, options);
@@ -462,7 +490,10 @@ export function SettlementForm({ prefill, onClose }: SettlementFormProps) {
                           className="w-24"
                           data-testid="settlement-currency-select"
                           value={currency}
-                          onChange={(value) => form.setValue("currency", value)}
+                          onChange={(value) => {
+                            setShownDebts(debtData);
+                            form.setValue("currency", value);
+                          }}
                         />
                       ) : (
                         <span className="text-muted-foreground">

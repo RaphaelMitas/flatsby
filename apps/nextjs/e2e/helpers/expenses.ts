@@ -4,6 +4,9 @@ import { expect } from "@playwright/test";
 import { selectExpenseCategory } from "./categories";
 import { waitForHydration } from "./hydration";
 
+export const directDebtRow = (page: Page, name: string) =>
+  page.getByTestId("direct-debt-row").filter({ hasText: name });
+
 export async function ensurePaidBySelected(page: Page) {
   const paidByTrigger = page.getByTestId("expense-form-paid-by");
   if ((await paidByTrigger.allTextContents())[0]?.trim() === "") {
