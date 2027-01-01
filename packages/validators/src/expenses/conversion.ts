@@ -17,20 +17,25 @@ type DecimalMark = "." | ",";
 export const MAX_CENTS = 2_147_483_647;
 const THOUSAND_IN_CENTS = 100_000;
 
-export function moneyText(
-  typed: string,
-  decimalMark: DecimalMark,
-  max = MAX_CENTS,
-): string {
-  const surplusDecimals = {
-    ".": /(\.\d\d)\d+(?=\+|$)/g,
-    ",": /(,\d\d)\d+(?=\+|$)/g,
-    either: /([.,]\d{0,2})[\d.,]*/g,
-  }[max < THOUSAND_IN_CENTS ? "either" : decimalMark];
+const PLAIN = /^\d*(?:[.,]\d{0,2})?/;
+const GROUPED_BY_DOTS = /^\d{1,3}(?:\.\d{3})*(?:\.\d{0,3}|,\d{0,2})/;
+const GROUPED_BY_COMMAS = /^\d{1,3}(?:,\d{3})*(?:,\d{0,3}|\.\d{0,2})/;
+
+export function moneyText(typed: string, max = MAX_CENTS): string {
+  const notations =
+    max < THOUSAND_IN_CENTS
+      ? [PLAIN]
+      : [PLAIN, GROUPED_BY_DOTS, GROUPED_BY_COMMAS];
   return typed
     .replace(/[^\d.,+]/g, "")
     .replace(/^\++|\+(?=\+)/g, "")
-    .replace(surplusDecimals, "$1");
+    .split("+")
+    .map((amount) =>
+      notations
+        .map((notation) => notation.exec(amount)?.[0] ?? "")
+        .reduce((a, b) => (b.length > a.length ? b : a)),
+    )
+    .join("+");
 }
 
 export function moneyTextToCents(
@@ -45,7 +50,8 @@ export function moneyTextToCents(
         .replace(/[.,]+$/, "")
         .replace(/[.,](?=.*[.,])/g, "")
         .replace(thousandsMark, "")
-        .replace(",", "."),
+        .replace(",", ".")
+        .replace(/(\.\d\d)\d+$/, "$1"),
     )
     .reduce((sum, amount) => sum + decimalToCents(Number(amount) || 0), 0);
 }

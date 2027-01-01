@@ -45,11 +45,7 @@ export function CurrencyInput({
     typed ?? (value === 0 ? "" : shown(centsToDecimal(value).toFixed(2)));
 
   const type = (input: string) => {
-    const next = moneyText(
-      input === "+" ? `${text}+` : input,
-      decimalMark,
-      max,
-    );
+    const next = moneyText(input === "+" ? `${text}+` : input, max);
     const cents = moneyTextToCents(next, decimalMark);
     setTyped(cents > max ? shown(centsToDecimal(max).toFixed(2)) : next);
     onChange(Math.min(cents, max));
