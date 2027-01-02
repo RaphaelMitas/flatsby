@@ -19,6 +19,7 @@ import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
   categoryDescription,
   categoryLabel,
+  categoryReach,
   foldCategoryValue,
   keepsStoredCategory,
   noCategoryReach,
@@ -40,6 +41,7 @@ import {
 import {
   learnedOrder,
   shoppingOrderSchema,
+  ticksOf,
   trustedTickTime,
 } from "@flatsby/validators/shopping-order";
 
@@ -413,12 +415,8 @@ export const shoppingList = createTRPCRouter({
             input.groupId,
             input.shoppingListId,
           );
-          const reach = yield* categoryReachOf(
-            ctx.headers,
-            input.groupId,
-            "shopping",
-          );
           const categories = yield* categoryRows(input.groupId, "shopping");
+          const reach = categoryReach("shopping", categories, "subcategories");
           const database = yield* Database;
           const ticks = yield* database.query("fetch latest ticks", (db) =>
             db
@@ -440,21 +438,10 @@ export const shoppingList = createTRPCRouter({
           );
           return learnedOrder(
             resolveCategories("shopping", categories).map(({ key }) => key),
-            ticks.flatMap(({ completedAt, categoryId, ...tick }) =>
-              completedAt
-                ? [
-                    {
-                      ...tick,
-                      completedAt,
-                      categoryId: foldCategoryValue(
-                        "shopping",
-                        categoryId,
-                        reach,
-                      ),
-                    },
-                  ]
-                : [],
-            ),
+            ticksOf(ticks).map((tick) => ({
+              ...tick,
+              categoryId: foldCategoryValue("shopping", tick.categoryId, reach),
+            })),
             member.id,
             new Date(),
           );
@@ -598,7 +585,7 @@ export const shoppingList = createTRPCRouter({
               ? member.id
               : null;
             updateData.completedAt = input.completed
-              ? trustedTickTime(input.tickedAt, new Date())
+              ? trustedTickTime(input.tickedAt, item.createdAt, new Date())
               : null;
           }
           if (input.completed) updateData.claimedByGroupMemberId = null;

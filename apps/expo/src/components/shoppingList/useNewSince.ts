@@ -10,10 +10,7 @@ import {
 
 import { storedChoice } from "~/utils/stored-choice";
 
-const savedLooksSchema = z
-  .string()
-  .transform((saved): unknown => JSON.parse(saved))
-  .pipe(z.record(z.string(), lastLookSchema));
+const savedLooksSchema = z.record(z.string(), lastLookSchema).catch({});
 
 const savedLooks = storedChoice(
   "shopping-list-looks",
@@ -22,7 +19,8 @@ const savedLooks = storedChoice(
 
 export function useNewSince(shoppingListId: number, openedAt: Date) {
   const saved = savedLooks.useValue();
-  const looks = saved === null ? undefined : savedLooksSchema.parse(saved);
+  const looks =
+    saved === null ? undefined : savedLooksSchema.parse(JSON.parse(saved));
   const newSince = newItemsSince(looks?.[shoppingListId], openedAt);
   const isFocused = useIsFocused();
 
@@ -39,7 +37,7 @@ export function useNewSince(shoppingListId: number, openedAt: Date) {
   useEffect(() => {
     if (!isFocused) return;
     const subscription = AppState.addEventListener("change", (state) => {
-      if (state === "background") leave();
+      if (state !== "active") leave();
     });
     return () => {
       subscription.remove();

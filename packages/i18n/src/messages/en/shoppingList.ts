@@ -79,10 +79,9 @@ export const shoppingList = {
     shopOrder: "Shop order",
     standard: "Standard order, learns while you tick",
     you: "In the order you usually walk",
-    household: "In the order your household walks",
+    household: "In the order your household usually walks",
     remembered: "Flatsby remembers the way you walked",
     justAdded: "{name} just added {item}",
-    isNew: "New",
   },
   sections: {
     last7Days: "Last 7 Days",

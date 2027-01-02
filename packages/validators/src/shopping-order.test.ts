@@ -344,16 +344,22 @@ describe("newItemsSince", () => {
 
 describe("trustedTickTime", () => {
   const now = new Date("2026-12-31T08:00:00Z");
+  const lastWeek = new Date("2026-12-24T08:00:00Z");
   const lastNight = new Date("2026-12-30T19:00:00Z");
 
   it("takes the time of the tap when a phone syncs the next morning", () => {
-    expect(trustedTickTime(lastNight, now)).toBe(lastNight);
+    expect(trustedTickTime(lastNight, lastWeek, now)).toBe(lastNight);
   });
 
   it("falls back to now without a time or with a wrong clock", () => {
-    expect(trustedTickTime(undefined, now)).toBe(now);
-    expect(trustedTickTime(new Date("2027-01-01T00:00:00Z"), now)).toBe(now);
-    expect(trustedTickTime(new Date("2020-01-01T00:00:00Z"), now)).toBe(now);
+    const tomorrow = new Date("2027-01-01T00:00:00Z");
+    expect(trustedTickTime(undefined, lastWeek, now)).toBe(now);
+    expect(trustedTickTime(tomorrow, lastWeek, now)).toBe(now);
+    expect(trustedTickTime(new Date(0), lastWeek, now)).toBe(now);
+  });
+
+  it("never books a tick before the item was there", () => {
+    expect(trustedTickTime(lastNight, now, now)).toBe(now);
   });
 });
 
@@ -401,6 +407,17 @@ describe("itemsByCategory", () => {
       one.id === 1 ? { ...one, completed: true, completedAt: new Date() } : one,
     );
     expect(ids(after)).toEqual(ids(before));
+  });
+
+  it("parks an item under Other until its category is known", () => {
+    const sections = itemsByCategory(
+      [item(1, "ai-auto-select"), item(2, "dairy")],
+      shelves,
+    );
+    expect(sections.map(({ categoryId }) => categoryId)).toEqual([
+      "dairy",
+      "other",
+    ]);
   });
 
   it("keeps items of a category a flatmate has just created, at the end", () => {

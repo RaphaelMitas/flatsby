@@ -85,7 +85,6 @@ export const shoppingList = {
     household: "So, wie ihr sonst durch den Laden geht",
     remembered: "Flatsby merkt sich deinen Weg",
     justAdded: "{name} hat gerade {item} hinzugefügt",
-    isNew: "Neu",
   },
   sections: {
     last7Days: "Letzte 7 Tage",

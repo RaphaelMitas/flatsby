@@ -1,6 +1,7 @@
 import { z } from "zod/v4";
 
 import type { ShoppingListItem } from "./shopping-list";
+import { AI_AUTO_SELECT } from "./categories";
 
 const HOUR_MS = 60 * 60 * 1000;
 const SHOP_ENDS_AFTER_MS = HOUR_MS;
@@ -22,16 +23,31 @@ export type Tick = Pick<
   "categoryId" | "completedByGroupMemberId"
 > & { completedAt: Date };
 
-export const trustedTickTime = (tickedAt: Date | undefined, now: Date) => {
+export const trustedTickTime = (
+  tickedAt: Date | undefined,
+  createdAt: Date,
+  now: Date,
+) => {
   if (!tickedAt) return now;
   const age = now.getTime() - tickedAt.getTime();
-  return age >= 0 && age <= LATEST_SYNC_MS ? tickedAt : now;
+  if (age < 0 || age > LATEST_SYNC_MS) return now;
+  return tickedAt < createdAt ? createdAt : tickedAt;
 };
+
+export const ticksOf = (
+  items: readonly Pick<
+    ShoppingListItem,
+    "categoryId" | "completedByGroupMemberId" | "completedAt"
+  >[],
+): Tick[] =>
+  items.flatMap(({ completedAt, ...tick }) =>
+    completedAt ? [{ ...tick, completedAt }] : [],
+  );
 
 const isSameShop = (earlier: Date, later: Date) =>
   later.getTime() - earlier.getTime() <= SHOP_ENDS_AFTER_MS;
 
-const learnableCategories = (ticks: readonly Pick<Tick, "categoryId">[]) => [
+const learnableCategories = (ticks: readonly Tick[]) => [
   ...new Set(
     ticks
       .map(({ categoryId }) => categoryId)
@@ -39,41 +55,40 @@ const learnableCategories = (ticks: readonly Pick<Tick, "categoryId">[]) => [
   ),
 ];
 
-export const teachesOrder = (ticks: readonly Pick<Tick, "categoryId">[]) =>
-  learnableCategories(ticks).length >= CATEGORIES_IN_A_SHOP;
-
-const byTime = (a: Tick, b: Tick) =>
-  a.completedAt.getTime() - b.completedAt.getTime();
+export const teachesOrder = (ticks: readonly Tick[]) => {
+  const times = ticks.map(({ completedAt }) => completedAt.getTime());
+  return (
+    Math.max(...times) - Math.min(...times) >= SHORTEST_SHOP_MS &&
+    learnableCategories(ticks).length >= CATEGORIES_IN_A_SHOP
+  );
+};
 
 const shopsOf = (ticks: readonly Tick[]) => {
-  const shops: [Tick, ...Tick[]][] = [];
-  const latestShops = new Map<number | null, [Tick, ...Tick[]]>();
-  for (const tick of [...ticks].sort(byTime)) {
-    const latest = latestShops.get(tick.completedByGroupMemberId);
-    const previous = latest?.at(-1);
-    if (
-      latest &&
-      previous &&
-      isSameShop(previous.completedAt, tick.completedAt)
-    )
-      latest.push(tick);
-    else {
-      const shop: [Tick, ...Tick[]] = [tick];
-      latestShops.set(tick.completedByGroupMemberId, shop);
-      shops.push(shop);
-    }
+  const shops: Tick[][] = [];
+  const inOrder = [...ticks].sort(
+    (a, b) => a.completedAt.getTime() - b.completedAt.getTime(),
+  );
+  for (const tick of inOrder) {
+    const going = shops.find((shop) => {
+      const last = shop.at(-1);
+      return (
+        last?.completedByGroupMemberId === tick.completedByGroupMemberId &&
+        isSameShop(last.completedAt, tick.completedAt)
+      );
+    });
+    if (going) going.push(tick);
+    else shops.push([tick]);
   }
   return shops;
 };
 
 const walksOf = (ticks: readonly Tick[], now: Date) =>
   shopsOf(ticks)
-    .filter((shop) => {
-      const start = shop[0].completedAt;
-      const end = shop.at(-1)?.completedAt ?? start;
-      const isTickedAtOnce = end.getTime() - start.getTime() < SHORTEST_SHOP_MS;
-      return !isTickedAtOnce && !isSameShop(end, now) && teachesOrder(shop);
-    })
+    .filter(
+      (shop) =>
+        teachesOrder(shop) &&
+        shop.every(({ completedAt }) => !isSameShop(completedAt, now)),
+    )
     .map(learnableCategories)
     .slice(-LATEST_SHOPS);
 
@@ -148,15 +163,18 @@ export const shopStartedAt = (
       openedAt,
     );
 
-export const itemsByCategory = <T extends ShoppingListItem>(
-  items: readonly T[],
+const stopOf = ({ categoryId }: ShoppingListItem) =>
+  categoryId === AI_AUTO_SELECT ? "other" : categoryId;
+
+export const itemsByCategory = (
+  items: readonly ShoppingListItem[],
   categoryOrder: readonly string[],
 ) =>
-  [...new Set([...categoryOrder, ...items.map((item) => item.categoryId)])]
+  [...new Set([...categoryOrder, ...items.map(stopOf)])]
     .map((categoryId) => ({
       categoryId,
       items: items
-        .filter((item) => item.categoryId === categoryId)
+        .filter((item) => stopOf(item) === categoryId)
         .sort(
           (a, b) =>
             a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id,
@@ -168,7 +186,7 @@ export const lastLookSchema = z.object({
   leftAt: z.coerce.date(),
   newSince: z.coerce.date(),
 });
-export type LastLook = z.infer<typeof lastLookSchema>;
+type LastLook = z.infer<typeof lastLookSchema>;
 
 export const newItemsSince = (look: LastLook | undefined, openedAt: Date) => {
   if (!look) return openedAt;

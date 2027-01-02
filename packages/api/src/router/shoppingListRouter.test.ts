@@ -68,7 +68,12 @@ const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
 });
 
 const update = (
-  input: { categoryId: string; completed: boolean; name?: string },
+  input: {
+    categoryId: string;
+    completed: boolean;
+    name?: string;
+    tickedAt?: Date;
+  },
   headers?: Headers,
 ) =>
   callerWith(headers).updateShoppingListItem({ id: 4, name: "Milk", ...input });
@@ -78,6 +83,7 @@ const storedItem = (categoryId: string) =>
     id: 4,
     name: "Milk",
     categoryId,
+    createdAt: new Date(0),
     completed: false,
     claimedByGroupMemberId: 2,
     shoppingList: {
@@ -359,7 +365,6 @@ describe("shoppingList.getCategoryCounts", () => {
 describe("shoppingList.getShoppingOrder", () => {
   it("learns the walk of a finished shop from the ticks", async () => {
     const yesterday = Date.now() - 24 * 60 * 60 * 1000;
-    groupHasRows(custom);
     groupHasRows(custom);
     fakeDb.select.mockReturnValueOnce(
       queryChain(

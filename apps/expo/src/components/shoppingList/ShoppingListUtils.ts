@@ -2,7 +2,6 @@ import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
 import type { Href } from "expo-router";
 import superjson from "superjson";
 
-import { PAGE_SIZE } from "@flatsby/validators/pagination";
 import { itemsByCategory } from "@flatsby/validators/shopping-order";
 
 import { trpc } from "~/utils/api";
@@ -79,7 +78,7 @@ export const shoppingListItemsOptions = (
     {
       groupId,
       shoppingListId,
-      limit: PAGE_SIZE.shoppingListItems,
+      limit: 100,
       categoryId,
     },
     {
@@ -96,7 +95,7 @@ export const shoppingListItemsOptions = (
 export type ListRow =
   | {
       type: "header";
-      title: "purchasedItems" | `sections.${SectionKey}`;
+      titleKey: "purchasedItems" | `sections.${SectionKey}`;
       id: string;
     }
   | { type: "item"; item: ShoppingListItem; id: string }
@@ -116,29 +115,45 @@ export type ListRow =
       id: string;
     };
 
-const rowsByDate = (sections: GroupedSection[], idPrefix: string): ListRow[] =>
+type ToRow = (item: ShoppingListItem) => ListRow;
+
+const cardRow: ToRow = (item) => ({
+  type: "item",
+  item,
+  id: `item-${item.id}`,
+});
+
+const rowsByDate = (
+  sections: GroupedSection[],
+  idPrefix: string,
+  toRow: ToRow,
+): ListRow[] =>
   sections.flatMap(({ key, items }) => [
-    { type: "header", title: `sections.${key}`, id: `${idPrefix}-${key}` },
-    ...items.map((item): ListRow => ({
-      type: "item",
-      item,
-      id: `item-${item.id}`,
-    })),
+    { type: "header", titleKey: `sections.${key}`, id: `${idPrefix}-${key}` },
+    ...items.map(toRow),
   ]);
 
-const purchasedRows = (items: ShoppingListItem[]): ListRow[] =>
+const purchasedRows = (items: ShoppingListItem[], toRow: ToRow): ListRow[] =>
   items.length === 0
     ? []
     : [
-        { type: "header", title: "purchasedItems", id: "purchased-header" },
-        ...rowsByDate(groupItemsByDate(items, "completedAt"), "purchased"),
+        { type: "header", titleKey: "purchasedItems", id: "purchased-header" },
+        ...rowsByDate(
+          groupItemsByDate(items, "completedAt"),
+          "purchased",
+          toRow,
+        ),
       ];
 
 export const newestFirstRows = (items: ShoppingListItem[]) => {
   const { uncheckedItems, checkedItems } = splitItemsByCompletion(items);
   return [
-    ...rowsByDate(groupItemsByDate(uncheckedItems, "createdAt"), "open"),
-    ...purchasedRows(checkedItems),
+    ...rowsByDate(
+      groupItemsByDate(uncheckedItems, "createdAt"),
+      "open",
+      cardRow,
+    ),
+    ...purchasedRows(checkedItems, cardRow),
   ];
 };
 
@@ -152,31 +167,37 @@ export const shopOrderRows = ({
   purchased: ShoppingListItem[];
   categoryOrder: readonly string[];
   isNew: (item: ShoppingListItem) => boolean;
-}): ListRow[] => [
-  ...itemsByCategory(inPlace, categoryOrder).flatMap(
-    ({ categoryId, items }, index, stops): ListRow[] => {
-      const isLast = index === stops.length - 1;
-      return [
-        {
-          type: "routeStop",
-          categoryId,
-          isDone: items.every(({ completed }) => completed),
-          isFirst: index === 0,
-          isLast,
-          id: `stop-${categoryId}`,
-        },
-        ...items.map((item): ListRow => ({
-          type: "onRoute",
-          item,
-          isNew: isNew(item),
-          isLastStop: isLast,
-          id: `item-${item.id}`,
-        })),
-      ];
-    },
-  ),
-  ...purchasedRows(purchased),
-];
+}): ListRow[] => {
+  const routeRow =
+    (isLastStop: boolean): ToRow =>
+    (item) => ({
+      type: "onRoute",
+      item,
+      isNew: isNew(item),
+      isLastStop,
+      id: `item-${item.id}`,
+    });
+
+  return [
+    ...itemsByCategory(inPlace, categoryOrder).flatMap(
+      ({ categoryId, items }, index, stops): ListRow[] => {
+        const isLast = index === stops.length - 1;
+        return [
+          {
+            type: "routeStop",
+            categoryId,
+            isDone: items.every(({ completed }) => completed),
+            isFirst: index === 0,
+            isLast,
+            id: `stop-${categoryId}`,
+          },
+          ...items.map(routeRow(isLast)),
+        ];
+      },
+    ),
+    ...purchasedRows(purchased, routeRow(true)),
+  ];
+};
 
 export const editItemHref = (
   item: Pick<ShoppingListItem, "id" | "name" | "categoryId" | "completed">,

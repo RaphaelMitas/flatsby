@@ -6,17 +6,17 @@ import type { ShoppingOrder } from "@flatsby/validators/shopping-order";
 import { Text, View } from "react-native";
 import { useTranslations } from "use-intl";
 
-import { teachesOrder } from "@flatsby/validators/shopping-order";
+import { firstName } from "@flatsby/validators/itemised";
 
 import Icon from "~/lib/ui/custom/icons/Icon";
 
 export function ShopOrderNote({
-  inPlace,
+  isWalkRemembered,
   learnedFrom,
   justAdded,
   groupMembers,
 }: Pick<ShoppingOrder, "learnedFrom"> & {
-  inPlace: ShoppingListItem[];
+  isWalkRemembered: boolean;
   justAdded: ShoppingListItem | undefined;
   groupMembers: NamedMember[];
 }) {
@@ -24,12 +24,14 @@ export function ShopOrderNote({
   const adder = groupMembers.find(
     ({ id }) => id === justAdded?.createdByGroupMemberId,
   );
-  const isAllBought = inPlace.every(({ completed }) => completed);
 
   const note = () => {
     if (justAdded && adder)
-      return t("justAdded", { name: adder.user.name, item: justAdded.name });
-    if (isAllBought && teachesOrder(inPlace)) return t("remembered");
+      return t("justAdded", {
+        name: firstName(adder.user.name),
+        item: justAdded.name,
+      });
+    if (isWalkRemembered) return t("remembered");
     return t(learnedFrom ?? "standard");
   };
 
@@ -39,6 +41,7 @@ export function ShopOrderNote({
       <Text
         testID="shopping-list-order-note"
         numberOfLines={1}
+        accessibilityLiveRegion="polite"
         className="text-muted-foreground flex-1 text-sm"
       >
         {note()}

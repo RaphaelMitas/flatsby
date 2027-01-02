@@ -1,7 +1,7 @@
 import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import type { FlashListRef } from "@shopify/flash-list";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -15,6 +15,7 @@ import { useTranslations } from "use-intl";
 
 import { filterableCategories } from "@flatsby/validators/group-categories";
 
+import type { ShopRow } from "./ShoppingItemDisplay";
 import type { ListRow } from "./ShoppingListUtils";
 import { useCategories } from "~/components/categories/useCategories";
 import { AppKeyboardStickyView } from "~/lib/components/keyboard-sticky-view";
@@ -121,14 +122,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     shoppingListId,
     items: allItems,
     currentMemberId,
-    isShown: isShopOrder,
   });
-
-  const isShopCutOff =
-    isShopOrder && shop.isCutOff && hasNextPage && !isFetchingNextPage;
-  useEffect(() => {
-    if (isShopCutOff) void fetchNextPage();
-  }, [isShopCutOff, fetchNextPage]);
 
   const openDetails = (itemId: number) => {
     setDetailsItemId(itemId);
@@ -183,7 +177,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
 
   const renderShoppingItem = (
     item: ShoppingListItemType,
-    shopRow?: { isNew: boolean },
+    shopRow?: ShopRow,
   ) => (
     <ShoppingListItem
       groupId={groupId}
@@ -204,7 +198,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
         return (
           <View className="mt-6 mb-2 px-5">
             <Text className="text-muted-foreground text-sm font-medium">
-              {t(item.title)}
+              {t(item.titleKey)}
             </Text>
           </View>
         );

@@ -1,6 +1,15 @@
-import type { ViewProps } from "react-native";
 import { View } from "react-native";
+import { useTranslations } from "use-intl";
 
-export const NewDot = (props: ViewProps) => (
-  <View className="bg-info h-2 w-2 rounded-full" {...props} />
-);
+export function NewDot({ testID }: { testID?: string }) {
+  const t = useTranslations("common");
+
+  return (
+    <View
+      testID={testID}
+      accessible
+      accessibilityLabel={t("new")}
+      className="bg-info h-2 w-2 rounded-full"
+    />
+  );
+}

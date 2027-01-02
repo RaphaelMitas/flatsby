@@ -14,6 +14,7 @@ export const common = {
   edit: "Edit",
   error: "Error",
   loading: "Loading...",
+  new: "New",
   next: "Next",
   noGroupSelected: "No group selected",
   noGroupSelectedHint: "No group selected. Please select a group first.",

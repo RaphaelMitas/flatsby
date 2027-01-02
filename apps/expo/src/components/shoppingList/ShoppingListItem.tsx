@@ -14,13 +14,13 @@ import { useTranslations } from "use-intl";
 
 import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
+import type { ShopRow } from "./ShoppingItemDisplay";
 import { useCategories } from "~/components/categories/useCategories";
 import { shoppingListMutations } from "~/utils/api";
 import { e2eAccessibilityOverride } from "~/utils/e2e";
 import { useIsOnline } from "~/utils/live-query";
 import { useReviewNudge } from "~/utils/useReviewNudge";
 import { useSwipeActions } from "../SwipeActions";
-import { ShopOrderRow } from "./ShopOrderRow";
 import { ShoppingItemDisplay } from "./ShoppingItemDisplay";
 import { editItemHref, shoppingListItemsOptions } from "./ShoppingListUtils";
 
@@ -31,7 +31,7 @@ export interface ShoppingListItemProps {
   groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   selectedCategory: string | null;
-  shopRow?: { isNew: boolean };
+  shopRow?: ShopRow;
   onOpenDetails: (itemId: number) => void;
   onDelete: (item: ShoppingListItemType) => void;
 }
@@ -98,17 +98,6 @@ const ShoppingListItem = ({
     },
   });
 
-  const row = {
-    name: item.name,
-    completed: item.completed,
-    onCheckedChange: guardPress(handleCheckboxToggle),
-    unsynced: item.isPending && !online,
-    claimer,
-    claimedBy: claimer ? claimedByLabel(claimer, t) : undefined,
-    checkboxTestID: `shopping-list-item-checkbox-${item.name}`,
-    testID: `shopping-list-item-${item.name}`,
-  };
-
   const swipeableRef = useRef<SwipeableMethods>(null);
 
   return (
@@ -132,11 +121,18 @@ const ShoppingListItem = ({
         accessible={e2eAccessibilityOverride()}
         onPress={guardPress(() => onOpenDetails(item.id))}
       >
-        {shopRow ? (
-          <ShopOrderRow {...row} isNew={shopRow.isNew} />
-        ) : (
-          <ShoppingItemDisplay {...row} category={category} />
-        )}
+        <ShoppingItemDisplay
+          name={item.name}
+          completed={item.completed}
+          category={category}
+          shopRow={shopRow}
+          onCheckedChange={guardPress(handleCheckboxToggle)}
+          unsynced={item.isPending && !online}
+          claimer={claimer}
+          claimedBy={claimer ? claimedByLabel(claimer, t) : undefined}
+          checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
+          testID={`shopping-list-item-${item.name}`}
+        />
       </Pressable>
     </ReanimatedSwipeable>
   );
