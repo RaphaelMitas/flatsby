@@ -50,8 +50,8 @@ catalog:
   "@ai-sdk/provider": ^4.0.43
   "@biomejs/biome": 2.6.12
   "@effect/tsgo": 0.80.0
-  "@effect/vitest": 4.2.2
-  "@hookform/resolvers": ^7.0.37
+  "@effect/vitest": 4.2.3
+  "@hookform/resolvers": ^7.1.0
   "@playwright/test": ^1.66.1
   "@t3-oss/env-nextjs": ^0.13.11
   "@tailwindcss/postcss": ^4.3.5
@@ -64,7 +64,7 @@ catalog:
   "@turbo/gen": ^2.11.18
   "@types/node": ^26.6.12
   "@vercel/blob": ^3.0.1
-  ai: ^7.1.22
+  ai: ^7.1.23
   babel-plugin-react-compiler: ^1.0.0
   jsqr: ^1.4.0
   next: ^16.5.3
