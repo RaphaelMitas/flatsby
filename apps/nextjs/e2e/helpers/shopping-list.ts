@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 
 import { selectShoppingListCategory } from "./categories";
 import { waitForHydration } from "./hydration";
+import { refetched } from "./refetched";
 
 export async function createShoppingList(
   page: Page,
@@ -42,39 +43,16 @@ export async function addShoppingListItem(
   page: Page,
   name: string,
   categoryId = "other",
-  options?: { waitForCommit?: boolean },
 ) {
+  await page.getByTestId("shopping-list-item-input").fill(name);
   await selectShoppingListCategory(page, categoryId);
-  const input = page.getByTestId("shopping-list-item-input");
-  await input.fill(name);
+  const settled = refetched(page, "getShoppingListByCategory");
   await page.getByTestId("shopping-list-add-item-button").click();
-
-  await expect(page.getByText(name, { exact: true })).toBeVisible({
-    timeout: 10000,
-  });
-
-  if (options?.waitForCommit) {
-    await expect(
-      page
-        .getByTestId(/^shopping-list-item-\d+$/)
-        .filter({ hasText: name })
-        .getByTestId(/^shopping-list-item-edit-\d+$/),
-    ).toBeAttached();
-  }
+  await settled;
+  await expect(getShoppingListItemLocator(page, name)).toBeVisible();
 }
 
-export async function getShoppingListItemLocator(page: Page, itemName: string) {
-  const items = page.getByTestId(/^shopping-list-item-\d+$/);
-  for (let i = 0; i < (await items.count()); i++) {
-    const item = items.nth(i);
-    if (
-      await item
-        .getByText(itemName)
-        .isVisible()
-        .catch(() => false)
-    ) {
-      return item;
-    }
-  }
-  throw new Error(`Item "${itemName}" not found`);
-}
+export const getShoppingListItemLocator = (
+  page: Page,
+  itemName: string | RegExp,
+) => page.getByTestId(/^shopping-list-item-\d+$/).filter({ hasText: itemName });

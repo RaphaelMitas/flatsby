@@ -1,12 +1,23 @@
 import type { Messages } from "../../messages";
 
 export const shoppingList = {
+  boughtBefore: "Schon mal gekauft, Häufiges zuerst",
+  addMany: "{count} Artikel hinzufügen",
   createFailed: "Einkaufsliste konnte nicht erstellt werden",
   createShoppingList: "Einkaufsliste erstellen",
   editItem: "Artikel bearbeiten",
   emptyList:
     "Diese Einkaufsliste ist noch leer. Füge unten deinen ersten Artikel hinzu!",
   itemsLeft: "{count} Artikel offen",
+  again: "{name}, nochmal",
+  folded: "{count} heute gekauft",
+  householdOrder: "Sortiert, wie ihr sonst einkauft",
+  nextTime: "Die Liste merkt sich, in welcher Reihenfolge du abhakst.",
+  stillOpen: "Noch offen:",
+  allOnTheList: "Steht alles schon auf der Liste",
+  neverUsed:
+    "Noch nichts auf der Liste. Schreib oben den ersten Artikel hinein.",
+  newThing: "Neu",
   listNameLabel: "Listenname",
   loadingMoreItems: "Weitere Artikel werden geladen...",
   namePlaceholder: "Namen der Einkaufsliste eingeben",
@@ -56,8 +67,9 @@ export const shoppingList = {
   item: {
     add: "Hinzufügen",
     added: "Hinzugefügt",
-    addItem: "Artikel hinzufügen",
+    addOrFind: "Hinzufügen oder suchen",
     addPlaceholder: "Neuen Artikel hinzufügen...",
+    buyAgain: "Wieder auf die Liste",
     byOn: "{name} · {date}",
     cancelLowercase: "Abbrechen",
     claim: "Ich besorge das",
@@ -65,12 +77,18 @@ export const shoppingList = {
     claimedBySomeone: "Jemand besorgt das",
     claimedByYou: "Du besorgst das",
     deleteDescription: "Möchtest du „{name}“ wirklich löschen?",
+    saveFailed: "Nicht gespeichert: {name}",
+    deletePurchases:
+      "{count} Käufe von {name} verschwinden, auch aus der Statistik.",
     deleteTitle: "Artikel löschen",
     done: "Erledigt",
     inputPlaceholder: "Neuen Artikel hinzufügen",
+    onTheList: "Auf der Liste",
     nobody: "Niemand",
     nobodyYet: "Noch niemand",
     someone: "Jemand",
+    takeOff: "Doch nicht",
+    detailsOf: "Details zu {name}",
     unclaim: "Doch nicht ich",
     update: "Aktualisieren",
     whoIsGettingIt: "Wer besorgt das",

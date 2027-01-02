@@ -671,9 +671,6 @@ importers:
       react-qr-code:
         specifier: 'catalog:'
         version: 2.2.0(react@19.3.0)
-      react-swipeable-list:
-        specifier: ^1.10.0
-        version: 1.10.0
       resend:
         specifier: ^6.51.2
         version: 6.51.2(@react-email/render@2.3.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0))
@@ -7538,9 +7535,6 @@ packages:
     peerDependenciesMeta:
       '@types/react':
         optional: true
-
-  react-swipeable-list@1.10.0:
-    resolution: {integrity: sha512-Ap85a3c5sgvglZBlaansfT6VfwuMad5U4puxFW4sJbUU6alE7epzW39CHvs5AohUZi7wjlP1KFunpXoD+iUyGQ==}
 
   react@19.3.0:
     resolution: {integrity: sha512-E8LUcbtBWt20bbl2YoHfx4ZDBdxVTfOKtCZn9cDSJ4l6/nuoApcpIBcj47t2wZoVX8g2ZHuMHbiShgCR1T5Sog==}
@@ -14767,8 +14761,6 @@ snapshots:
       tslib: 2.8.1
     optionalDependencies:
       '@types/react': 19.3.0
-
-  react-swipeable-list@1.10.0: {}
 
   react@19.3.0: {}
 

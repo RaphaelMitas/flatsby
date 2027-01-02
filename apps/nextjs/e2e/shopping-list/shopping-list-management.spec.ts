@@ -67,23 +67,4 @@ test.describe("Shopping List Management", () => {
       authPage.getByTestId(`shopping-list-switcher-item-${listId}`),
     ).toHaveCount(0);
   });
-
-  test("Category Filtering: selecting a category filter only shows items belonging to that category", async ({
-    authPage,
-  }) => {
-    await createShoppingList(authPage);
-
-    const produceItem = `Produce Item ${Date.now()}`;
-    const dairyItem = `Dairy Item ${Date.now()}`;
-
-    await addShoppingListItem(authPage, produceItem, "produce");
-    await addShoppingListItem(authPage, dairyItem, "dairy");
-
-    await authPage
-      .getByTestId("category-filter-produce")
-      .filter({ visible: true })
-      .click();
-    await expect(authPage.getByText(produceItem)).toBeVisible();
-    await expect(authPage.getByText(dairyItem)).not.toBeVisible();
-  });
 });

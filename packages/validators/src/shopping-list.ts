@@ -99,6 +99,10 @@ export const shoppingListItemSchema = z.object({
 });
 export type ShoppingListItem = z.infer<typeof shoppingListItemSchema>;
 
+export const storedShoppingListItemSchema = shoppingListItemSchema.extend({
+  name: z.string(),
+});
+
 export const createShoppingListItemSchema = shoppingListItemSchema
   .pick({
     name: true,
@@ -109,16 +113,25 @@ export const createShoppingListItemSchema = shoppingListItemSchema
     shoppingListId: shoppingListSchema.shape.id,
   });
 
-export const updateShoppingListItemSchema = shoppingListItemSchema.pick({
-  id: true,
-  name: true,
-  categoryId: true,
-  completed: true,
-});
+export const updateShoppingListItemSchema = shoppingListItemSchema
+  .pick({
+    id: true,
+    name: true,
+    categoryId: true,
+  })
+  .extend({
+    completed: z.boolean().optional(),
+    tickedAt: z.date().optional(),
+    everyPurchase: z.boolean().optional(),
+  });
 
-export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
-  id: true,
-});
+export type UpdateShoppingListItemInput = z.infer<
+  typeof updateShoppingListItemSchema
+>;
+
+export const deleteShoppingListItemSchema = shoppingListItemSchema
+  .pick({ id: true })
+  .extend({ purchasesUntil: z.date().optional() });
 
 export const claimShoppingListItemSchema = shoppingListItemSchema
   .pick({ id: true })

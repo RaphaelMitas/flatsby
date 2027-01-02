@@ -1,12 +1,10 @@
 "use client";
 
-import type {
-  NamedMember,
-  ShoppingListItem,
-} from "@flatsby/validators/shopping-list";
+import type { BoughtThing } from "@flatsby/validators/bought-before";
+import type { ShoppingListItem } from "@flatsby/validators/shopping-list";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Check,
   ChevronRight,
@@ -20,6 +18,16 @@ import {
 import { useLocale, useTranslations } from "next-intl";
 
 import { cn } from "@flatsby/ui";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@flatsby/ui/alert-dialog";
 import { Button } from "@flatsby/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@flatsby/ui/dialog";
 import { meFirst } from "@flatsby/validators/group";
@@ -31,18 +39,16 @@ import {
   memberClaimer,
 } from "@flatsby/validators/shopping-list";
 
+import type { RowContext } from "./ShoppingListItem";
 import { useCategories } from "~/hooks/use-categories";
 import { ClaimerAvatar } from "./ClaimerAvatar";
+import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
 
 interface ShoppingItemDetailsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  item: ShoppingListItem;
-  groupMembers: NamedMember[];
-  currentMemberId: number | undefined;
-  onAssign: (groupMemberId: number | null) => void;
-  onEdit: () => void;
-  onDelete: () => void;
+  item: ShoppingListItem | BoughtThing;
+  context: RowContext;
 }
 
 export function ShoppingItemDetailsDialog({
@@ -50,9 +56,19 @@ export function ShoppingItemDetailsDialog({
   onOpenChange,
   ...props
 }: ShoppingItemDetailsDialogProps) {
+  const opener = useRef<HTMLElement>(null);
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent aria-describedby={undefined} className="max-w-md gap-0">
+      <DialogContent
+        aria-describedby={undefined}
+        className="max-w-md gap-0"
+        onOpenAutoFocus={() => {
+          if (document.activeElement instanceof HTMLElement)
+            opener.current = document.activeElement;
+        }}
+        onCloseAutoFocus={() => opener.current?.focus()}
+      >
         <ItemDetails {...props} close={() => onOpenChange(false)} />
       </DialogContent>
     </Dialog>
@@ -61,11 +77,7 @@ export function ShoppingItemDetailsDialog({
 
 function ItemDetails({
   item,
-  groupMembers,
-  currentMemberId,
-  onAssign,
-  onEdit,
-  onDelete,
+  context: { groupMembers, currentMemberId, changes },
   close,
 }: Omit<ShoppingItemDetailsDialogProps, "open" | "onOpenChange"> & {
   close: () => void;
@@ -73,17 +85,43 @@ function ItemDetails({
   const t = useTranslations();
   const locale = useLocale();
   const [picking, setPicking] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const isBought = "timesBought" in item;
+  const timesBought = isBought ? item.timesBought : 1;
   const category = useCategories("shopping").get(item.categoryId);
   const claimer = itemClaimer(item, groupMembers, currentMemberId);
   const history = itemHistory(item, groupMembers, t, locale);
-  const claimable = !item.isPending && canClaim(item, currentMemberId);
+  const claimable = canClaim(item, currentMemberId);
+
+  const deleteIt = () => {
+    close();
+    changes.remove(item, (isBought && item.completedAt) || undefined);
+  };
 
   const assign = (groupMemberId: number | null) => {
-    onAssign(groupMemberId);
+    changes.claim(item, groupMemberId);
     close();
   };
 
   const people = meFirst(groupMembers, currentMemberId);
+
+  if (editing)
+    return (
+      <>
+        <DialogTitle className="mb-4 text-lg">
+          {t("shoppingList.editItem")}
+        </DialogTitle>
+        <ShoppingListItemEditForm
+          initialValues={{ name: item.name, categoryId: item.categoryId }}
+          onSubmit={(values) => {
+            changes.update(item, { ...values, everyPurchase: isBought });
+            close();
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      </>
+    );
 
   return (
     <>
@@ -192,43 +230,61 @@ function ItemDetails({
                 size="lg"
                 className="mt-5 w-full"
                 data-testid={`shopping-list-item-details-claim-${item.id}`}
-                onClick={() => assign(currentMemberId ?? null)}
+                onClick={() => assign(currentMemberId)}
               >
                 <Hand />
                 {t("shoppingList.item.claim")}
               </Button>
             ))}
 
-          {!item.isPending && (
-            <div className="mt-2 flex gap-2">
-              <Button
-                variant="ghost"
-                className="text-muted-foreground flex-1"
-                data-testid={`shopping-list-item-details-edit-${item.id}`}
-                onClick={() => {
-                  close();
-                  onEdit();
-                }}
-              >
-                <Pencil />
-                {t("common.edit")}
-              </Button>
-              <Button
-                variant="ghost"
-                className="text-destructive hover:text-destructive flex-1"
-                data-testid={`shopping-list-item-details-delete-${item.id}`}
-                onClick={() => {
-                  close();
-                  onDelete();
-                }}
-              >
-                <Trash />
-                {t("common.delete")}
-              </Button>
-            </div>
-          )}
+          <div className="mt-2 flex gap-2">
+            <Button
+              variant="ghost"
+              className="text-muted-foreground flex-1"
+              data-testid={`shopping-list-item-details-edit-${item.id}`}
+              onClick={() => setEditing(true)}
+            >
+              <Pencil />
+              {t("common.edit")}
+            </Button>
+            <Button
+              variant="ghost"
+              className="text-destructive hover:text-destructive flex-1"
+              data-testid={`shopping-list-item-details-delete-${item.id}`}
+              onClick={() =>
+                timesBought > 1 ? setConfirming(true) : deleteIt()
+              }
+            >
+              <Trash />
+              {t("common.delete")}
+            </Button>
+          </div>
         </>
       )}
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t("shoppingList.item.deleteTitle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("shoppingList.item.deletePurchases", {
+                name: item.name,
+                count: timesBought,
+              })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={deleteIt}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {t("common.delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

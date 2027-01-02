@@ -7,7 +7,6 @@ import { refetched } from "../helpers/refetched";
 import {
   addShoppingListItem,
   createShoppingList,
-  getShoppingListItemLocator,
 } from "../helpers/shopping-list";
 
 async function openCategorySettings(page: Page, kind: "shopping" | "expense") {
@@ -64,11 +63,10 @@ test.describe("Category Settings", () => {
 
     const listId = await createShoppingList(authPage);
     const itemName = `Dog food ${Date.now()}`;
-    await addShoppingListItem(authPage, itemName, key, {
-      waitForCommit: true,
-    });
-    const item = await getShoppingListItemLocator(authPage, itemName);
-    await expect(item).toContainText(categoryName);
+    await addShoppingListItem(authPage, itemName, key);
+    const section = authPage.getByTestId(`shopping-list-category-${key}`);
+    await expect(section).toContainText(categoryName);
+    await expect(section).toContainText(itemName);
 
     await openCategorySettings(authPage, "shopping");
     const saves: string[] = [];
@@ -88,13 +86,13 @@ test.describe("Category Settings", () => {
     ).toBeVisible();
 
     await authPage.goto(`/shopping-list/${listId}`);
-    await expect(authPage.getByText(itemName, { exact: true })).toBeVisible();
-    const hiddenItem = await getShoppingListItemLocator(authPage, itemName);
-    await expect(hiddenItem).toContainText(categoryName);
+    await expect(section).toContainText(categoryName);
+    await expect(section).toContainText(itemName);
 
-    const trigger = authPage.getByTestId("category-selector-trigger");
-    await waitForHydration(trigger);
-    await trigger.click();
+    const input = authPage.getByTestId("shopping-list-item-input");
+    await waitForHydration(input);
+    await input.fill("Cat litter");
+    await authPage.getByTestId("category-selector-trigger").click();
     await expect(
       authPage.getByTestId("category-selector-option-other"),
     ).toBeVisible();

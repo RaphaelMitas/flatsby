@@ -82,6 +82,12 @@ function wasAnswered(error: TRPCClientError<AppRouter>) {
   );
 }
 
+export const MAX_UNANSWERED_RETRIES = 2;
+
+export function wasRefused(error: unknown): boolean {
+  return error instanceof TRPCClientError && isRecord(error.data);
+}
+
 export function neverAnswered(error: unknown): boolean {
   return error instanceof TRPCClientError && !wasAnswered(error);
 }

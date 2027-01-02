@@ -5,6 +5,7 @@ import type { Weekday } from "./calendar";
 import type { CategoryId } from "./categories";
 import type { ExpenseCategoryGroup } from "./expenses/categories";
 import type { PersonLookup } from "./expenses/formatting";
+import { isSameThing } from "./bought-before";
 import {
   daysBetween,
   daysInMonth,
@@ -545,11 +546,8 @@ export const formatGuess = (
     ? formatWholeCurrency(value, currency, locale)
     : value.toLocaleString(locale);
 
-const sameItem = (a: string, b: string) =>
-  a.trim().toLowerCase() === b.trim().toLowerCase();
-
 export const bookendsMatch = ({ first, latest }: ItemsYear) =>
-  first !== null && latest !== null && sameItem(first.name, latest.name);
+  first !== null && latest !== null && isSameThing(first.name, latest.name);
 
 export const bookendWhen = (
   { at, done }: { at: string; done: boolean },

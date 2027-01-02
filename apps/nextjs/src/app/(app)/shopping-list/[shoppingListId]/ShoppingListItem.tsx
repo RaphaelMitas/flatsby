@@ -1,294 +1,257 @@
 "use client";
 
-import { useState } from "react";
-import { useTranslations } from "next-intl";
-
-import "react-swipeable-list/dist/styles.css";
-
-import type { ShoppingListInfiniteData } from "@flatsby/api/types";
+import type { BoughtThing } from "@flatsby/validators/bought-before";
 import type {
   NamedMember,
-  ShoppingListItem as ShoppingListItemData,
+  ShoppingListItem,
 } from "@flatsby/validators/shopping-list";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil, Trash } from "lucide-react";
-import {
-  LeadingActions,
-  SwipeableList,
-  SwipeableListItem,
-  SwipeAction,
-  TrailingActions,
-} from "react-swipeable-list";
+import type { ComponentProps, ReactNode } from "react";
+import { CornerDownLeft, Minus, Plus } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 
-import { restoreSnapshot, resultMutation } from "@flatsby/api/resultMutation";
-import {
-  claimShoppingListItemInCache,
-  removeShoppingListItemFromCache,
-  updateShoppingListItemInCache,
-} from "@flatsby/api/shoppingListItemsCache";
+import { isPendingId } from "@flatsby/api/resultMutation";
 import { cn } from "@flatsby/ui";
 import { Checkbox } from "@flatsby/ui/checkbox";
-import { PAGE_SIZE } from "@flatsby/validators/pagination";
+import { formatDateShort, omitYearForAYear } from "@flatsby/validators/dates";
 import { claimedByLabel, itemClaimer } from "@flatsby/validators/shopping-list";
 
-import { useCategories } from "~/hooks/use-categories";
-import { useTRPC } from "~/trpc/react";
+import type { ShoppingListChanges } from "./useShoppingListItems";
+import { CategorySelector } from "./CategorySelector";
 import { ClaimerAvatar } from "./ClaimerAvatar";
-import { ShoppingItemDetailsDialog } from "./ShoppingItemDetailsDialog";
-import { ShoppingListItemEditForm } from "./ShoppingListItemEditForm";
-import { useShoppingListInvalidation } from "./useShoppingListInvalidation";
 
-export interface ShoppingListItemProps {
-  groupId: number;
-  shoppingListId: number;
-  item: ShoppingListItemData;
+export interface RowContext {
+  stillOffered: (categoryId: string) => string;
   groupMembers: NamedMember[];
-  currentMemberId: number | undefined;
-  selectedCategory: string | null;
+  currentMemberId: number;
+  changes: ShoppingListChanges;
+  onOpen: (item: ShoppingListItem) => void;
 }
 
-const ShoppingListItem = ({
-  groupId,
-  shoppingListId,
-  item,
-  groupMembers,
-  currentMemberId,
-  selectedCategory,
-}: ShoppingListItemProps) => {
-  const t = useTranslations();
-  const [showEditForm, setShowEditForm] = useState<boolean>(false);
-  const [showDetails, setShowDetails] = useState(false);
-  const category = useCategories("shopping").get(item.categoryId);
-  const trpc = useTRPC();
-  const queryClient = useQueryClient();
-  const { invalidateAll } = useShoppingListInvalidation(
-    groupId,
-    shoppingListId,
-  );
+export const rowId = (id: number) => `shopping-list-row-${id}`;
 
-  const itemsQueryKey = trpc.shoppingList.getShoppingListItems.infiniteQueryKey(
-    {
-      groupId,
-      shoppingListId,
-      limit: PAGE_SIZE.shoppingListItems,
-      categoryId: selectedCategory ?? undefined,
-    },
-  );
-
-  const optimisticItems = <TInput,>(
-    patch: (
-      old: ShoppingListInfiniteData | undefined,
-      input: TInput,
-    ) => ShoppingListInfiniteData | undefined,
-  ) =>
-    resultMutation({
-      onMutate: async (input: TInput) => {
-        await queryClient.cancelQueries({ queryKey: itemsQueryKey });
-        const previous = queryClient.getQueryData(itemsQueryKey);
-        queryClient.setQueryData(itemsQueryKey, (old) => patch(old, input));
-        return [{ queryKey: itemsQueryKey, previous }];
-      },
-      rollback: restoreSnapshot(queryClient),
-      onSettled: () => {
-        invalidateAll();
-      },
-    });
-
-  const updateShoppingListItemMutation = useMutation(
-    trpc.shoppingList.updateShoppingListItem.mutationOptions(
-      optimisticItems(updateShoppingListItemInCache),
-    ),
-  );
-
-  const deleteShoppingListItemMutation = useMutation(
-    trpc.shoppingList.deleteShoppingListItem.mutationOptions(
-      optimisticItems((old, { id }: { id: number }) =>
-        removeShoppingListItemFromCache(old, id),
-      ),
-    ),
-  );
-
-  const claimShoppingListItemMutation = useMutation(
-    trpc.shoppingList.claimShoppingListItem.mutationOptions(
-      optimisticItems(claimShoppingListItemInCache),
-    ),
-  );
-
-  const claimer = itemClaimer(item, groupMembers, currentMemberId);
-  const claimLabel = claimer ? claimedByLabel(claimer, t) : undefined;
-  const handleCheckboxChange = (completed: boolean) => {
-    updateShoppingListItemMutation.mutate({
-      ...item,
-      completed,
-    });
-  };
-
-  const handleEditItem = ({
-    name,
-    categoryId,
-  }: {
-    name: string;
-    categoryId: string;
-  }) => {
-    updateShoppingListItemMutation.mutate({
-      ...item,
-      name,
-      categoryId,
-    });
-    setShowEditForm(false);
-  };
-
-  const editActions = () => (
-    <LeadingActions>
-      <SwipeAction onClick={() => setShowEditForm(true)}>
-        <div className="bg-info text-info-foreground flex items-center rounded-lg p-4">
-          {t("common.edit")}
-        </div>
-      </SwipeAction>
-    </LeadingActions>
-  );
-
-  const handleDeleteItem = () => {
-    deleteShoppingListItemMutation.mutate({
-      id: item.id,
-    });
-  };
-
-  const deleteActions = () => (
-    <TrailingActions>
-      <SwipeAction destructive={true} onClick={handleDeleteItem}>
-        <div className="bg-error text-error-foreground flex items-center rounded-lg p-4">
-          {t("common.delete")}
-        </div>
-      </SwipeAction>
-    </TrailingActions>
-  );
-
-  return (
-    <SwipeableList>
-      <SwipeableListItem
-        leadingActions={!showEditForm && !item.isPending ? editActions() : null}
-        trailingActions={
-          !showEditForm && !item.isPending ? deleteActions() : null
-        }
-      >
-        <div
-          id={`list-item-${item.id}`}
-          data-testid={`shopping-list-item-${item.id}`}
-          key={item.id}
-          className={cn(
-            "flex w-full items-center rounded-lg pr-4 transition-colors",
-            showEditForm ? "bg-card border" : "bg-muted",
-            !item.isPending && !showEditForm && "md:hover:bg-muted-hover",
-          )}
-        >
-          {showEditForm ? (
-            <ShoppingListItemEditForm
-              initialValues={{
-                name: item.name,
-                categoryId: item.categoryId,
-                completed: item.completed,
-              }}
-              onSubmit={handleEditItem}
-              onCancel={() => setShowEditForm(false)}
-            />
-          ) : (
-            <>
-              <div className="-m-2 flex items-center justify-center p-6">
-                <Checkbox
-                  checked={item.completed}
-                  disabled={item.isPending}
-                  onCheckedChange={(checked) =>
-                    handleCheckboxChange(checked === true)
-                  }
-                  className="cursor-pointer before:absolute before:-inset-y-6 before:-right-4 before:-left-6 before:content-[''] disabled:cursor-not-allowed disabled:opacity-100"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowDetails(true)}
-                className="flex flex-1 cursor-pointer justify-between gap-2 truncate p-3 pl-0"
-              >
-                <div
-                  className={cn(
-                    "flex-1 truncate text-left text-sm font-medium",
-                    item.completed && "text-muted-foreground line-through",
-                  )}
-                >
-                  {item.name}
-                </div>
-                {claimer && (
-                  <ClaimerAvatar
-                    data-testid={`shopping-list-item-claimed-${item.id}`}
-                    role="img"
-                    title={claimLabel}
-                    aria-label={claimLabel}
-                    claimer={claimer}
-                    size="xs"
-                    fallbackClassName="bg-background"
-                  />
-                )}
-                <div
-                  className={cn(
-                    "line-clamp-2 flex items-center gap-2 text-xs",
-                    category.classes.text,
-                  )}
-                >
-                  <category.Icon size={20} />
-                  {!claimer && <span>{category.label}</span>}
-                </div>
-              </button>
-              <ShoppingItemDetailsDialog
-                open={showDetails}
-                onOpenChange={setShowDetails}
-                item={item}
-                groupMembers={groupMembers}
-                currentMemberId={currentMemberId}
-                onAssign={(groupMemberId) =>
-                  claimShoppingListItemMutation.mutate({
-                    id: item.id,
-                    groupMemberId,
-                  })
-                }
-                onEdit={() => setShowEditForm(true)}
-                onDelete={handleDeleteItem}
-              />
-              <div className="ml-2 hidden gap-2 md:flex">
-                <Pencil
-                  data-testid={
-                    item.isPending
-                      ? undefined
-                      : `shopping-list-item-edit-${item.id}`
-                  }
-                  size={24}
-                  className={cn(
-                    "text-muted-foreground hover:text-info min-w-max transition-colors",
-                    item.isPending ? "opacity-50" : "cursor-pointer",
-                  )}
-                  onClick={
-                    item.isPending ? undefined : () => setShowEditForm(true)
-                  }
-                />
-                <Trash
-                  data-testid={
-                    item.isPending
-                      ? undefined
-                      : `shopping-list-item-delete-${item.id}`
-                  }
-                  size={24}
-                  className={cn(
-                    "text-muted-foreground hover:text-error min-w-max transition-colors",
-                    item.isPending ? "opacity-50" : "cursor-pointer",
-                  )}
-                  onClick={item.isPending ? undefined : handleDeleteItem}
-                />
-              </div>
-            </>
-          )}
-        </div>
-      </SwipeableListItem>
-    </SwipeableList>
+export const scrollIntoView = (row: HTMLElement | null) => {
+  requestAnimationFrame(() =>
+    row?.scrollIntoView({ block: "nearest", behavior: "smooth" }),
   );
 };
 
-export default ShoppingListItem;
+function Row({
+  enter = false,
+  className,
+  children,
+  ...props
+}: ComponentProps<"div"> & { enter?: boolean }) {
+  return (
+    <div
+      data-row
+      className={cn(
+        "group/row has-focus-visible:bg-muted -mx-2 flex min-h-11 scroll-my-4 items-center gap-2 rounded-md px-2",
+        enter && "bg-muted",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      <CornerDownLeft
+        className={cn(
+          "text-muted-foreground size-4 shrink-0 group-has-focus-visible/row:block",
+          !enter && "hidden",
+        )}
+      />
+    </div>
+  );
+}
+
+function RowButton({ className, ...props }: ComponentProps<"button">) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        "focus-visible:ring-ring flex min-w-0 cursor-pointer items-center gap-3 rounded-sm px-1 py-1.5 text-left wrap-anywhere transition-colors outline-none focus-visible:ring-2 disabled:cursor-default",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+const Note = ({ children }: { children: ReactNode }) => (
+  <span className="text-muted-foreground shrink-0 px-1 text-sm">
+    {children}
+  </span>
+);
+
+export function ItemRow({
+  item,
+  context: { groupMembers, currentMemberId, changes, onOpen },
+  landed = false,
+  enter = false,
+}: {
+  item: ShoppingListItem;
+  context: RowContext;
+  landed?: boolean;
+  enter?: boolean;
+}) {
+  const t = useTranslations();
+  const pending = isPendingId(item.id);
+  const claimer = itemClaimer(item, groupMembers, currentMemberId);
+  const claimLabel = claimer ? claimedByLabel(claimer, t) : undefined;
+
+  return (
+    <Row
+      id={rowId(item.id)}
+      ref={landed ? scrollIntoView : undefined}
+      data-testid={`shopping-list-item-${item.id}`}
+      className={cn(landed && "motion-safe:animate-landed")}
+      enter={enter}
+    >
+      <Checkbox
+        aria-label={item.name}
+        checked={item.completed}
+        disabled={pending}
+        onCheckedChange={(checked) =>
+          changes.update(item, {
+            completed: checked === true,
+            tickedAt: new Date(),
+          })
+        }
+        className="size-5 cursor-pointer before:absolute before:-inset-y-3.5 before:-right-2 before:-left-14"
+      />
+      <RowButton
+        disabled={pending}
+        onClick={() => onOpen(item)}
+        className={cn(
+          "flex-1",
+          item.completed && "text-muted-foreground line-through",
+        )}
+      >
+        {item.name}
+      </RowButton>
+      {claimer && (
+        <ClaimerAvatar
+          data-testid={`shopping-list-item-claimed-${item.id}`}
+          role="img"
+          title={claimLabel}
+          aria-label={claimLabel}
+          claimer={claimer}
+          size="xs"
+        />
+      )}
+      {enter && <Note>{t("shoppingList.item.onTheList")}</Note>}
+    </Row>
+  );
+}
+
+export function BoughtRow({
+  thing,
+  open,
+  context: { stillOffered, currentMemberId, changes, onOpen },
+  enter,
+  onToggle,
+}: {
+  thing: BoughtThing;
+  open: ShoppingListItem | undefined;
+  context: RowContext;
+  enter: boolean;
+  onToggle: () => void;
+}) {
+  const t = useTranslations("shoppingList.item");
+  const locale = useLocale();
+  const Icon = open ? Minus : Plus;
+  const locked =
+    open !== undefined &&
+    (open.createdByGroupMemberId !== currentMemberId || isPendingId(open.id));
+  const { name, categoryId } = thing;
+
+  const toggle = () => {
+    if (locked) return;
+    if (open) changes.remove(open);
+    else changes.add([name], stillOffered(categoryId));
+    onToggle();
+  };
+
+  return (
+    <Row
+      data-testid={`bought-before-${thing.id}`}
+      className="md:hover:bg-muted transition-colors"
+      enter={enter}
+    >
+      <RowButton
+        title={t(open ? "takeOff" : "buyAgain")}
+        aria-pressed={open !== undefined}
+        aria-disabled={locked}
+        onClick={toggle}
+        className="-ml-1 flex-1"
+      >
+        <Icon
+          className={cn(
+            "size-5 shrink-0",
+            !open && "text-muted-foreground",
+            locked && "invisible",
+          )}
+        />
+        <span className={cn(open && "font-medium")}>{name}</span>
+      </RowButton>
+      {open ? (
+        <Note>{t("onTheList")}</Note>
+      ) : (
+        <RowButton
+          aria-label={t("detailsOf", { name })}
+          onClick={() => onOpen(thing)}
+          className="text-muted-foreground hover:text-foreground shrink-0 text-sm tabular-nums"
+        >
+          {thing.completedAt &&
+            formatDateShort(thing.completedAt, locale, omitYearForAYear)}
+        </RowButton>
+      )}
+    </Row>
+  );
+}
+
+export function AddRow({
+  names,
+  again,
+  disabled,
+  categoryId,
+  onCategoryChange,
+  enter,
+  onAdd,
+}: {
+  names: string[];
+  again: boolean;
+  disabled: boolean;
+  categoryId: string;
+  onCategoryChange: (categoryId: string) => void;
+  enter: boolean;
+  onAdd: () => void;
+}) {
+  const t = useTranslations("shoppingList");
+  const [name, ...others] = names;
+  const label = () => {
+    if (!name) return t("allOnTheList");
+    if (others.length > 0) return t("addMany", { count: names.length });
+    return again ? t("again", { name }) : name;
+  };
+
+  return (
+    <Row enter={enter} className={cn(disabled && "opacity-50")}>
+      <RowButton
+        data-testid="shopping-list-add-item-button"
+        disabled={disabled}
+        onClick={onAdd}
+        className="-ml-1 flex-1 py-2"
+      >
+        <Plus className="size-5 shrink-0" />
+        {label()}
+      </RowButton>
+      {!again && name && others.length === 0 && <Note>{t("newThing")}</Note>}
+      {!again && (
+        <CategorySelector
+          iconButton
+          value={categoryId}
+          onChange={onCategoryChange}
+        />
+      )}
+    </Row>
+  );
+}

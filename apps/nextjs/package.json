@@ -47,7 +47,6 @@
     "react-email": "6.11.23",
     "react-intersection-observer": "^11.0.1",
     "react-qr-code": "catalog:",
-    "react-swipeable-list": "^1.10.0",
     "resend": "^6.51.2",
     "superjson": "catalog:",
     "zod": "catalog:"

@@ -1,6 +1,10 @@
 import { useSyncExternalStore } from "react";
 
-import { localDate } from "@flatsby/validators/calendar";
+import {
+  DEFAULT_TIME_ZONE,
+  deviceTimeZone,
+  localDate,
+} from "@flatsby/validators/calendar";
 
 const onReturn = (notify: () => void) => {
   document.addEventListener("visibilitychange", notify);
@@ -18,3 +22,6 @@ export const useToday = () =>
 
 export const useTimeOfDay = () =>
   useSyncExternalStore(onReturn, timeOfDay, () => null);
+
+export const useTimeZone = () =>
+  useSyncExternalStore(onReturn, deviceTimeZone, () => DEFAULT_TIME_ZONE);

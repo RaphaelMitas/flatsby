@@ -12,7 +12,6 @@ Tests focused on the collaborative management of shopping items.
 - [Shopping List Switcher](docs/e2e-test-specs/shopping-list-dashboard.md)
 - [Shopping List Items](docs/e2e-test-specs/shopping-list-items.md)
 - [Shopping List Management](docs/e2e-test-specs/shopping-list-management.md)
-- [Shopping List Suggestions](docs/e2e-test-specs/shopping-list-suggestions.md)
 
 ## 💸 Expense Tracker Tests
 Tests focused on tracking spending and settling debts.

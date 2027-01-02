@@ -14,7 +14,7 @@ interface TransitionRecorder {
 }
 
 test.describe("Shopping List Tick Feedback", () => {
-  test("ticking an item reorders the row instead of remounting it, so the tick animation runs", async ({
+  test("ticking an item keeps its row mounted, so the tick animation runs", async ({
     authPage,
   }) => {
     await createShoppingList(authPage);
@@ -41,7 +41,7 @@ test.describe("Shopping List Tick Feedback", () => {
       );
     });
 
-    const listItem = await getShoppingListItemLocator(authPage, itemName);
+    const listItem = getShoppingListItemLocator(authPage, itemName);
     const checkbox = listItem.getByRole("checkbox");
     await expect(checkbox).toBeEnabled();
 
@@ -51,8 +51,7 @@ test.describe("Shopping List Tick Feedback", () => {
 
     await checkbox.locator("..").click({ position: { x: 16, y: 32 } });
 
-    await expect(authPage.getByText("Purchased Items")).toBeVisible();
-    const purchasedItem = await getShoppingListItemLocator(authPage, itemName);
+    const purchasedItem = getShoppingListItemLocator(authPage, itemName);
     await expect(purchasedItem.getByRole("checkbox")).toBeChecked();
 
     await expect(

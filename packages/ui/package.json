@@ -7,11 +7,8 @@
     ".": "./src/index.ts",
     "./*": "./src/*.tsx",
     "./categories/*": "./src/categories/*.ts",
-    "./categories/category-filter": "./src/categories/category-filter.tsx",
-    "./categories/category-filter-sidebar": "./src/categories/category-filter-sidebar.tsx",
     "./lib/*": "./src/lib/*.ts",
-    "./hooks/*": "./hooks/*.ts",
-    "./ai-elements/*": "./src/components/ai-elements/*.tsx"
+    "./hooks/*": "./hooks/*.ts"
   },
   "license": "MIT",
   "scripts": {

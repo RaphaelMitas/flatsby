@@ -1,17 +1,27 @@
-import type { EditShoppingListItemFormValues } from "@flatsby/validators/shopping-list";
+import type { CreateShoppingListItemFormValues } from "@flatsby/validators/shopping-list";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@flatsby/ui/button";
-import { Form, FormControl, FormField, useForm } from "@flatsby/ui/form";
-import { editShoppingListItemFormSchema } from "@flatsby/validators/shopping-list";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+  useForm,
+} from "@flatsby/ui/form";
+import { Input } from "@flatsby/ui/input";
+import {
+  createShoppingListItemFormSchema,
+  shoppingListItemNameSchema,
+} from "@flatsby/validators/shopping-list";
 
 import { CategorySelector } from "./CategorySelector";
-import { ShoppingListItemInputFormField } from "./ShoppingListItemInputFormField";
 
 interface ShoppingListItemEditFormProps {
-  initialValues: EditShoppingListItemFormValues;
-  onSubmit: (values: EditShoppingListItemFormValues) => void;
+  initialValues: CreateShoppingListItemFormValues;
+  onSubmit: (values: CreateShoppingListItemFormValues) => void;
   onCancel: () => void;
 }
 
@@ -23,7 +33,7 @@ export const ShoppingListItemEditForm = ({
   const t = useTranslations();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm({
-    schema: editShoppingListItemFormSchema,
+    schema: createShoppingListItemFormSchema,
     defaultValues: initialValues,
   });
 
@@ -31,7 +41,7 @@ export const ShoppingListItemEditForm = ({
     form.setFocus("name");
   }, [form]);
 
-  const handleSubmit = (values: EditShoppingListItemFormValues) => {
+  const handleSubmit = (values: CreateShoppingListItemFormValues) => {
     setIsSubmitting(true);
     void onSubmit(values);
     setIsSubmitting(false);
@@ -41,7 +51,6 @@ export const ShoppingListItemEditForm = ({
     <Form {...form}>
       <form
         data-testid="shopping-list-item-edit-form"
-        className="w-full py-4 pl-4"
         onSubmit={form.handleSubmit(handleSubmit)}
       >
         <div className="flex w-full flex-col gap-2">
@@ -51,7 +60,20 @@ export const ShoppingListItemEditForm = ({
                 control={form.control}
                 name="name"
                 render={({ field }) => (
-                  <ShoppingListItemInputFormField field={field} />
+                  <FormItem>
+                    <FormControl>
+                      <Input
+                        {...field}
+                        data-testid="shopping-list-item-input"
+                        placeholder={t("shoppingList.item.inputPlaceholder")}
+                        maxLength={
+                          shoppingListItemNameSchema.maxLength ?? undefined
+                        }
+                        className="h-10"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )}
               />
             </div>

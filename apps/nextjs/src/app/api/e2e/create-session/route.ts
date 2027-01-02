@@ -255,10 +255,66 @@ const STORE_COPY = {
   },
 } satisfies Record<Locale, unknown>;
 
+const STORE_SHELVES = [
+  ["produce", 1, { en: "Bananas", de: "Bananen" }],
+  ["produce", 1, { en: "Tomatoes", de: "Tomaten" }],
+  ["produce", 2, { en: "Potatoes", de: "Kartoffeln" }],
+  ["produce", 3, { en: "Lemons", de: "Zitronen" }],
+  ["bakery", 1, { en: "Rye bread", de: "Roggenbrot" }],
+  ["bakery", 5, { en: "Pretzels", de: "Laugenstangen" }],
+  ["dairy", 1, { en: "Milk", de: "Milch" }],
+  ["dairy", 1, { en: "Eggs", de: "Eier" }],
+  ["dairy", 2, { en: "Butter", de: "Butter" }],
+  ["dairy", 3, { en: "Feta", de: "Feta" }],
+  ["dairy", 2, { en: "Skyr", de: "Skyr" }],
+  ["pantry", 2, { en: "Pasta", de: "Nudeln" }],
+  ["pantry", 6, { en: "Mustard", de: "Senf" }],
+  ["pantry", 4, { en: "Lentils", de: "Linsen" }],
+  ["frozen-foods", 2, { en: "Peas", de: "Erbsen" }],
+  ["frozen-foods", 4, { en: "Ice cubes", de: "Eiswürfel" }],
+  ["beverages", 1, { en: "Coffee", de: "Kaffee" }],
+  ["beverages", 2, { en: "Sparkling water", de: "Sprudel" }],
+  ["beverages", 3, { en: "Apple juice", de: "Apfelsaft" }],
+  ["household", 4, { en: "Dishwasher tabs", de: "Spülmaschinentabs" }],
+  ["household", 5, { en: "Sponges", de: "Schwämme" }],
+] satisfies [CategoryId, number, Record<Locale, string>][];
+
+const STORE_WEEKS = 12;
+
+async function seedStoreShops(
+  shoppingListId: number,
+  memberId: number,
+  locale: Locale,
+) {
+  const week = 7 * 24 * 60 * 60 * 1000;
+  const lastShop = Date.now() - (3 * week) / 7;
+  await db.insert(shoppingListItems).values(
+    STORE_SHELVES.flatMap(([categoryId, everyWeeks, names], shelf) =>
+      Array.from({ length: STORE_WEEKS + 1 }, (_, weeksAgo) => {
+        const at = new Date(lastShop - (weeksAgo - 1) * week + shelf * 1000);
+        const bought = weeksAgo > 0;
+        const row = {
+          shoppingListId,
+          name: names[locale],
+          categoryId,
+          createdByGroupMemberId: memberId,
+          createdAt: bought ? new Date(at.getTime() - week / 7) : new Date(),
+          completed: bought,
+          completedByGroupMemberId: bought ? memberId : null,
+          completedAt: bought ? at : null,
+        };
+        const needed = (weeksAgo + shelf) % everyWeeks === 0;
+        return needed && (bought || everyWeeks > 1) ? row : null;
+      }).filter((row) => row !== null),
+    ),
+  );
+}
+
 async function seedStoreScenario(
   adminUserId: string,
   adminEmail: string,
   locale: Locale,
+  withShops: boolean,
 ) {
   const copy = STORE_COPY[locale];
   const [group] = await db
@@ -353,6 +409,8 @@ async function seedStoreScenario(
       };
     }),
   );
+
+  if (withShops) await seedStoreShops(list.id, alexMember.id, locale);
 
   const history = [0, 1, 2, 3, 4, 5].flatMap((round) =>
     members.flatMap((paidBy, payer) => {
@@ -640,7 +698,12 @@ export async function POST(request: Request) {
 
   let group: { id: number };
   if (seed === "store") {
-    const seeded = await seedStoreScenario(userId, email, locale);
+    const seeded = await seedStoreScenario(
+      userId,
+      email,
+      locale,
+      searchParams.has("shops"),
+    );
     group = seeded.group;
   } else {
     const [fixtureGroup] = await db

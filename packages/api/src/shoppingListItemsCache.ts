@@ -21,30 +21,31 @@ const mapItems = (
     ),
   };
 
+type ItemUpdate = Pick<ShoppingListItem, "id" | "name" | "categoryId"> & {
+  completed?: boolean;
+  tickedAt?: Date;
+};
+
+export const updatedItem = <T extends ShoppingListItem>(
+  item: T,
+  { name, categoryId, completed = item.completed, tickedAt }: ItemUpdate,
+) => ({
+  ...item,
+  name,
+  categoryId,
+  completed,
+  completedAt: completed ? (item.completedAt ?? tickedAt ?? new Date()) : null,
+  claimedByGroupMemberId: completed ? null : item.claimedByGroupMemberId,
+  isPending: true,
+});
+
 export const updateShoppingListItemInCache = (
   data: ShoppingListInfiniteData | undefined,
-  {
-    id,
-    name,
-    categoryId,
-    completed,
-  }: Pick<ShoppingListItem, "id" | "name" | "categoryId" | "completed">,
+  update: ItemUpdate,
 ) =>
   mapItems(data, (items) =>
     items.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            name,
-            categoryId,
-            completed,
-            completedAt: completed ? (item.completedAt ?? new Date()) : null,
-            claimedByGroupMemberId: completed
-              ? null
-              : item.claimedByGroupMemberId,
-            isPending: true,
-          }
-        : item,
+      item.id === update.id ? updatedItem(item, update) : item,
     ),
   );
 

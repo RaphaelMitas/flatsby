@@ -1,8 +1,9 @@
+import type { AddShoppingThingsInput } from "@flatsby/validators/bought-before";
 import type { CategoryRow } from "@flatsby/validators/group-categories";
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, count, desc, eq, ilike, sql } from "@flatsby/db";
+import { and, count, desc, eq, ilike, inArray, lte, sql } from "@flatsby/db";
 import {
   groups,
   shoppingListItems,
@@ -10,6 +11,12 @@ import {
   users,
 } from "@flatsby/db/schema";
 import { translatorFor } from "@flatsby/i18n/translator";
+import {
+  addShoppingThingsSchema,
+  isSameThing,
+  staplesFirst,
+} from "@flatsby/validators/bought-before";
+import { localDateIn } from "@flatsby/validators/calendar";
 import {
   AI_AUTO_SELECT,
   categoryCountsSchema,
@@ -19,6 +26,7 @@ import { isCustomCategoryKey } from "@flatsby/validators/category-key";
 import {
   categoryDescription,
   categoryLabel,
+  categoryReach,
   foldCategoryValue,
   keepsStoredCategory,
   noCategoryReach,
@@ -31,12 +39,18 @@ import {
   createShoppingListSchema,
   deleteShoppingListItemSchema,
   deleteShoppingListSchema,
-  shoppingListItemSchema,
+  storedShoppingListItemSchema,
   suggestItemsOutputSchema,
   suggestItemsSchema,
   updateShoppingListItemSchema,
   updateShoppingListSchema,
 } from "@flatsby/validators/shopping-list";
+import {
+  learnedOrder,
+  shoppingListByCategoryInputSchema,
+  shoppingListByCategorySchema,
+  trustedTickTime,
+} from "@flatsby/validators/shopping-order";
 
 import type { CreditUser } from "../utils/credits";
 import {
@@ -56,6 +70,7 @@ import {
 } from "../effect/shoppingLists";
 import { Errors, getApiResultZod } from "../errors";
 import { captureUserEvent } from "../lib/posthog";
+import { localDay } from "../statsSql";
 import { createTRPCRouter, protectedProcedure } from "../trpc";
 import {
   escapeLike,
@@ -64,6 +79,21 @@ import {
   withMemberUser,
 } from "../utils";
 import { classifyCategory } from "../utils/classifyCategory";
+
+const storedThingKey = sql<string>`lower(trim(${shoppingListItems.name}))`;
+
+const sentThingKey = (name: string) => sql<string>`lower(trim(${name}))`;
+
+const purchasesOf = (
+  item: typeof shoppingListItems.$inferSelect,
+  until?: Date,
+) =>
+  and(
+    eq(shoppingListItems.shoppingListId, item.shoppingListId),
+    eq(shoppingListItems.completed, true),
+    eq(storedThingKey, sentThingKey(item.name)),
+    until && lte(shoppingListItems.completedAt, until),
+  );
 
 export const shoppingList = createTRPCRouter({
   getShoppingListName: protectedProcedure
@@ -330,7 +360,7 @@ export const shoppingList = createTRPCRouter({
     .output(
       getApiResultZod(
         z.object({
-          items: z.array(shoppingListItemSchema),
+          items: z.array(storedShoppingListItemSchema),
           nextCursor: z.number().optional(),
         }),
       ),
@@ -390,6 +420,57 @@ export const shoppingList = createTRPCRouter({
               categoryId: foldCategoryValue("shopping", item.categoryId, reach),
             })),
             nextCursor,
+          };
+        }),
+      ),
+    ),
+
+  getShoppingListByCategory: protectedProcedure
+    .input(shoppingListByCategoryInputSchema)
+    .output(getApiResultZod(shoppingListByCategorySchema))
+    .query(({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const { member } = yield* getListInGroupWithAccess(
+            input.groupId,
+            input.shoppingListId,
+          );
+          const categories = yield* categoryRows(input.groupId, "shopping");
+          const reach = categoryReach("shopping", categories, "subcategories");
+          const today = localDateIn(input.timeZone);
+          const database = yield* Database;
+          const rows = yield* database.query(
+            "fetch shopping list by category",
+            (db) =>
+              db
+                .select({
+                  item: shoppingListItems,
+                  day: localDay(shoppingListItems.completedAt, input.timeZone),
+                })
+                .from(shoppingListItems)
+                .where(
+                  eq(shoppingListItems.shoppingListId, input.shoppingListId),
+                )
+                .orderBy(desc(shoppingListItems.completedAt)),
+          );
+          const items = rows.map(({ item, day }) => ({
+            ...item,
+            day,
+            categoryId: foldCategoryValue("shopping", item.categoryId, reach),
+          }));
+          const wasEarlier = (item: { completed: boolean; day: string }) =>
+            item.completed && item.day < today;
+          const earlier = items.filter(wasEarlier);
+
+          return {
+            items: items.filter((item) => !wasEarlier(item)),
+            bought: staplesFirst(earlier),
+            ...learnedOrder(
+              resolveCategories("shopping", categories).map(({ key }) => key),
+              earlier,
+              member.id,
+            ),
           };
         }),
       ),
@@ -484,6 +565,13 @@ export const shoppingList = createTRPCRouter({
       ),
     ),
 
+  addShoppingThings: protectedProcedure
+    .input(addShoppingThingsSchema)
+    .output(getApiResultZod(z.array(storedShoppingListItemSchema)))
+    .mutation(({ ctx, input }) =>
+      runResult(ctx, addToList(ctx.session.user, input)),
+    ),
+
   updateShoppingListItem: protectedProcedure
     .input(updateShoppingListItemSchema)
     .mutation(({ ctx, input }) =>
@@ -501,7 +589,7 @@ export const shoppingList = createTRPCRouter({
           const isTick =
             input.categoryId === AI_AUTO_SELECT &&
             name === item.name &&
-            input.completed !== item.completed;
+            input.completed === !item.completed;
           const keepsCategory =
             isTick ||
             keepsStoredCategory(
@@ -526,11 +614,13 @@ export const shoppingList = createTRPCRouter({
             categoryId,
             completed: input.completed,
           };
-          if (item.completed !== input.completed) {
+          if (input.completed === !item.completed) {
             updateData.completedByGroupMemberId = input.completed
               ? member.id
               : null;
-            updateData.completedAt = input.completed ? new Date() : null;
+            updateData.completedAt = input.completed
+              ? trustedTickTime(input.tickedAt, new Date())
+              : null;
           }
           if (input.completed) updateData.claimedByGroupMemberId = null;
 
@@ -541,10 +631,14 @@ export const shoppingList = createTRPCRouter({
               db
                 .update(shoppingListItems)
                 .set(updateData)
-                .where(eq(shoppingListItems.id, input.id))
+                .where(
+                  input.everyPurchase && input.completed === undefined
+                    ? purchasesOf(item)
+                    : eq(shoppingListItems.id, item.id),
+                )
                 .returning({ id: shoppingListItems.id }),
           );
-          const { id } = yield* firstReturned(updated);
+          if (!input.everyPurchase) yield* firstReturned(updated);
           if (input.completed && item.claimedByGroupMemberId !== null)
             captureUserEvent({
               user: ctx.session.user,
@@ -555,7 +649,7 @@ export const shoppingList = createTRPCRouter({
                 byClaimer: item.claimedByGroupMemberId === member.id,
               },
             });
-          return id;
+          return item.id;
         }),
       ),
     ),
@@ -610,18 +704,22 @@ export const shoppingList = createTRPCRouter({
       runResult(
         ctx,
         Effect.gen(function* () {
-          yield* getShoppingListItemWithAccess(input.id);
+          const { item } = yield* getShoppingListItemWithAccess(input.id);
           const database = yield* Database;
           const deleted = yield* database.query(
             "delete shopping list item",
             (db) =>
               db
                 .delete(shoppingListItems)
-                .where(eq(shoppingListItems.id, input.id))
+                .where(
+                  input.purchasesUntil
+                    ? purchasesOf(item, input.purchasesUntil)
+                    : eq(shoppingListItems.id, item.id),
+                )
                 .returning({ id: shoppingListItems.id }),
           );
-          const { id } = yield* firstReturned(deleted);
-          return id;
+          if (!input.purchasesUntil) yield* firstReturned(deleted);
+          return item.id;
         }),
       ),
     ),
@@ -702,6 +800,22 @@ const itemCategoryOptions = (rows: readonly CategoryRow[]) =>
         .join(": "),
     }));
 
+const classifyItem = (
+  user: CreditUser,
+  rows: readonly CategoryRow[],
+  itemName: string,
+) =>
+  Effect.promise(() =>
+    classifyCategory({
+      user,
+      feature: "categorize-item",
+      instructions:
+        "Which grocery category does this shopping list item belong to?", // i18n-ignore: model prompt
+      options: itemCategoryOptions(rows),
+      input: itemName,
+    }),
+  );
+
 const categoryFor = Effect.fn("ShoppingLists.categoryFor")(function* (
   user: CreditUser,
   groupId: number,
@@ -711,15 +825,78 @@ const categoryFor = Effect.fn("ShoppingLists.categoryFor")(function* (
   if (categoryId !== AI_AUTO_SELECT)
     return storedCategoryValue("shopping", categoryId);
   const rows = yield* categoryRows(groupId, "shopping");
-  return yield* Effect.promise(() =>
-    classifyCategory({
-      user,
-      feature: "categorize-item",
-      instructions:
-        "Which grocery category does this shopping list item belong to?", // i18n-ignore: model prompt
-      options: itemCategoryOptions(rows),
-      input: itemName,
-    }),
+  return yield* classifyItem(user, rows, itemName);
+});
+
+const itemCategories = Effect.fn("ShoppingLists.itemCategories")(function* (
+  user: CreditUser,
+  { groupId, names, categoryId }: AddShoppingThingsInput,
+) {
+  if (categoryId !== AI_AUTO_SELECT)
+    return names.map(() => storedCategoryValue("shopping", categoryId));
+  const categories = yield* categoryRows(groupId, "shopping");
+  const offered = resolveCategories("shopping", categories).filter(
+    ({ key, hidden }) => key !== "other" && !hidden,
+  );
+  const database = yield* Database;
+  const known = yield* database.query("find known categories", (db) =>
+    db
+      .select({
+        name: shoppingListItems.name,
+        categoryId: shoppingListItems.categoryId,
+      })
+      .from(shoppingListItems)
+      .innerJoin(
+        shoppingLists,
+        eq(shoppingListItems.shoppingListId, shoppingLists.id),
+      )
+      .where(
+        and(
+          eq(shoppingLists.groupId, groupId),
+          inArray(
+            shoppingListItems.categoryId,
+            offered.map(({ key }) => key),
+          ),
+          inArray(storedThingKey, names.map(sentThingKey)),
+        ),
+      )
+      .orderBy(desc(shoppingListItems.createdAt)),
+  );
+  return yield* Effect.forEach(
+    names,
+    (name) => {
+      const before = known.find((item) => isSameThing(item.name, name));
+      return before
+        ? Effect.succeed(before.categoryId)
+        : classifyItem(user, categories, name);
+    },
+    { concurrency: 10 },
+  );
+});
+
+const addToList = Effect.fn("ShoppingLists.addToList")(function* (
+  user: CreditUser,
+  input: AddShoppingThingsInput,
+) {
+  const { groupId, shoppingListId, names } = input;
+  const { member } = yield* getListInGroupWithAccess(groupId, shoppingListId);
+  const now = Date.now();
+  const categories = yield* itemCategories(user, input);
+  const database = yield* Database;
+  return yield* database.query("add shopping list items", (db) =>
+    db
+      .insert(shoppingListItems)
+      .values(
+        names.map((name, index) => ({
+          shoppingListId,
+          name,
+          categoryId: categories[index] ?? "other",
+          completed: false,
+          createdByGroupMemberId: member.id,
+          createdAt: new Date(now + index),
+        })),
+      )
+      .returning(),
   );
 });
 

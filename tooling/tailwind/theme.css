@@ -170,6 +170,14 @@
 
   --animate-check-ripple: check-ripple 550ms cubic-bezier(0, 0, 0.2, 1);
 
+  --animate-landed: landed 1400ms ease-out;
+
+  @keyframes landed {
+    from {
+      background-color: var(--muted);
+    }
+  }
+
   @keyframes check-ripple {
     from {
       opacity: 0.5;

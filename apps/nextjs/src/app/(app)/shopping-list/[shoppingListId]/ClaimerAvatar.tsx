@@ -6,10 +6,11 @@ import { UserAvatar } from "@flatsby/ui/user-avatar";
 
 export function ClaimerAvatar({
   claimer,
-  className,
-  fallbackClassName,
   ...props
-}: Omit<ComponentProps<typeof UserAvatar>, "name" | "image"> & {
+}: Omit<
+  ComponentProps<typeof UserAvatar>,
+  "name" | "image" | "className" | "fallbackClassName"
+> & {
   claimer: ItemClaimer;
 }) {
   return (
@@ -20,12 +21,8 @@ export function ClaimerAvatar({
       className={cn(
         "self-center",
         claimer.mine && "outline-primary outline-2 outline-offset-2",
-        className,
       )}
-      fallbackClassName={cn(
-        "text-muted-foreground font-semibold",
-        fallbackClassName,
-      )}
+      fallbackClassName="text-muted-foreground font-semibold"
     />
   );
 }

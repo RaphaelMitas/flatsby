@@ -1,6 +1,7 @@
 import type { CategoryRow } from "@flatsby/validators/group-categories";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { SQL } from "@flatsby/db";
 import { categoryIds } from "@flatsby/validators/categories";
 
 import { classify } from "../utils/classify";
@@ -13,11 +14,13 @@ import {
   testUser,
 } from "./testContext";
 
-const { fakeDb, set, captureUserEvent } = vi.hoisted(() => {
-  const set = vi.fn((_values: Record<string, unknown>) => ({
-    where: () => ({ returning: () => Promise.resolve([{ id: 4 }]) }),
+const { fakeDb, where, set, captureUserEvent } = vi.hoisted(() => {
+  const where = vi.fn((_condition: SQL | undefined) => ({
+    returning: () => Promise.resolve([{ id: 4 }]),
   }));
+  const set = vi.fn((_values: Record<string, unknown>) => ({ where }));
   return {
+    where,
     set,
     captureUserEvent: vi.fn(),
     fakeDb: {
@@ -27,6 +30,8 @@ const { fakeDb, set, captureUserEvent } = vi.hoisted(() => {
         groupMembers: { findFirst: vi.fn() },
       },
       select: vi.fn(),
+      insert: vi.fn(),
+      delete: vi.fn(),
       update: () => ({ set }),
     },
   };
@@ -87,6 +92,14 @@ const storedItem = (categoryId: string) =>
       },
     },
   });
+
+const groupKnows = (
+  known: { name: string; categoryId: string }[],
+  categories: CategoryRow[] = [],
+) =>
+  fakeDb.select
+    .mockReturnValueOnce(queryChain(categories))
+    .mockReturnValueOnce(queryChain(known));
 
 const item = (id: number, categoryId: string) => ({
   id,
@@ -211,6 +224,242 @@ describe("shoppingList.updateShoppingListItem", () => {
     expect(set).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: "other" }),
     );
+  });
+});
+
+describe("shoppingList adding items", () => {
+  const list = { groupId: 3, shoppingListId: 5, categoryId: "ai-auto-select" };
+
+  it("adds a row for every name, known ones under the category they had before", async () => {
+    groupKnows([
+      { name: "eggs", categoryId: "dairy" },
+      { name: "milk ", categoryId: "dairy" },
+    ]);
+    const added = [item(20, "dairy"), item(21, "dairy")];
+    const inserted = queryChain(added);
+    fakeDb.insert.mockReturnValueOnce(inserted);
+
+    await expect(
+      callerWith().addShoppingThings({ ...list, names: ["Milk", "Eggs"] }),
+    ).resolves.toEqual({ success: true, data: added });
+
+    expect(inserted.args.values).toEqual([
+      [
+        expect.objectContaining({ name: "Milk", categoryId: "dairy" }),
+        expect.objectContaining({ name: "Eggs", categoryId: "dairy" }),
+      ],
+    ]);
+    expect(classify).not.toHaveBeenCalled();
+  });
+
+  it("never files a known name under a category the group has hidden", async () => {
+    groupKnows([], [row({ key: "dairy", hidden: true })]);
+    fakeDb.insert.mockReturnValueOnce(queryChain([item(20, "other")]));
+
+    await callerWith().addShoppingThings({ ...list, names: ["Eggs"] });
+
+    const [, known] = fakeDb.select.mock.results;
+    const [condition] = known?.value.args.where ?? [];
+    expect(sqlParams(condition)).toContain("bakery");
+    expect(sqlParams(condition)).not.toContain("dairy");
+  });
+
+  it("looks nothing up when the category is chosen", async () => {
+    const inserted = queryChain([item(20, "bakery")]);
+    fakeDb.insert.mockReturnValueOnce(inserted);
+    await callerWith().addShoppingThings({
+      ...list,
+      names: ["Milk"],
+      categoryId: "bakery",
+    });
+    expect(fakeDb.select).not.toHaveBeenCalled();
+    expect(inserted.args.values).toEqual([
+      [expect.objectContaining({ name: "Milk", categoryId: "bakery" })],
+    ]);
+  });
+
+  it("adds without looking anything up for a released app, as it always did", async () => {
+    const inserted = queryChain([{ id: 21 }]);
+    fakeDb.insert.mockReturnValueOnce(inserted);
+
+    await expect(
+      callerWith(legacyExpoHeaders()).createShoppingListItem({
+        ...list,
+        name: "Milk",
+        categoryId: "dairy",
+      }),
+    ).resolves.toEqual({ success: true, data: 21 });
+    expect(fakeDb.select).not.toHaveBeenCalled();
+  });
+
+  it("refuses to add anything to a group the caller is not in", async () => {
+    fakeDb.query.groupMembers.findFirst.mockResolvedValue(undefined);
+
+    await expect(
+      callerWith().addShoppingThings({ ...list, names: ["Milk"] }),
+    ).resolves.toMatchObject({ success: false });
+    expect(fakeDb.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe("shoppingList.getShoppingListByCategory", () => {
+  const list = () =>
+    callerWith().getShoppingListByCategory({
+      groupId: 3,
+      shoppingListId: 5,
+      timeZone: "Europe/Berlin",
+    });
+
+  it("learns the order from earlier ticks, custom categories included", async () => {
+    groupHasRows(custom);
+    const bought = [custom, "dairy", "produce", rowless].map(
+      (categoryId, minute) => ({
+        day: "2026-06-28",
+        item: {
+          ...item(minute + 2, categoryId),
+          completed: true,
+          completedByGroupMemberId: 1,
+          completedAt: new Date(Date.UTC(2026, 5, 28, 10, minute)),
+        },
+      }),
+    );
+    fakeDb.select.mockReturnValueOnce(
+      queryChain([{ item: item(1, rowless), day: null }, ...bought]),
+    );
+
+    const result = await list();
+
+    expect(result).toMatchObject({
+      success: true,
+      data: {
+        items: [{ id: 1, categoryId: "other" }],
+        learnedFrom: "you",
+        bought: [{ id: 2, categoryId: custom, timesBought: 1 }, {}, {}, {}],
+      },
+    });
+    const order = result.success ? result.data.categoryOrder : [];
+    expect(order[0]).toBe(custom);
+    expect(order.at(-1)).toBe("other");
+    expect([...order].sort()).toEqual([...categoryIds, custom].sort());
+  });
+
+  it("still loads a list with a name from before the limit", async () => {
+    groupHasRows(custom);
+    const name = "x".repeat(80);
+    const old = { ...item(1, "dairy"), name };
+    fakeDb.select.mockReturnValueOnce(
+      queryChain([
+        { item: old, day: null },
+        {
+          item: { ...old, id: 2, completed: true, completedAt: new Date(0) },
+          day: "1970-01-01",
+        },
+      ]),
+    );
+
+    await expect(list()).resolves.toMatchObject({
+      success: true,
+      data: { items: [{ name }], bought: [{ name }] },
+    });
+  });
+
+  it("refuses someone who is not in the group", async () => {
+    fakeDb.query.groupMembers.findFirst.mockResolvedValue(undefined);
+
+    await expect(list()).resolves.toMatchObject({ success: false });
+    expect(fakeDb.select).not.toHaveBeenCalled();
+  });
+});
+
+describe("shoppingList purchases of a thing", () => {
+  const purchase = {
+    id: 4,
+    name: "İçecek",
+    completed: true,
+    completedAt: new Date("2026-12-01"),
+    categoryId: "dairy",
+    shoppingListId: 5,
+    shoppingList: {
+      group: {
+        id: 3,
+        groupMembers: [{ id: 1, userId: testUser.id, isActive: true }],
+      },
+    },
+  };
+
+  const lastUpdate = () => sqlParams(where.mock.lastCall?.[0]);
+
+  it("touches only the row that was sent when a tick changes", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue(purchase);
+    await callerWith().updateShoppingListItem({
+      id: 4,
+      name: "Milk",
+      categoryId: "dairy",
+      completed: false,
+      everyPurchase: true,
+    });
+
+    expect(lastUpdate()).toEqual([4]);
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ completed: false, completedAt: null }),
+    );
+  });
+
+  it("leaves the tick alone when only name and category are sent", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue(purchase);
+    await callerWith().updateShoppingListItem({
+      id: 4,
+      name: "Oat milk",
+      categoryId: "dairy",
+    });
+
+    expect(lastUpdate()).toEqual([4]);
+    expect(set).toHaveBeenCalledWith({
+      name: "Oat milk",
+      categoryId: "dairy",
+      completed: undefined,
+    });
+  });
+
+  it("renames and deletes only purchases, never the same row once it is open again", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue({
+      ...purchase,
+      completed: false,
+      completedAt: null,
+    });
+    where.mockReturnValueOnce({ returning: () => Promise.resolve([]) });
+    await expect(
+      callerWith().updateShoppingListItem({
+        id: 4,
+        name: "Oat milk",
+        categoryId: "dairy",
+        everyPurchase: true,
+      }),
+    ).resolves.toEqual({ success: true, data: 4 });
+    expect(lastUpdate()).toEqual([5, true, "İçecek"]);
+
+    const deletion = queryChain([]);
+    fakeDb.delete.mockReturnValueOnce(deletion);
+    const purchasesUntil = purchase.completedAt;
+    await expect(
+      callerWith().deleteShoppingListItem({ id: 4, purchasesUntil }),
+    ).resolves.toEqual({ success: true, data: 4 });
+    const [condition] = deletion.args.where ?? [];
+    expect(condition instanceof SQL && sqlParams(condition)).toEqual([
+      5,
+      true,
+      "İçecek",
+      purchasesUntil.toISOString(),
+    ]);
+  });
+
+  it("deletes one row unless purchases are meant", async () => {
+    fakeDb.query.shoppingListItems.findFirst.mockResolvedValue(purchase);
+    const deletion = queryChain([{ id: 4 }]);
+    fakeDb.delete.mockReturnValueOnce(deletion);
+    await callerWith().deleteShoppingListItem({ id: 4 });
+    const [condition] = deletion.args.where ?? [];
+    expect(condition instanceof SQL && sqlParams(condition)).toEqual([4]);
   });
 });
 

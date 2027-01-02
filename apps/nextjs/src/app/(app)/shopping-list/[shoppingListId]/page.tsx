@@ -1,4 +1,4 @@
-import { PAGE_SIZE } from "@flatsby/validators/pagination";
+import { DEFAULT_TIME_ZONE } from "@flatsby/validators/calendar";
 
 import {
   caller,
@@ -24,7 +24,16 @@ export default async function ShoppingListDetailPage({
 
   const groupId = await getCurrentGroupId();
   const userWithGroups = await getCurrentUserWithGroups();
-  const categories = prefetchCategories(groupId);
+  const rendered = Promise.all([
+    prefetchCategories(groupId),
+    getQueryClient().prefetchQuery(
+      trpc.shoppingList.getShoppingListByCategory.queryOptions({
+        groupId,
+        shoppingListId,
+        timeZone: DEFAULT_TIME_ZONE,
+      }),
+    ),
+  ]);
 
   prefetch(
     trpc.shoppingList.getShoppingList.queryOptions({
@@ -32,20 +41,6 @@ export default async function ShoppingListDetailPage({
       shoppingListId,
     }),
   );
-  prefetch(
-    trpc.shoppingList.getShoppingListItems.infiniteQueryOptions(
-      {
-        groupId,
-        shoppingListId,
-        limit: PAGE_SIZE.shoppingListItems,
-      },
-      {
-        getNextPageParam: (lastPage) =>
-          lastPage.success === true ? lastPage.data.nextCursor : null,
-      },
-    ),
-  );
-
   const currentShoppingListId = userWithGroups.success
     ? userWithGroups.data.user?.lastShoppingListUsed?.id
     : undefined;
@@ -63,11 +58,11 @@ export default async function ShoppingListDetailPage({
     }
   }
 
-  await categories;
+  await rendered;
 
   return (
     <HydrateClient>
-      <div className="mx-auto flex h-full w-full max-w-5xl flex-col overflow-hidden pt-4">
+      <div className="mx-auto flex h-full w-full max-w-2xl flex-col overflow-hidden pt-2 md:pt-4">
         <ShoppingList shoppingListId={shoppingListId} />
       </div>
     </HydrateClient>

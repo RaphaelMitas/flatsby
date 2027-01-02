@@ -9,9 +9,7 @@ import { savedCategoryLook } from "@flatsby/validators/group-categories";
 
 import type { OptimisticOptions } from "./resultMutation";
 import { optimisticMutation } from "./resultMutation";
-import { neverAnswered } from "./trpcFailure";
-
-const MAX_UNANSWERED_RETRIES = 2;
+import { MAX_UNANSWERED_RETRIES, neverAnswered } from "./trpcFailure";
 
 const withSaved = (input: SaveCategoryInput) => (rows: CategoryRow[]) => {
   const { kind, key } = input;
