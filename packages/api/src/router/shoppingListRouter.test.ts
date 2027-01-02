@@ -78,12 +78,12 @@ const update = (
 ) =>
   callerWith(headers).updateShoppingListItem({ id: 4, name: "Milk", ...input });
 
-const storedItem = (categoryId: string) =>
+const storedItem = (categoryId: string, createdAt = new Date(0)) =>
   fakeDb.query.shoppingListItems.findFirst.mockResolvedValue({
     id: 4,
     name: "Milk",
     categoryId,
-    createdAt: new Date(0),
+    createdAt,
     completed: false,
     claimedByGroupMemberId: 2,
     shoppingList: {
@@ -141,6 +141,17 @@ describe("shoppingList.updateShoppingListItem", () => {
 
     expect(set).toHaveBeenCalledWith(
       expect.objectContaining({ completedAt: tickedAt }),
+    );
+  });
+
+  it("moves an item added and ticked offline back to the time of the tap", async () => {
+    const tickedAt = new Date(Date.now() - 60 * 60 * 1000);
+    storedItem("dairy", new Date());
+
+    await update({ categoryId: "dairy", completed: true, tickedAt });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ completedAt: tickedAt, createdAt: tickedAt }),
     );
   });
 

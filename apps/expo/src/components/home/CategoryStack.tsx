@@ -2,7 +2,7 @@ import { View } from "react-native";
 
 import { topCategories } from "@flatsby/validators/categories";
 
-import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { CategoryCircle } from "~/components/categories/CategoryCircle";
 import { useCategories } from "~/components/categories/useCategories";
 import { cn } from "~/lib/utils";
 
@@ -23,14 +23,7 @@ export function CategoryStack({
             key={categoryId}
             className={cn("bg-card rounded-full p-0.5", index > 0 && "-ml-2")}
           >
-            <View
-              className={cn(
-                "h-8 w-8 items-center justify-center rounded-full",
-                category.bgColor,
-              )}
-            >
-              <CategoryLookIcon category={category} size={16} />
-            </View>
+            <CategoryCircle category={category} />
           </View>
         );
       })}

@@ -584,9 +584,12 @@ export const shoppingList = createTRPCRouter({
             updateData.completedByGroupMemberId = input.completed
               ? member.id
               : null;
-            updateData.completedAt = input.completed
-              ? trustedTickTime(input.tickedAt, item.createdAt, new Date())
+            const completedAt = input.completed
+              ? trustedTickTime(input.tickedAt, new Date())
               : null;
+            updateData.completedAt = completedAt;
+            if (completedAt && completedAt < item.createdAt)
+              updateData.createdAt = completedAt;
           }
           if (input.completed) updateData.claimedByGroupMemberId = null;
 

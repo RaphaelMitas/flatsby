@@ -14,7 +14,7 @@ export interface ShopRow {
   isNew: boolean;
 }
 
-export interface ShoppingItemDisplayProps {
+interface ShoppingItemDisplayProps {
   name: string;
   completed: boolean;
   category: CategoryLook;
@@ -23,7 +23,6 @@ export interface ShoppingItemDisplayProps {
   unsynced?: boolean;
   claimer?: ItemClaimer | null;
   claimedBy?: string;
-  className?: string;
   checkboxTestID?: string;
   testID?: string;
 }
@@ -37,7 +36,6 @@ export function ShoppingItemDisplay({
   unsynced,
   claimer,
   claimedBy,
-  className,
   checkboxTestID,
   testID,
 }: ShoppingItemDisplayProps) {
@@ -92,9 +90,7 @@ export function ShoppingItemDisplay({
 
   return (
     <Card testID={testID}>
-      <CardContent
-        className={cn("flex-row items-center gap-2 py-0 pr-3 pl-0", className)}
-      >
+      <CardContent className="flex-row items-center gap-2 py-0 pr-3 pl-0">
         {content}
         <View className="flex-row items-center gap-2">
           <CategoryLookIcon category={category} size={20} />

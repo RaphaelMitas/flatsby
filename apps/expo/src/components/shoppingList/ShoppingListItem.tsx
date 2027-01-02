@@ -119,6 +119,7 @@ const ShoppingListItem = ({
     >
       <Pressable
         accessible={e2eAccessibilityOverride()}
+        accessibilityState={{ checked: item.completed }}
         onPress={guardPress(() => onOpenDetails(item.id))}
       >
         <ShoppingItemDisplay

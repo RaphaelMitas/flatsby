@@ -122,6 +122,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     shoppingListId,
     items: allItems,
     currentMemberId,
+    isFiltered: selectedCategory !== null,
   });
 
   const openDetails = (itemId: number) => {

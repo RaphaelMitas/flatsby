@@ -19,11 +19,13 @@ export function useShopOrder({
   shoppingListId,
   items,
   currentMemberId,
+  isFiltered,
 }: {
   groupId: number;
   shoppingListId: number;
   items: ShoppingListItem[];
   currentMemberId: number | undefined;
+  isFiltered: boolean;
 }) {
   const openedAt = useNow();
   const newSince = useNewSince(shoppingListId, openedAt);
@@ -47,7 +49,7 @@ export function useShopOrder({
   const mayMove = held
     ? ticks.length === 0
     : ticks.every(({ completedAt }) => completedAt <= openedAt);
-  if (learned && learned !== held && mayMove) setHeld(learned);
+  if (learned && learned !== held && mayMove && !isFiltered) setHeld(learned);
 
   const isByOthers = (memberId: number | null) =>
     memberId !== null && memberId !== currentMemberId;

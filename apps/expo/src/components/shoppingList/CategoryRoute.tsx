@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
 import type { CategoryLook } from "~/components/categories/useCategories";
-import { CategoryLookIcon } from "~/components/categories/CategoryLookIcon";
+import { CategoryCircle } from "~/components/categories/CategoryCircle";
 import { cn } from "~/lib/utils";
 
 const line = (isDrawn: boolean) => cn("w-0.5 flex-1", isDrawn && "bg-border");
@@ -26,14 +26,7 @@ export function RouteStop({
           <View className={line(!isLast)} />
         </View>
         <View className="bg-background rounded-full">
-          <View
-            className={cn(
-              "h-8 w-8 items-center justify-center rounded-full",
-              category.bgColor,
-            )}
-          >
-            <CategoryLookIcon category={category} size={16} />
-          </View>
+          <CategoryCircle category={category} />
         </View>
       </View>
       <Text

@@ -23,15 +23,10 @@ export type Tick = Pick<
   "categoryId" | "completedByGroupMemberId"
 > & { completedAt: Date };
 
-export const trustedTickTime = (
-  tickedAt: Date | undefined,
-  createdAt: Date,
-  now: Date,
-) => {
+export const trustedTickTime = (tickedAt: Date | undefined, now: Date) => {
   if (!tickedAt) return now;
   const age = now.getTime() - tickedAt.getTime();
-  if (age < 0 || age > LATEST_SYNC_MS) return now;
-  return tickedAt < createdAt ? createdAt : tickedAt;
+  return age >= 0 && age <= LATEST_SYNC_MS ? tickedAt : now;
 };
 
 export const ticksOf = (
