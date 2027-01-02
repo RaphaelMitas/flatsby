@@ -3,6 +3,7 @@ import type { Href } from "expo-router";
 import superjson from "superjson";
 
 import { PAGE_SIZE } from "@flatsby/validators/pagination";
+import { itemsByCategory } from "@flatsby/validators/shopping-order";
 
 import { trpc } from "~/utils/api";
 import { holdWhileMutating } from "~/utils/live-query";
@@ -12,11 +13,6 @@ type SectionKey = "today" | "last7Days" | "older";
 interface GroupedSection {
   key: SectionKey;
   items: ShoppingListItem[];
-}
-
-interface GroupedShoppingList {
-  uncheckedSections: GroupedSection[];
-  checkedSections: GroupedSection[];
 }
 
 const splitItemsByCompletion = (items: ShoppingListItem[]) => {
@@ -97,16 +93,90 @@ export const shoppingListItemsOptions = (
     },
   );
 
-export const groupShoppingList = (
-  items: ShoppingListItem[],
-): GroupedShoppingList => {
-  const { uncheckedItems, checkedItems } = splitItemsByCompletion(items);
+export type ListRow =
+  | {
+      type: "header";
+      title: "purchasedItems" | `sections.${SectionKey}`;
+      id: string;
+    }
+  | { type: "item"; item: ShoppingListItem; id: string }
+  | {
+      type: "routeStop";
+      categoryId: string;
+      isDone: boolean;
+      isFirst: boolean;
+      isLast: boolean;
+      id: string;
+    }
+  | {
+      type: "onRoute";
+      item: ShoppingListItem;
+      isNew: boolean;
+      isLastStop: boolean;
+      id: string;
+    };
 
-  return {
-    uncheckedSections: groupItemsByDate(uncheckedItems, "createdAt"),
-    checkedSections: groupItemsByDate(checkedItems, "completedAt"),
-  };
+const rowsByDate = (sections: GroupedSection[], idPrefix: string): ListRow[] =>
+  sections.flatMap(({ key, items }) => [
+    { type: "header", title: `sections.${key}`, id: `${idPrefix}-${key}` },
+    ...items.map((item): ListRow => ({
+      type: "item",
+      item,
+      id: `item-${item.id}`,
+    })),
+  ]);
+
+const purchasedRows = (items: ShoppingListItem[]): ListRow[] =>
+  items.length === 0
+    ? []
+    : [
+        { type: "header", title: "purchasedItems", id: "purchased-header" },
+        ...rowsByDate(groupItemsByDate(items, "completedAt"), "purchased"),
+      ];
+
+export const newestFirstRows = (items: ShoppingListItem[]) => {
+  const { uncheckedItems, checkedItems } = splitItemsByCompletion(items);
+  return [
+    ...rowsByDate(groupItemsByDate(uncheckedItems, "createdAt"), "open"),
+    ...purchasedRows(checkedItems),
+  ];
 };
+
+export const shopOrderRows = ({
+  inPlace,
+  purchased,
+  categoryOrder,
+  isNew,
+}: {
+  inPlace: ShoppingListItem[];
+  purchased: ShoppingListItem[];
+  categoryOrder: readonly string[];
+  isNew: (item: ShoppingListItem) => boolean;
+}): ListRow[] => [
+  ...itemsByCategory(inPlace, categoryOrder).flatMap(
+    ({ categoryId, items }, index, stops): ListRow[] => {
+      const isLast = index === stops.length - 1;
+      return [
+        {
+          type: "routeStop",
+          categoryId,
+          isDone: items.every(({ completed }) => completed),
+          isFirst: index === 0,
+          isLast,
+          id: `stop-${categoryId}`,
+        },
+        ...items.map((item): ListRow => ({
+          type: "onRoute",
+          item,
+          isNew: isNew(item),
+          isLastStop: isLast,
+          id: `item-${item.id}`,
+        })),
+      ];
+    },
+  ),
+  ...purchasedRows(purchased),
+];
 
 export const editItemHref = (
   item: Pick<ShoppingListItem, "id" | "name" | "categoryId" | "completed">,

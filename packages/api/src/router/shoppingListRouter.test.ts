@@ -128,6 +128,16 @@ describe("shoppingList.updateShoppingListItem", () => {
     );
   });
 
+  it("books a tick that was sent late at the time of the tap", async () => {
+    const tickedAt = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+    await update({ categoryId: "dairy", completed: true, tickedAt });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ completedAt: tickedAt }),
+    );
+  });
+
   it("classifies again when auto-select is picked in the edit form", async () => {
     fakeDb.select.mockReturnValueOnce(queryChain([]));
 
@@ -343,6 +353,36 @@ describe("shoppingList.getCategoryCounts", () => {
         }),
       }),
     );
+  });
+});
+
+describe("shoppingList.getShoppingOrder", () => {
+  it("learns the walk of a finished shop from the ticks", async () => {
+    const yesterday = Date.now() - 24 * 60 * 60 * 1000;
+    groupHasRows(custom);
+    groupHasRows(custom);
+    fakeDb.select.mockReturnValueOnce(
+      queryChain(
+        [custom, "dairy", rowless, "produce"].map((categoryId, minute) => ({
+          categoryId,
+          completedAt: new Date(yesterday + minute * 60_000),
+          completedByGroupMemberId: 1,
+        })),
+      ),
+    );
+
+    const result = await callerWith().getShoppingOrder({
+      groupId: 3,
+      shoppingListId: 5,
+    });
+
+    if (!result.success) throw new Error("The order was not returned");
+    const { categoryOrder, learnedFrom } = result.data;
+    expect(learnedFrom).toBe("you");
+    expect(
+      categoryOrder.filter((key) => [custom, "dairy", "produce"].includes(key)),
+    ).toEqual([custom, "dairy", "produce"]);
+    expect(categoryOrder).not.toContain(rowless);
   });
 });
 

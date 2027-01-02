@@ -20,6 +20,7 @@ import { e2eAccessibilityOverride } from "~/utils/e2e";
 import { useIsOnline } from "~/utils/live-query";
 import { useReviewNudge } from "~/utils/useReviewNudge";
 import { useSwipeActions } from "../SwipeActions";
+import { ShopOrderRow } from "./ShopOrderRow";
 import { ShoppingItemDisplay } from "./ShoppingItemDisplay";
 import { editItemHref, shoppingListItemsOptions } from "./ShoppingListUtils";
 
@@ -30,6 +31,7 @@ export interface ShoppingListItemProps {
   groupMembers: NamedMember[];
   currentMemberId: number | undefined;
   selectedCategory: string | null;
+  shopRow?: { isNew: boolean };
   onOpenDetails: (itemId: number) => void;
   onDelete: (item: ShoppingListItemType) => void;
 }
@@ -41,6 +43,7 @@ const ShoppingListItem = ({
   groupMembers,
   currentMemberId,
   selectedCategory,
+  shopRow,
   onOpenDetails,
   onDelete,
 }: ShoppingListItemProps) => {
@@ -74,6 +77,7 @@ const ShoppingListItem = ({
     updateShoppingListItemMutation.mutate({
       ...item,
       completed: !item.completed,
+      tickedAt: item.completed ? undefined : new Date(),
     });
     if (!item.completed)
       void recordHappyAction(isLastOpenItem ? "list_cleared" : undefined);
@@ -93,6 +97,17 @@ const ShoppingListItem = ({
       textClassName: "text-destructive-foreground",
     },
   });
+
+  const row = {
+    name: item.name,
+    completed: item.completed,
+    onCheckedChange: guardPress(handleCheckboxToggle),
+    unsynced: item.isPending && !online,
+    claimer,
+    claimedBy: claimer ? claimedByLabel(claimer, t) : undefined,
+    checkboxTestID: `shopping-list-item-checkbox-${item.name}`,
+    testID: `shopping-list-item-${item.name}`,
+  };
 
   const swipeableRef = useRef<SwipeableMethods>(null);
 
@@ -117,17 +132,11 @@ const ShoppingListItem = ({
         accessible={e2eAccessibilityOverride()}
         onPress={guardPress(() => onOpenDetails(item.id))}
       >
-        <ShoppingItemDisplay
-          name={item.name}
-          completed={item.completed}
-          category={category}
-          onCheckedChange={guardPress(handleCheckboxToggle)}
-          unsynced={item.isPending && !online}
-          claimer={claimer}
-          claimedBy={claimer ? claimedByLabel(claimer, t) : undefined}
-          checkboxTestID={`shopping-list-item-checkbox-${item.name}`}
-          testID={`shopping-list-item-${item.name}`}
-        />
+        {shopRow ? (
+          <ShopOrderRow {...row} isNew={shopRow.isNew} />
+        ) : (
+          <ShoppingItemDisplay {...row} category={category} />
+        )}
       </Pressable>
     </ReanimatedSwipeable>
   );

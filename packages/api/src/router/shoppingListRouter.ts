@@ -2,7 +2,7 @@ import type { CategoryRow } from "@flatsby/validators/group-categories";
 import { Effect } from "effect";
 import { z } from "zod/v4";
 
-import { and, count, desc, eq, ilike, sql } from "@flatsby/db";
+import { and, count, desc, eq, ilike, isNotNull, sql } from "@flatsby/db";
 import {
   groups,
   shoppingListItems,
@@ -37,6 +37,11 @@ import {
   updateShoppingListItemSchema,
   updateShoppingListSchema,
 } from "@flatsby/validators/shopping-list";
+import {
+  learnedOrder,
+  shoppingOrderSchema,
+  trustedTickTime,
+} from "@flatsby/validators/shopping-order";
 
 import type { CreditUser } from "../utils/credits";
 import {
@@ -64,6 +69,8 @@ import {
   withMemberUser,
 } from "../utils";
 import { classifyCategory } from "../utils/classifyCategory";
+
+const TICKS_TO_LEARN_FROM = 1000;
 
 export const shoppingList = createTRPCRouter({
   getShoppingListName: protectedProcedure
@@ -395,6 +402,66 @@ export const shoppingList = createTRPCRouter({
       ),
     ),
 
+  getShoppingOrder: protectedProcedure
+    .input(z.object({ groupId: z.number(), shoppingListId: z.number() }))
+    .output(getApiResultZod(shoppingOrderSchema))
+    .query(({ ctx, input }) =>
+      runResult(
+        ctx,
+        Effect.gen(function* () {
+          const { member } = yield* getListInGroupWithAccess(
+            input.groupId,
+            input.shoppingListId,
+          );
+          const reach = yield* categoryReachOf(
+            ctx.headers,
+            input.groupId,
+            "shopping",
+          );
+          const categories = yield* categoryRows(input.groupId, "shopping");
+          const database = yield* Database;
+          const ticks = yield* database.query("fetch latest ticks", (db) =>
+            db
+              .select({
+                categoryId: shoppingListItems.categoryId,
+                completedAt: shoppingListItems.completedAt,
+                completedByGroupMemberId:
+                  shoppingListItems.completedByGroupMemberId,
+              })
+              .from(shoppingListItems)
+              .where(
+                and(
+                  eq(shoppingListItems.shoppingListId, input.shoppingListId),
+                  isNotNull(shoppingListItems.completedAt),
+                ),
+              )
+              .orderBy(desc(shoppingListItems.completedAt))
+              .limit(TICKS_TO_LEARN_FROM),
+          );
+          return learnedOrder(
+            resolveCategories("shopping", categories).map(({ key }) => key),
+            ticks.flatMap(({ completedAt, categoryId, ...tick }) =>
+              completedAt
+                ? [
+                    {
+                      ...tick,
+                      completedAt,
+                      categoryId: foldCategoryValue(
+                        "shopping",
+                        categoryId,
+                        reach,
+                      ),
+                    },
+                  ]
+                : [],
+            ),
+            member.id,
+            new Date(),
+          );
+        }),
+      ),
+    ),
+
   getCategoryCounts: protectedProcedure
     .input(
       z.object({
@@ -530,7 +597,9 @@ export const shoppingList = createTRPCRouter({
             updateData.completedByGroupMemberId = input.completed
               ? member.id
               : null;
-            updateData.completedAt = input.completed ? new Date() : null;
+            updateData.completedAt = input.completed
+              ? trustedTickTime(input.tickedAt, new Date())
+              : null;
           }
           if (input.completed) updateData.claimedByGroupMemberId = null;
 

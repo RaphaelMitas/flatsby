@@ -1,6 +1,7 @@
 import type {
   ClaimShoppingListItemInput,
   ShoppingListItem,
+  UpdateShoppingListItemInput,
 } from "@flatsby/validators/shopping-list";
 
 import type { ShoppingListInfiniteData } from "./types";
@@ -28,7 +29,8 @@ export const updateShoppingListItemInCache = (
     name,
     categoryId,
     completed,
-  }: Pick<ShoppingListItem, "id" | "name" | "categoryId" | "completed">,
+    tickedAt = new Date(),
+  }: UpdateShoppingListItemInput,
 ) =>
   mapItems(data, (items) =>
     items.map((item) =>
@@ -38,7 +40,7 @@ export const updateShoppingListItemInCache = (
             name,
             categoryId,
             completed,
-            completedAt: completed ? (item.completedAt ?? new Date()) : null,
+            completedAt: completed ? (item.completedAt ?? tickedAt) : null,
             claimedByGroupMemberId: completed
               ? null
               : item.claimedByGroupMemberId,

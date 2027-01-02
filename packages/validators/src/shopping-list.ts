@@ -109,12 +109,17 @@ export const createShoppingListItemSchema = shoppingListItemSchema
     shoppingListId: shoppingListSchema.shape.id,
   });
 
-export const updateShoppingListItemSchema = shoppingListItemSchema.pick({
-  id: true,
-  name: true,
-  categoryId: true,
-  completed: true,
-});
+export const updateShoppingListItemSchema = shoppingListItemSchema
+  .pick({
+    id: true,
+    name: true,
+    categoryId: true,
+    completed: true,
+  })
+  .extend({ tickedAt: z.date().optional() });
+export type UpdateShoppingListItemInput = z.infer<
+  typeof updateShoppingListItemSchema
+>;
 
 export const deleteShoppingListItemSchema = shoppingListItemSchema.pick({
   id: true,
