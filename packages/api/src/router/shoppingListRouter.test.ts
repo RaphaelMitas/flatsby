@@ -68,16 +68,22 @@ const row = (overrides: Partial<CategoryRow>): CategoryRow => ({
 });
 
 const update = (
-  input: { categoryId: string; completed: boolean; name?: string },
+  input: {
+    categoryId: string;
+    completed: boolean;
+    name?: string;
+    tickedAt?: Date;
+  },
   headers?: Headers,
 ) =>
   callerWith(headers).updateShoppingListItem({ id: 4, name: "Milk", ...input });
 
-const storedItem = (categoryId: string) =>
+const storedItem = (categoryId: string, createdAt = new Date(0)) =>
   fakeDb.query.shoppingListItems.findFirst.mockResolvedValue({
     id: 4,
     name: "Milk",
     categoryId,
+    createdAt,
     completed: false,
     claimedByGroupMemberId: 2,
     shoppingList: {
@@ -125,6 +131,27 @@ describe("shoppingList.updateShoppingListItem", () => {
     expect(classify).not.toHaveBeenCalled();
     expect(set).toHaveBeenCalledWith(
       expect.objectContaining({ categoryId: "dairy", completed: true }),
+    );
+  });
+
+  it("books a tick that was sent late at the time of the tap", async () => {
+    const tickedAt = new Date(Date.now() - 2 * 60 * 60 * 1000);
+
+    await update({ categoryId: "dairy", completed: true, tickedAt });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ completedAt: tickedAt }),
+    );
+  });
+
+  it("moves an item added and ticked offline back to the time of the tap", async () => {
+    const tickedAt = new Date(Date.now() - 60 * 60 * 1000);
+    storedItem("dairy", new Date());
+
+    await update({ categoryId: "dairy", completed: true, tickedAt });
+
+    expect(set).toHaveBeenCalledWith(
+      expect.objectContaining({ completedAt: tickedAt, createdAt: tickedAt }),
     );
   });
 
@@ -343,6 +370,35 @@ describe("shoppingList.getCategoryCounts", () => {
         }),
       }),
     );
+  });
+});
+
+describe("shoppingList.getShoppingOrder", () => {
+  it("learns the walk of a finished shop from the ticks", async () => {
+    const yesterday = Date.now() - 24 * 60 * 60 * 1000;
+    groupHasRows(custom);
+    fakeDb.select.mockReturnValueOnce(
+      queryChain(
+        [custom, "dairy", rowless, "produce"].map((categoryId, minute) => ({
+          categoryId,
+          completedAt: new Date(yesterday + minute * 60_000),
+          completedByGroupMemberId: 1,
+        })),
+      ),
+    );
+
+    const result = await callerWith().getShoppingOrder({
+      groupId: 3,
+      shoppingListId: 5,
+    });
+
+    if (!result.success) throw new Error("The order was not returned");
+    const { categoryOrder, learnedFrom } = result.data;
+    expect(learnedFrom).toBe("you");
+    expect(
+      categoryOrder.filter((key) => [custom, "dairy", "produce"].includes(key)),
+    ).toEqual([custom, "dairy", "produce"]);
+    expect(categoryOrder).not.toContain(rowless);
   });
 });
 

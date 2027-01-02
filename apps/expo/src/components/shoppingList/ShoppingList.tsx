@@ -1,7 +1,7 @@
 import type { BottomSheetModal } from "@expo/ui/community/bottom-sheet";
 import type { ShoppingListItem as ShoppingListItemType } from "@flatsby/validators/shopping-list";
 import type { FlashListRef } from "@shopify/flash-list";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Text, View } from "react-native";
 import { FlashList } from "@shopify/flash-list";
 import {
@@ -15,6 +15,8 @@ import { useTranslations } from "use-intl";
 
 import { filterableCategories } from "@flatsby/validators/group-categories";
 
+import type { ShopRow } from "./ShoppingItemDisplay";
+import type { ListRow } from "./ShoppingListUtils";
 import { useCategories } from "~/components/categories/useCategories";
 import { AppKeyboardStickyView } from "~/lib/components/keyboard-sticky-view";
 import { useRefreshControl } from "~/lib/components/pull-to-refresh";
@@ -24,13 +26,18 @@ import { holdWhileMutating, useLivePolling } from "~/utils/live-query";
 import DeleteConfirmationModal from "../DeleteConfirmationModal";
 import { CategoryFilterPills } from "./CategoryFilter/CategoryFilterPills";
 import { CategoryFilterSidebar } from "./CategoryFilter/CategoryFilterSidebar";
+import { OnRoute, RouteStop } from "./CategoryRoute";
+import { ListOrderSwitch, useListOrder } from "./ListOrderSwitch";
+import { ShopOrderNote } from "./ShopOrderNote";
 import { ShoppingItemDetailsSheet } from "./ShoppingItemDetailsSheet";
 import ShoppingListItem from "./ShoppingListItem";
 import { ShoppingListItemAddForm } from "./ShoppingListItemAddForm";
 import {
-  groupShoppingList,
+  newestFirstRows,
+  shopOrderRows,
   shoppingListItemsOptions,
 } from "./ShoppingListUtils";
+import { useShopOrder } from "./useShopOrder";
 
 interface ShoppingListProps {
   groupId: number;
@@ -38,16 +45,15 @@ interface ShoppingListProps {
 }
 
 type ListItem =
-  | { type: "header"; title: string; id: string }
-  | { type: "item"; item: ShoppingListItemType; id: string }
-  | { type: "loading"; id: string }
-  | { type: "empty"; id: string };
+  ListRow | { type: "loading"; id: string } | { type: "empty"; id: string };
 
 const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
   const t = useTranslations("shoppingList");
   const listRef = useRef<FlashListRef<ListItem>>(null);
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const { categories, look } = useCategories("shopping");
+  const { categories, look, get } = useCategories("shopping");
+  const isShopOrder = useListOrder() === "shop";
+  const [filteredCategory, setSelectedCategory] = useState<string | null>(null);
+  const selectedCategory = isShopOrder ? null : filteredCategory;
   const detailsRef = useRef<BottomSheetModal>(null);
   const [detailsItemId, setDetailsItemId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<ShoppingListItemType | null>(null);
@@ -69,6 +75,7 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       }),
       staleTime: holdWhileMutating(trpc.shoppingList.pathKey()),
       refetchInterval: poll(30_000),
+      enabled: !isShopOrder,
     },
   );
 
@@ -109,8 +116,14 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
           index === self.findIndex((t) => t.id === item.id),
       ) ?? [];
 
-  const { uncheckedSections, checkedSections } = groupShoppingList(allItems);
   const groupMembers = shoppingList?.group.groupMembers ?? [];
+  const shop = useShopOrder({
+    groupId,
+    shoppingListId,
+    items: allItems,
+    currentMemberId,
+    isFiltered: selectedCategory !== null,
+  });
 
   const openDetails = (itemId: number) => {
     setDetailsItemId(itemId);
@@ -129,55 +142,15 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       ? categoryCountsData.data.total
       : undefined;
 
-  const flashListData = useMemo((): ListItem[] => {
-    const data: ListItem[] = [];
-
-    uncheckedSections.forEach((section) => {
-      data.push({
-        type: "header",
-        title: t(`sections.${section.key}`),
-        id: `unchecked-header-${section.key}`,
-      });
-      section.items.forEach((item) => {
-        data.push({ type: "item", item, id: `item-${item.id}` });
-      });
-    });
-
-    if (checkedSections.length > 0) {
-      data.push({
-        type: "header",
-        title: t("purchasedItems"),
-        id: "purchased-items-header",
-      });
-
-      checkedSections.forEach((section, index) => {
-        data.push({
-          type: "header",
-          title: t(`sections.${section.key}`),
-          id: `checked-header-${index}-${section.key}`,
-        });
-        section.items.forEach((item) => {
-          data.push({ type: "item", item, id: `item-${item.id}` });
-        });
-      });
-    }
-
-    if (isFetchingNextPage) {
-      data.push({ type: "loading", id: "loading-indicator" });
-    }
-
-    if (allItems.length === 0) {
-      data.push({ type: "empty", id: "empty-state" });
-    }
-
-    return data;
-  }, [
-    t,
-    uncheckedSections,
-    checkedSections,
-    isFetchingNextPage,
-    allItems.length,
-  ]);
+  const flashListData: ListItem[] = [
+    ...(isShopOrder ? shopOrderRows(shop) : newestFirstRows(allItems)),
+    ...(isFetchingNextPage
+      ? [{ type: "loading", id: "loading-indicator" } as const]
+      : []),
+    ...(allItems.length === 0
+      ? [{ type: "empty", id: "empty-state" } as const]
+      : []),
+  ];
 
   const createShoppingListItemMutation = useMutation(
     shoppingListMutations.create,
@@ -193,7 +166,8 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
       groupId,
       shoppingListId,
     });
-    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+    if (!isShopOrder)
+      listRef.current?.scrollToOffset({ offset: 0, animated: true });
   };
 
   const handleLoadMore = () => {
@@ -202,33 +176,48 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
     }
   };
 
+  const renderShoppingItem = (
+    item: ShoppingListItemType,
+    shopRow?: ShopRow,
+  ) => (
+    <ShoppingListItem
+      groupId={groupId}
+      shoppingListId={shoppingListId}
+      item={item}
+      groupMembers={groupMembers}
+      currentMemberId={currentMemberId}
+      selectedCategory={selectedCategory}
+      shopRow={shopRow}
+      onOpenDetails={openDetails}
+      onDelete={setDeleting}
+    />
+  );
+
   const renderItem = ({ item }: { item: ListItem }) => {
     switch (item.type) {
       case "header":
         return (
           <View className="mt-6 mb-2 px-5">
             <Text className="text-muted-foreground text-sm font-medium">
-              {item.title}
+              {t(item.titleKey)}
             </Text>
           </View>
         );
 
-      case "item": {
+      case "item":
         return (
-          <View className="mb-2 px-4">
-            <ShoppingListItem
-              groupId={groupId}
-              shoppingListId={shoppingListId}
-              item={item.item}
-              groupMembers={groupMembers}
-              currentMemberId={currentMemberId}
-              selectedCategory={selectedCategory}
-              onOpenDetails={openDetails}
-              onDelete={setDeleting}
-            />
-          </View>
+          <View className="mb-2 px-4">{renderShoppingItem(item.item)}</View>
         );
-      }
+
+      case "routeStop":
+        return <RouteStop {...item} category={get(item.categoryId)} />;
+
+      case "onRoute":
+        return (
+          <OnRoute isLastStop={item.isLastStop}>
+            {renderShoppingItem(item.item, { isNew: item.isNew })}
+          </OnRoute>
+        );
 
       case "loading":
         return (
@@ -259,20 +248,11 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
 
   return (
     <BottomSheetPickerProvider>
+      <ListOrderSwitch />
       <View className="flex-1 flex-col md:flex-row">
-        <View className="hidden md:flex">
-          <CategoryFilterSidebar
-            categories={filterCategories}
-            counts={categoryCounts}
-            total={categoryTotal}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-          />
-        </View>
-
-        <View className="flex-1">
-          <View className="flex md:hidden">
-            <CategoryFilterPills
+        {!isShopOrder && (
+          <View className="hidden md:flex">
+            <CategoryFilterSidebar
               categories={filterCategories}
               counts={categoryCounts}
               total={categoryTotal}
@@ -280,8 +260,25 @@ const ShoppingList = ({ groupId, shoppingListId }: ShoppingListProps) => {
               onSelectCategory={setSelectedCategory}
             />
           </View>
+        )}
+
+        <View className="flex-1">
+          {isShopOrder ? (
+            <ShopOrderNote {...shop} groupMembers={groupMembers} />
+          ) : (
+            <View className="flex md:hidden">
+              <CategoryFilterPills
+                categories={filterCategories}
+                counts={categoryCounts}
+                total={categoryTotal}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+              />
+            </View>
+          )}
 
           <FlashList
+            key={isShopOrder ? "shop" : "newest"}
             ref={listRef}
             refreshControl={refreshControl}
             maintainVisibleContentPosition={{ disabled: true }}

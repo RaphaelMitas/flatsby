@@ -16,6 +16,7 @@ export const common = {
   edit: "Bearbeiten",
   error: "Fehler",
   loading: "Wird geladen...",
+  new: "Neu",
   next: "Weiter",
   noGroupSelected: "Keine Gruppe ausgewählt",
   noGroupSelectedHint:

@@ -77,6 +77,15 @@ export const shoppingList = {
     whoIsGettingItTitle: "Wer besorgt {name}?",
     you: "Du",
   },
+  order: {
+    newestFirst: "Neueste zuerst",
+    shopOrder: "Wie im Laden",
+    standard: "Standardreihenfolge, lernt beim Abhaken",
+    you: "So, wie du sonst durch den Laden gehst",
+    household: "So, wie ihr sonst durch den Laden geht",
+    remembered: "Flatsby merkt sich deinen Weg",
+    justAdded: "{name} hat gerade {item} hinzugefügt",
+  },
   sections: {
     last7Days: "Letzte 7 Tage",
     older: "Älter",

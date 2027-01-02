@@ -3,12 +3,14 @@ import { Pressable, Text, View } from "react-native";
 import type { IconProps } from "./custom/icons/Icon";
 import { cn } from "../utils";
 import Icon from "./custom/icons/Icon";
+import { NewDot } from "./new-dot";
 
 interface SegmentedOption<T extends string> {
   value: T;
   label: string;
   icon?: IconProps["name"];
   testID?: string;
+  hasDot?: boolean;
 }
 
 interface SegmentedProps<T extends string> {
@@ -58,6 +60,7 @@ export function Segmented<T extends string>({
             >
               {option.label}
             </Text>
+            {option.hasDot && <NewDot />}
           </Pressable>
         );
       })}
